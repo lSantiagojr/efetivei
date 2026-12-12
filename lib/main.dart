@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import 'core/providers.dart';
 import 'core/actions/preferences.dart';
+import 'features/study/domain/google_profile.dart';
 import 'features/study/domain/session.dart';
 import 'features/study/ui/screens.dart';
 
@@ -66,7 +68,17 @@ class _AppState extends ConsumerState<Efetivei> {
       });
     }
     if (mounted) setState(() => ready = true);
+    // No login, preenche nome e foto do perfil se ainda não foram escolhidos.
+    final account = ref.read(accountProvider);
+    if (account != null) {
+      unawaited(adoptAccountProfile(session, account));
+      accountChanges = account.changes.listen((email) {
+        if (email != null) unawaited(adoptAccountProfile(session, account));
+      });
+    }
   }
+
+  StreamSubscription<String?>? accountChanges;
 
   late final router = GoRouter(
     initialLocation: '/hoje',
@@ -89,6 +101,7 @@ class _AppState extends ConsumerState<Efetivei> {
   );
   @override
   void dispose() {
+    accountChanges?.cancel();
     router.dispose();
     session.dispose();
     super.dispose();

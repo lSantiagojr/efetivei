@@ -68,6 +68,17 @@ Future<void> _profile(BuildContext c) async {
                   ),
               ],
             ),
+            if (context.account?.name != null)
+              TextButton.icon(
+                onPressed: () async {
+                  final account = context.account!;
+                  final s2 = context.s;
+                  Navigator.pop(context);
+                  await adoptAccountProfile(s2, account, force: true);
+                },
+                icon: const Icon(Icons.sync),
+                label: const Text('Usar nome e foto do Google'),
+              ),
             gap,
             TextFormField(
               initialValue: name,

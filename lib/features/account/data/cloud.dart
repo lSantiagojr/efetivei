@@ -34,6 +34,7 @@ class _Cloud implements Account {
   _Cloud(this.auth);
   final GoTrueClient auth;
   bool _googleReady = false;
+  bool _nativeUnavailable = false;
 
   @override
   bool get googleEnabled => const bool.fromEnvironment('AUTH_GOOGLE');
@@ -63,17 +64,19 @@ class _Cloud implements Account {
   Future<void> submit(LoginRequest request) async {
     switch (request.step) {
       case LoginStep.google:
-        if (_nativeGoogle) {
-          await _signInNative();
-        } else {
-          final opened = await auth.signInWithOAuth(
-            OAuthProvider.google,
-            redirectTo: kIsWeb
-                ? Uri.base.resolve('.').toString()
-                : 'br.com.efetivei.app://login',
-          );
-          if (!opened) throw Exception('Navegador indisponível');
+        if (_nativeGoogle && !_nativeUnavailable) {
+          try {
+            await _signInNative();
+            return;
+          } on GoogleSignInException catch (e) {
+            // Fechar a folha de contas não é erro.
+            if (e.code == GoogleSignInExceptionCode.canceled) return;
+            // Aparelho sem Google Play ou sem conta: segue pelo navegador.
+            debugPrint('Login nativo indisponível: ${e.code} ${e.description}');
+            _nativeUnavailable = true;
+          }
         }
+        await _signInBrowser();
       case LoginStep.send:
         await auth.signInWithOtp(email: request.email);
       case LoginStep.verify:
@@ -91,20 +94,23 @@ class _Cloud implements Account {
     }
   }
 
+  Future<void> _signInBrowser() async {
+    final opened = await auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: kIsWeb
+          ? Uri.base.resolve('.').toString()
+          : 'br.com.efetivei.app://login',
+    );
+    if (!opened) throw Exception('Navegador indisponível');
+  }
+
   Future<void> _signInNative() async {
     final google = GoogleSignIn.instance;
     if (!_googleReady) {
       await google.initialize(serverClientId: _webClientId);
       _googleReady = true;
     }
-    final GoogleSignInAccount user;
-    try {
-      user = await google.authenticate();
-    } on GoogleSignInException catch (e) {
-      // Fechar a folha de contas não é erro.
-      if (e.code == GoogleSignInExceptionCode.canceled) return;
-      rethrow;
-    }
+    final user = await google.authenticate();
     final idToken = user.authentication.idToken;
     if (idToken == null) throw Exception('Google não devolveu o token');
     await auth.signInWithIdToken(
