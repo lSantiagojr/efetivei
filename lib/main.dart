@@ -12,6 +12,10 @@ import 'features/study/domain/session.dart';
 import 'features/study/ui/screens.dart';
 
 import 'features/account/data/cloud.dart';
+import 'features/goal/data/goal_repository.dart';
+import 'features/goal/domain/goal_controller.dart';
+import 'features/goal/ui/goal_scope.dart';
+import 'features/goal/ui/onboarding_screen.dart';
 import 'features/account/ui/account_screen.dart';
 
 Future<void> main() async {
@@ -39,6 +43,14 @@ class _AppState extends ConsumerState<Efetivei> {
     Random(),
     notify,
   )..seed();
+  late final goalRepository = GoalRepository(
+    ref.read(storageProvider),
+    DateTime.now,
+  );
+  late final goals = GoalController(
+    goalRegistry(goalRepository),
+    goalRepository,
+  );
   bool ready = false;
   void notify() {
     notices.currentState?.showSnackBar(
@@ -62,6 +74,7 @@ class _AppState extends ConsumerState<Efetivei> {
       );
       if (!mounted) return;
       session.restore(values[0] ?? values[1], values[2], values[3]);
+      await goals.load();
     } on Exception {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         notify();
@@ -81,8 +94,13 @@ class _AppState extends ConsumerState<Efetivei> {
   StreamSubscription<String?>? accountChanges;
 
   late final router = GoRouter(
-    initialLocation: '/hoje',
+    initialLocation: goals.onboardingSeen ? '/hoje' : '/boas-vindas',
     routes: [
+      GoRoute(
+        path: '/boas-vindas',
+        builder: (context, _) =>
+            OnboardingScreen(onDone: () => context.go('/hoje')),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => StudyShell(shell: shell),
         branches: [
@@ -104,6 +122,7 @@ class _AppState extends ConsumerState<Efetivei> {
     accountChanges?.cancel();
     router.dispose();
     session.dispose();
+    goals.dispose();
     super.dispose();
   }
 
@@ -125,8 +144,10 @@ class _AppState extends ConsumerState<Efetivei> {
               darkTheme: a.buildTheme(true),
               themeMode: a.dark ? ThemeMode.dark : ThemeMode.light,
               routerConfig: router,
-              builder: (_, child) =>
-                  StudyScope(session: session, child: child!),
+              builder: (_, child) => StudyScope(
+                session: session,
+                child: GoalScope(goals: goals, child: child!),
+              ),
             );
           },
         );
