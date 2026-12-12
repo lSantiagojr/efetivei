@@ -16,7 +16,7 @@ class Session extends ChangeNotifier {
   Appearance appearance = const Appearance();
   Map<String, dynamic> _data = {};
   Uint8List? avatar;
-  String get name => _data['name'] ?? 'Marina';
+  String get name => _data['name'] ?? 'Estudante';
 
   /// O usuário já escolheu um nome neste aparelho.
   bool get hasOwnName => _data['name'] != null;

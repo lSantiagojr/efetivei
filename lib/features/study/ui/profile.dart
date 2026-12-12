@@ -153,7 +153,7 @@ class _Menu extends StatelessWidget {
               ],
             ),
             gap,
-            c.hint('TJ-SP · Escrevente Técnico'),
+            c.hint(GoalScope.of(c).goal?.title ?? 'Sem objetivo definido'),
             gap,
             rule,
             c.line(
@@ -161,6 +161,12 @@ class _Menu extends StatelessWidget {
               'Perfil',
               'Nome e foto',
               tap: () => open(_profile),
+            ),
+            c.line(
+              Icons.flag_outlined,
+              'Meu objetivo',
+              'Concurso, banca e matérias',
+              tap: () => open(openGoalForm),
             ),
             c.line(
               Icons.description_outlined,
@@ -284,7 +290,7 @@ void _edital(BuildContext c) {
         gap,
         if (c.s.text('edital').isNotEmpty)
           Text('Selecionado: ${c.s.text("edital")}'),
-        c.label('TJ-SP · índice de exemplo'),
+        c.label('Índice de exemplo'),
         c.hint(
           'A busca usa os tópicos de demonstração. O PDF escolhido ainda não é indexado.',
         ),

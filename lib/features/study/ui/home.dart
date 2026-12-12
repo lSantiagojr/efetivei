@@ -13,17 +13,7 @@ class _Home extends StatelessWidget {
   const _Home();
   @override
   Widget build(BuildContext context) {
-    final c = context, s = c.s, now = s.now(), exam = DateTime(2027, 3, 14);
-    final days = DateUtils.dateOnly(exam)
-        .difference(DateUtils.dateOnly(now))
-        .inDays;
-    final tone = c.tone(
-      days <= 7
-          ? 5
-          : days <= 30
-          ? 1
-          : 0,
-    );
+    final c = context, s = c.s, now = s.now();
     return c.list([
       Row(
         children: [
@@ -39,7 +29,7 @@ class _Home extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Olá, ${s.name}',
+                    s.hasOwnName ? 'Olá, ${s.name}' : 'Olá!',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: c.tt.titleMedium,
@@ -171,22 +161,76 @@ class _Home extends StatelessWidget {
         tap: () => _tool(c, 2),
       ),
       gap,
-      InkWell(
-        onTap: () => _edital(c),
+      const _GoalCard(),
+    ]);
+  }
+}
+
+/// Cartão do objetivo na Home: contagem até a prova ou convite para definir.
+class _GoalCard extends StatelessWidget {
+  const _GoalCard();
+  @override
+  Widget build(BuildContext context) {
+    final c = context, goal = GoalScope.of(c).goal;
+    if (goal == null) {
+      return InkWell(
+        onTap: () => openGoalForm(c),
         child: c.panel([
           Row(
             children: [
-              Icon(Icons.flag_outlined, color: tone),
+              c.iconBox(Icons.flag_outlined, 0),
               gapX,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('TJ-SP · Escrevente', style: c.tt.titleSmall),
-                    c.hint('Prova · ${_date(exam)}/${exam.year}'),
+                    Text('Definir meu objetivo', style: c.tt.titleSmall),
+                    c.hint('Concurso, banca e matérias para montar seu plano.'),
                   ],
                 ),
               ),
+              const Icon(Icons.chevron_right, size: 20),
+            ],
+          ),
+        ]),
+      );
+    }
+    final exam = goal.examDate;
+    final days = exam == null
+        ? null
+        : DateUtils.dateOnly(exam)
+              .difference(DateUtils.dateOnly(c.s.now()))
+              .inDays;
+    final tone = c.tone(
+      days == null || days > 30
+          ? 0
+          : days <= 7
+          ? 5
+          : 1,
+    );
+    return InkWell(
+      onTap: () => openGoalForm(c),
+      child: c.panel([
+        Row(
+          children: [
+            Icon(Icons.flag_outlined, color: tone),
+            gapX,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(goal.title, style: c.tt.titleSmall),
+                  c.hint(
+                    exam != null
+                        ? 'Prova · ${_date(exam)}/${exam.year} · ${goal.boardLabel}'
+                        : goal.noNotice
+                        ? 'Ainda sem edital · ${goal.boardLabel}'
+                        : 'Data da prova a definir · ${goal.boardLabel}',
+                  ),
+                ],
+              ),
+            ),
+            if (days != null)
               Flexible(
                 flex: 0,
                 child: Container(
@@ -207,11 +251,9 @@ class _Home extends StatelessWidget {
                   ),
                 ),
               ),
-            ],
-          ),
-        ], color: days <= 7 ? tone.withValues(alpha: .1) : null),
-      ),
-      c.hint('Prévia · objetivo e agenda de exemplo'),
-    ]);
+          ],
+        ),
+      ], color: days != null && days <= 7 ? tone.withValues(alpha: .1) : null),
+    );
   }
 }
