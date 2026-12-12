@@ -215,17 +215,18 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                     padding: const EdgeInsets.fromLTRB(4, 4, 8, 0),
                     child: Row(
                       children: [
-                        IconButton(
-                          tooltip: step == first ? 'Fechar' : 'Voltar',
-                          onPressed: step == first
-                              ? (widget.editing
-                                    ? () => Navigator.maybePop(context)
-                                    : null)
-                              : () => setState(() => step--),
-                          icon: Icon(
-                            step == first ? Icons.close : Icons.arrow_back,
+                        if (step == first && !widget.editing)
+                          const SizedBox(width: RitmoTokens.minimumTapSize)
+                        else
+                          IconButton(
+                            tooltip: step == first ? 'Fechar' : 'Voltar',
+                            onPressed: step == first
+                                ? () => Navigator.maybePop(context)
+                                : () => setState(() => step--),
+                            icon: Icon(
+                              step == first ? Icons.close : Icons.arrow_back,
+                            ),
                           ),
-                        ),
                         const Spacer(),
                         if (!widget.editing)
                           Flexible(
