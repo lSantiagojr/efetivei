@@ -1,0 +1,14 @@
+name: Arquitetura
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  architecture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testar verificador
+        run: python3 tool/test_architecture.py
+      - name: Verificar código do app
+        if: hashFiles('lib/**/*.dart', 'pubspec.yaml') != ''
+        run: python3 tool/check_architecture.py
