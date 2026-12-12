@@ -11,6 +11,7 @@ import '../../study/domain/session.dart';
 import '../../study/ui/study_scope.dart';
 import '../domain/goal.dart';
 import '../domain/goal_controller.dart';
+import '../domain/text_input.dart';
 import 'goal_scope.dart';
 
 /// Primeiro acesso em 3 etapas: você, objetivo e conhecimentos.
@@ -40,6 +41,9 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
       otherBoard = TextEditingController(),
       newSubject = TextEditingController();
   bool nameTouched = false, busy = false, loaded = false;
+
+  /// Erros por campo da etapa 2, mostrados embaixo de cada um.
+  Map<String, String> errors = const {};
 
   /// `null` = preencher depois; `''` = outra banca (texto livre).
   String? board;
@@ -101,12 +105,27 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
     if (mounted) widget.onDone();
   }
 
+  Map<String, String> _goalErrors() => {
+    'exam': ?nameProblem(exam.text, what: 'o concurso', min: 3),
+    if (_text(role) != null)
+      'role': ?nameProblem(role.text, what: 'o cargo', min: 3),
+    if (board == '')
+      'board': ?nameProblem(otherBoard.text, what: 'a banca', max: 60),
+  };
+
   Future<void> _next() async {
     if (step == 0) {
-      final typed = _text(name);
-      if (typed != null && typed != session.name) {
+      final typed = cleanText(name.text);
+      if (typed.isNotEmpty && typed != session.name) {
+        if (nameProblem(typed, what: 'seu nome', max: 60) case final p?) {
+          return _message(p);
+        }
         session.profile(typed, session.avatar);
       }
+    }
+    if (step == 1) {
+      setState(() => errors = _goalErrors());
+      if (errors.isNotEmpty) return;
     }
     if (step < 2) return setState(() => step++);
     setState(() => busy = true);
@@ -165,6 +184,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
         content: TextField(
           controller: newSubject,
           autofocus: true,
+          maxLength: 60,
           textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(labelText: 'Nome da matéria'),
           onSubmitted: (v) => Navigator.pop(c, v),
@@ -334,10 +354,12 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
       ),
       TextField(
         controller: name,
+        maxLength: 60,
         textCapitalization: TextCapitalization.words,
         decoration: const InputDecoration(
           labelText: 'Seu nome',
           border: OutlineInputBorder(),
+          counterText: '',
         ),
         onChanged: (_) => nameTouched = true,
       ),
@@ -369,10 +391,13 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
     TextField(
       controller: exam,
       textCapitalization: TextCapitalization.sentences,
-      decoration: const InputDecoration(
+      maxLength: 120,
+      decoration: InputDecoration(
         labelText: 'Concurso',
         hintText: 'Ex.: TRT 2ª Região, Polícia Civil, INSS',
-        border: OutlineInputBorder(),
+        border: const OutlineInputBorder(),
+        errorText: errors['exam'],
+        counterText: '',
       ),
       onChanged: (_) => setState(() {}),
     ),
@@ -380,9 +405,12 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
     TextField(
       controller: role,
       textCapitalization: TextCapitalization.sentences,
-      decoration: const InputDecoration(
+      maxLength: 120,
+      decoration: InputDecoration(
         labelText: 'Cargo (opcional)',
-        border: OutlineInputBorder(),
+        border: const OutlineInputBorder(),
+        errorText: errors['role'],
+        counterText: '',
       ),
     ),
     _label(text, 'Banca'),
@@ -400,9 +428,12 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
         padding: const EdgeInsets.only(top: RitmoTokens.columnGap),
         child: TextField(
           controller: otherBoard,
-          decoration: const InputDecoration(
+          maxLength: 60,
+          decoration: InputDecoration(
             labelText: 'Nome da banca',
-            border: OutlineInputBorder(),
+            border: const OutlineInputBorder(),
+            errorText: errors['board'],
+            counterText: '',
           ),
         ),
       ),

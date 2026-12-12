@@ -34,6 +34,9 @@ void main() {
       const Goal(exam: 'TRT', levels: {'xx': SubjectLevel.easy}),
       Goal(exam: 'TRT', examDate: clock, noNotice: true),
       const Goal(exam: 'TRT', board: ' '),
+      const Goal(exam: 'sim'),
+      const Goal(exam: '<script>alert(1)</script>'),
+      const Goal(exam: 'TRT', role: '???'),
     ]) {
       expect(await actions.run('goal.save', bad), isA<ActionFailure>());
     }
@@ -91,7 +94,7 @@ void main() {
     expect(subjects.last.name, 'Contabilidade');
     expect(subjects.last.custom, isTrue);
     expect(subjects.last.id.length, 36);
-    for (final bad in ['contabilidade', '', 'português']) {
+    for (final bad in ['contabilidade', '', 'português', '<b>x</b>']) {
       expect(await actions.run('subject.add', bad), isA<ActionFailure>());
     }
   });

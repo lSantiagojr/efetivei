@@ -4,6 +4,7 @@ import '../../../core/actions/actions.dart';
 import '../../../core/db/database.dart';
 import '../domain/goal.dart';
 import '../domain/goal_controller.dart';
+import '../domain/text_input.dart';
 
 const _onboardingKey = 'onboarding';
 
@@ -138,18 +139,21 @@ ActionRegistry goalRegistry(GoalRepository repo, [ActionRegistry? into]) {
         name: 'goal.save',
         validate: (g) async {
           final known = {for (final s in await repo.subjects()) s.id};
+          String? check(
+            String? v,
+            String what,
+            String field,
+            int min,
+            int max,
+          ) =>
+              v == null ? null : nameProblem(v, what: what, min: min, max: max);
           return [
-            if (g.exam.trim().isEmpty)
-              _issue('exam', 'Informe o concurso.')
-            else if (g.exam.length > 120)
-              _issue('exam', 'Nome do concurso muito longo.'),
-            if ((g.role?.length ?? 0) > 120)
-              _issue('role', 'Nome do cargo muito longo.'),
-            if (g.role != null && g.role!.trim().isEmpty)
-              _issue('role', 'Cargo vazio.'),
-            if (g.board != null &&
-                (g.board!.trim().isEmpty || g.board!.length > 60))
-              _issue('board', 'Banca inválida.'),
+            for (final (field, problem) in [
+              ('exam', check(g.exam, 'o concurso', 'exam', 3, 120)),
+              ('role', check(g.role, 'o cargo', 'role', 3, 120)),
+              ('board', check(g.board, 'a banca', 'board', 2, 60)),
+            ])
+              if (problem != null) _issue(field, problem),
             if (g.noNotice && g.examDate != null)
               _issue('examDate', 'Escolha a data ou "ainda sem edital".'),
             if (g.levels.keys.any((id) => !known.contains(id)))
@@ -159,9 +163,9 @@ ActionRegistry goalRegistry(GoalRepository repo, [ActionRegistry? into]) {
         execute: (g) async => ActionSuccess(
           await repo.saveGoal(
             Goal(
-              exam: g.exam.trim(),
-              role: g.role?.trim(),
-              board: g.board?.trim(),
+              exam: cleanText(g.exam),
+              role: g.role == null ? null : cleanText(g.role!),
+              board: g.board == null ? null : cleanText(g.board!),
               examDate: g.examDate,
               noNotice: g.noNotice,
               levels: g.levels,
@@ -174,14 +178,14 @@ ActionRegistry goalRegistry(GoalRepository repo, [ActionRegistry? into]) {
       AppAction<String, SubjectOption>(
         name: 'subject.add',
         validate: (name) async {
-          final n = _norm(name);
-          if (n.isEmpty) return [_issue('name', 'Informe o nome da matéria.')];
-          if (n.length > 60) return [_issue('name', 'Nome muito longo.')];
+          final problem = nameProblem(name, what: 'a matéria', max: 60);
+          if (problem != null) return [_issue('name', problem)];
+          final n = _norm(cleanText(name));
           final taken = (await repo.subjects()).any((s) => _norm(s.name) == n);
           return [if (taken) _issue('name', 'Essa matéria já existe.')];
         },
         execute: (name) async =>
-            ActionSuccess(await repo.addSubject(name.trim())),
+            ActionSuccess(await repo.addSubject(cleanText(name))),
       ),
     )
     ..register(

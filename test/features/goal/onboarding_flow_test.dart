@@ -43,6 +43,11 @@ void main() {
       expect(find.text('O que você vai estudar?'), findsOneWidget);
       final next = find.widgetWithText(FilledButton, 'Continuar');
       expect(tester.widget<FilledButton>(next).onPressed, isNull);
+      // "sim" não é nome de concurso: o erro aparece embaixo do campo.
+      await tester.enterText(find.widgetWithText(TextField, 'Concurso'), 'sim');
+      await tap(tester, next);
+      expect(find.text('Isso não parece um nome válido.'), findsOneWidget);
+      expect(find.text('O que você vai estudar?'), findsOneWidget);
       await tester.enterText(
         find.widgetWithText(TextField, 'Concurso'),
         'INSS',
