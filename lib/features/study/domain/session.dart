@@ -17,6 +17,9 @@ class Session extends ChangeNotifier {
   Map<String, dynamic> _data = {};
   Uint8List? avatar;
   String get name => _data['name'] ?? 'Marina';
+
+  /// O usuário já escolheu um nome neste aparelho.
+  bool get hasOwnName => _data['name'] != null;
   int count(String key) => _data[key] ?? 0;
   String text(String key) => _data[key] ?? '';
   List<int> ids(String key) => List<int>.from(

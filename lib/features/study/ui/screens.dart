@@ -7,11 +7,14 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:go_router/go_router.dart' hide GoRouterHelper;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/appearance.dart';
 import '../../../app/theme/appearance_screen.dart';
 import '../../../app/theme/illustrations.dart';
+import '../../account/domain/account.dart';
 import '../domain/catalog.dart';
+import '../domain/google_profile.dart';
 import '../domain/session.dart';
 import '../../account/ui/account_screen.dart';
 import 'study_scope.dart';
@@ -221,4 +224,8 @@ class StudyShell extends StatelessWidget {
       ],
     ),
   );
+}
+
+extension on BuildContext {
+  Account? get account => ProviderScope.containerOf(this).read(accountProvider);
 }
