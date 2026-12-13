@@ -65,6 +65,15 @@ class GoalRepository implements GoalSource {
   Future<String> saveGoal(Goal goal) => db.transaction(() async {
     final stamp = now();
     final current = await activeGoal();
+    final subjectIds = <String, String>{};
+    final options = await subjects();
+    for (final draft in goal.draftSubjects.entries) {
+      subjectIds[draft.key] = await _ensureSubject(draft.value, options);
+    }
+    final levels = {
+      for (final pick in goal.levels.entries)
+        subjectIds[pick.key] ?? pick.key: pick.value,
+    };
     final data = GoalsCompanion(
       source: Value(goal.source.name),
       catalogExamId: Value(goal.catalogExamId),
@@ -87,12 +96,12 @@ class GoalRepository implements GoalSource {
       await (db.update(db.goals)..where((t) => t.id.equals(id))).write(data);
     }
     final old = current?.levels ?? const {};
-    for (final removed in old.keys.where((k) => !goal.levels.containsKey(k))) {
+    for (final removed in old.keys.where((k) => !levels.containsKey(k))) {
       await (db.update(db.goalSubjects)
             ..where((t) => t.goalId.equals(id) & t.subjectId.equals(removed)))
           .write(GoalSubjectsCompanion(deletedAt: Value(stamp)));
     }
-    for (final MapEntry(key: subject, value: level) in goal.levels.entries) {
+    for (final MapEntry(key: subject, value: level) in levels.entries) {
       final changed =
           await (db.update(db.goalSubjects)..where(
                 (t) =>
@@ -121,62 +130,70 @@ class GoalRepository implements GoalSource {
     return id;
   });
 
-  Future<List<String>> ensureSubjects(
-    Imports batch,
-  ) => db.transaction(() async {
-    final all = await subjects();
-    final ids = <String>{};
-    for (final item in batch.items) {
-      final name = cleanText(item.name);
-      var id = item.id;
-      if (batch.custom) {
-        id = all.where((s) => fold(s.name) == fold(name)).firstOrNull?.id ?? '';
-        if (id.isEmpty) {
-          final added = await addSubject(name);
-          all.add(added);
-          id = added.id;
+  Future<List<String>> ensureSubjects(Imports batch) =>
+      db.transaction(() async {
+        final all = await subjects();
+        final ids = <String>{};
+        for (final item in batch.items) {
+          ids.add(
+            await _ensureSubject(
+              SubjectDraft(
+                item.name,
+                item.topics,
+                catalogId: batch.custom ? null : item.id,
+              ),
+              all,
+            ),
+          );
         }
+        return ids.toList();
+      });
+
+  Future<String> _ensureSubject(
+    SubjectDraft draft,
+    List<SubjectOption> all,
+  ) async {
+    final option = draft.option(all);
+    var id = option.id;
+    if (!all.any((s) => s.id == id)) {
+      if (draft.custom) {
+        final added = await addSubject(option.name);
+        id = added.id;
+        all.add(added);
       } else {
-        final found = all.where((s) => s.id == id).firstOrNull;
-        // A semente antiga e o catálogo podem usar a mesma sigla para disciplinas distintas.
-        String canonical(String n) =>
-            fold(n).replaceFirst(RegExp(r'^dir '), 'direito ');
-        if (found != null && canonical(found.name) != canonical(name)) {
-          id = 'catalog:$id';
-        }
-        await db
+        final inserted = await db
             .into(db.subjects)
-            .insert(
+            .insertReturningOrNull(
               SubjectsCompanion.insert(
                 id: Value(id),
-                name: name,
-                position: Value(all.length + ids.length),
+                name: option.name,
+                position: Value(all.length),
               ),
               mode: InsertMode.insertOrIgnore,
             );
+        if (inserted != null) all.add(option);
       }
-      ids.add(id);
-      final topics = await (db.select(
-        db.topics,
-      )..where((t) => t.subjectId.equals(id))).get();
-      final known = topics.map((t) => fold(t.name)).toSet();
-      await db.batch((b) {
-        for (final topic in item.topics) {
-          if (known.add(fold(topic))) {
-            b.insert(
-              db.topics,
-              TopicsCompanion.insert(
-                subjectId: id,
-                name: cleanText(topic),
-                position: Value(known.length - 1),
-              ),
-            );
-          }
-        }
-      });
     }
-    return ids.toList();
-  });
+    final topics = await (db.select(
+      db.topics,
+    )..where((t) => t.subjectId.equals(id))).get();
+    final known = topics.map((t) => fold(t.name)).toSet();
+    await db.batch((b) {
+      for (final topic in draft.topics) {
+        if (known.add(fold(topic))) {
+          b.insert(
+            db.topics,
+            TopicsCompanion.insert(
+              subjectId: id,
+              name: cleanText(topic),
+              position: Value(known.length - 1),
+            ),
+          );
+        }
+      }
+    });
+    return id;
+  }
 
   Future<SubjectOption> addSubject(String name) async {
     final count = await db.subjects.count().getSingle();
@@ -212,13 +229,11 @@ ActionRegistry goalRegistry(GoalRepository repo, [ActionRegistry? into]) {
         validate: (batch) => [
           if (batch.custom && batch.items.length > 40 ||
               batch.items.any(
-                (m) =>
-                    !batch.custom && m.id.isEmpty ||
-                    nameProblem(m.name, what: 'a matéria', max: 200) != null ||
-                    batch.custom && m.topics.length > 80 ||
-                    m.topics.any(
-                      (t) => nameProblem(t, what: 'o tópico', max: 200) != null,
-                    ),
+                (m) => SubjectDraft(
+                  m.name,
+                  m.topics,
+                  catalogId: batch.custom ? null : m.id,
+                ).invalid,
               ))
             _issue('subjects', 'Confira as matérias e os tópicos.'),
         ],
@@ -231,6 +246,7 @@ ActionRegistry goalRegistry(GoalRepository repo, [ActionRegistry? into]) {
         name: 'goal.save',
         validate: (g) async {
           final known = {for (final s in await repo.subjects()) s.id};
+          known.addAll(g.draftSubjects.keys);
           String? check(
             String? v,
             String what,
@@ -294,6 +310,8 @@ ActionRegistry goalRegistry(GoalRepository repo, [ActionRegistry? into]) {
               _issue('examDate', 'Escolha a data ou "ainda sem edital".'),
             if (g.levels.keys.any((id) => !known.contains(id)))
               _issue('subjects', 'Matéria desconhecida.'),
+            if (g.draftSubjects.values.any((draft) => draft.invalid))
+              _issue('subjects', 'Confira as matérias e os tópicos.'),
           ];
         },
         execute: (g) async => ActionSuccess(
@@ -311,6 +329,7 @@ ActionRegistry goalRegistry(GoalRepository repo, [ActionRegistry? into]) {
               examDate: g.examDate,
               noNotice: g.noNotice,
               levels: g.levels,
+              draftSubjects: g.draftSubjects,
             ),
           ),
         ),

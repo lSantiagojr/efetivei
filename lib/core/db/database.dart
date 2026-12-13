@@ -84,13 +84,19 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
       await _seedCatalog();
     },
-    onUpgrade: (m, from, to) async {
+    onUpgrade: (m, from, to) => transaction(() async {
       if (from < 2) {
         await m.createTable(subjects);
         await m.createTable(topics);
         await m.createTable(goals);
         await m.createTable(goalSubjects);
       } else if (from == 2) {
+        final existing = {
+          for (final row in await customSelect(
+            'PRAGMA table_info(goals)',
+          ).get())
+            row.read<String>('name'),
+        };
         for (final column in [
           goals.source,
           goals.catalogExamId,
@@ -99,11 +105,13 @@ class AppDatabase extends _$AppDatabase {
           goals.durationMinutes,
           goals.noticeHash,
         ]) {
-          await m.addColumn(goals, column);
+          if (!existing.contains(column.$name)) {
+            await m.addColumn(goals, column);
+          }
         }
       }
       await _seedCatalog();
-    },
+    }),
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
 

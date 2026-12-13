@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../../core/actions/actions.dart';
 import '../../../goal/ui/goal_scope.dart';
@@ -36,18 +37,19 @@ class _ReaderState extends ConsumerState<NoticeReader> {
   Uint8List? pdf;
   String message = '', text = '', hash = '';
   int stage = 0;
-  bool busy = false,
-      warning = false,
-      waiting = false,
-      assistant = false,
-      web = false;
+  bool busy = false, warning = false, assistant = false, web = false;
+  AssistantRequest? request;
+  String? previousClipboard;
+  bool clipboardKnown = false, pasting = false;
   List<String> apps = [];
   @override
   void initState() {
     super.initState();
     lifecycle = AppLifecycleListener(
       onResume: () {
-        if (waiting && !busy) unawaited(_paste(auto: true));
+        if (request != null && !busy && clipboardKnown) {
+          unawaited(_paste(auto: true));
+        }
       },
     );
   }
@@ -69,7 +71,8 @@ class _ReaderState extends ConsumerState<NoticeReader> {
 
   Future<void> _pick() async {
     final service = ref.read(serviceProvider);
-    warning = waiting = assistant = web = false;
+    warning = assistant = web = false;
+    request = null;
     apps = [];
     show(1, 'Abrindo o PDF');
     try {
@@ -116,15 +119,14 @@ class _ReaderState extends ConsumerState<NoticeReader> {
     warning = false;
     show(4, 'Analisando');
     final actions = GoalScope.of(context).registry;
-    final service = ref.read(serviceProvider);
     try {
-      final device = await actions.run('edital.device', true);
+      final result = await actions.run('edital.analyze', (
+        hash: hash,
+        text: text,
+      ));
       if (!mounted) return;
-      if (device is! ActionSuccess || device.value is! String) {
-        throw const FormatException();
-      }
-      final data = await service.analyze(hash, text, device.value as String);
-      if (!mounted) return;
+      if (result is! ActionSuccess) throw const FormatException();
+      final data = result.value;
       if (data is Json && data.containsKey('erro')) {
         assistant = true;
         return show(4, switch (data['erro']) {
@@ -134,7 +136,16 @@ class _ReaderState extends ConsumerState<NoticeReader> {
           _ => 'Serviço indisponível. Tente mais tarde.',
         }, running: false);
       }
-      await _review(data);
+      try {
+        await _review(Notice.parse(data, text, hash: hash));
+      } on FormatException {
+        assistant = true;
+        show(
+          5,
+          'Resposta inválida. Confira se é um edital e tente novamente.',
+          running: false,
+        );
+      }
     } on Exception {
       assistant = true;
       show(
@@ -145,37 +156,30 @@ class _ReaderState extends ConsumerState<NoticeReader> {
     }
   }
 
-  Future<void> _review(Object? data) async {
+  Future<void> _review(Notice notice) async {
     show(5, 'Conferindo os dados');
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
-    try {
-      final notice = Notice.parse(data, text, hash: hash);
-      waiting = false;
-      widget.onRead(notice);
-    } on FormatException {
-      assistant = true;
-      show(
-        5,
-        'Resposta inválida. Confira se é um edital e tente novamente.',
-        running: false,
-      );
-    }
+    request = null;
+    widget.onRead(notice);
   }
 
   Future<void> _paste({bool auto = false}) async {
+    final current = request;
+    if (current == null || pasting) return;
+    pasting = true;
     try {
       final answer = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
-      if (!mounted || !waiting) return;
-      if (answer != null &&
-          answer != assistantPrompt &&
-          answer.contains(noticeFormat)) {
-        return await _review(answer);
+      if (!mounted || request != current) return;
+      if (answer != null && answer != previousClipboard) {
+        return await _review(current.parse(answer, text, hash: hash));
       }
     } on Exception {
       /* A Web pode exigir um gesto. */
+    } finally {
+      pasting = false;
     }
-    if (!auto) {
+    if (!auto && request == current) {
       show(
         5,
         'Copie o JSON da resposta e tente colar novamente.',
@@ -185,30 +189,54 @@ class _ReaderState extends ConsumerState<NoticeReader> {
   }
 
   Future<void> _assist([String? app]) async {
-    try {
-      if (app == null) {
-        apps = kIsWeb
-            ? []
-            : await channel.invokeListMethod<String>('list') ?? [];
+    show(4, 'Preparando o pedido');
+    if (app == null && !kIsWeb) {
+      try {
+        apps = await channel.invokeListMethod<String>('list') ?? [];
+        if (!mounted) return;
         if (apps.isNotEmpty) {
           return show(4, 'Escolha seu assistente', running: false);
         }
-      } else {
-        waiting = true;
+      } on Exception {
+        /* O canal pode faltar fora do Android. */
+      }
+    }
+    clipboardKnown = false;
+    previousClipboard = null;
+    try {
+      previousClipboard = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+      clipboardKnown = true;
+    } on Exception {
+      /* O nonce também protege a colagem manual quando a leitura inicial é bloqueada. */
+    }
+    if (!mounted) return;
+    final current = request = AssistantRequest(const Uuid().v4());
+    if (app != null) {
+      try {
         await channel.invokeMethod<void>('share', {
           'app': app,
           'pdf': pdf,
-          'prompt': assistantPrompt,
+          'prompt': current.prompt,
         });
         return show(4, 'Envie o pedido e copie a resposta.', running: false);
+      } on Exception {
+        /* O PDF pode ser anexado manualmente. */
       }
-    } on Exception {
-      /* Compartilhamento indisponível. */
     }
-    web = waiting = true;
+    if (!mounted) return;
+    web = true;
     apps = [];
+    await _copyPrompt();
+  }
+
+  Future<void> _copyPrompt() async {
+    final current = request;
+    if (current == null) return;
     try {
-      await Clipboard.setData(const ClipboardData(text: assistantPrompt));
+      await Clipboard.setData(ClipboardData(text: current.prompt));
+      if (!mounted || request != current) return;
+      previousClipboard = current.prompt;
+      clipboardKnown = true;
       show(4, 'Cole no seu assistente junto com o PDF', running: false);
     } on Exception {
       show(4, 'Copie o pedido abaixo e cole junto com o PDF.', running: false);
@@ -249,13 +277,20 @@ class _ReaderState extends ConsumerState<NoticeReader> {
               onPressed: () => launchUrl(Uri.parse(entry.value)),
               child: Text(entry.key),
             ),
+        ],
+        if (request case final current?) ...[
           ExpansionTile(
             title: const Text('Ver pedido'),
-            children: [SelectableText(assistantPrompt)],
+            children: [
+              SelectableText(current.prompt),
+              TextButton(
+                onPressed: _copyPrompt,
+                child: const Text('Copiar pedido'),
+              ),
+            ],
           ),
-        ],
-        if (waiting)
           FilledButton(onPressed: _paste, child: const Text('Colar resposta')),
+        ],
         OutlinedButton(onPressed: _pick, child: const Text('Escolher PDF')),
         TextButton(
           onPressed: widget.manual,

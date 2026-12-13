@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-import 'package:uuid/uuid.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/actions/actions.dart';
 import '../../../core/db/database.dart';
@@ -25,12 +25,17 @@ const reportFields = [
   'Tópicos',
 ];
 const _queue = 'edital.queue';
-const _device = 'edital.device';
 final serviceProvider = Provider((_) => NoticeService());
 
 class NoticeService {
+  NoticeService({String url = _url, this._publishableKey = _key, this._auth})
+    : _baseUrl = url;
+
   static const _url = String.fromEnvironment('SUPABASE_URL');
   static const _key = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+  final String _baseUrl, _publishableKey;
+  final GoTrueClient? _auth;
+  Future<Session?>? _anonymousSignIn;
 
   Future<Uint8List?> pick() async {
     final file = await openFile(
@@ -54,23 +59,57 @@ class NoticeService {
     void Function(int, int) progress,
   ) => readPages(bytes, progress);
 
-  Future<http.Response> _post(String path, Json body) {
-    if (_url.isEmpty || _key.isEmpty) throw const FormatException();
+  Future<http.Response> _post(String path, Json body, {String? token}) {
+    if (_baseUrl.isEmpty || _publishableKey.isEmpty) {
+      throw const FormatException();
+    }
     return http
         .post(
-          Uri.parse('$_url/$path'),
-          headers: {'apikey': _key, 'Content-Type': 'application/json'},
+          Uri.parse('$_baseUrl/$path'),
+          headers: {
+            'apikey': _publishableKey,
+            'Content-Type': 'application/json',
+            if (token != null) 'Authorization': 'Bearer $token',
+          },
           body: utf8.encode(jsonEncode(body)),
         )
         .timeout(const Duration(seconds: 60));
   }
 
-  Future<Object?> analyze(String hash, String text, String device) async {
+  Future<Session?> _signIn(GoTrueClient auth) async {
+    try {
+      return (await auth.signInAnonymously()).session;
+    } finally {
+      _anonymousSignIn = null;
+    }
+  }
+
+  Future<Object?> analyze(String hash, String text) async {
+    if (_baseUrl.isEmpty || _publishableKey.isEmpty) {
+      throw const FormatException();
+    }
+    final GoTrueClient auth;
+    try {
+      if (_auth case final configured?) {
+        auth = configured;
+      } else {
+        final supabase = Supabase.instance;
+        if (!supabase.isInitialized) throw const FormatException();
+        auth = supabase.client.auth;
+      }
+    } on AssertionError {
+      throw const FormatException();
+    }
+    var session =
+        auth.currentSession ?? await (_anonymousSignIn ??= _signIn(auth));
+    if (session?.isExpired == true) {
+      session = (await auth.refreshSession()).session;
+    }
+    if (session == null) throw const FormatException();
     final response = await _post('functions/v1/ler-edital', {
       'hash': hash,
       'texto': text,
-      'aparelho': device,
-    });
+    }, token: session.accessToken);
     if (response.statusCode == 429) return {'erro': 'cota'};
     if (response.statusCode != 200) throw const FormatException();
     return jsonDecode(utf8.decode(response.bodyBytes));
@@ -83,8 +122,7 @@ class NoticeService {
 }
 
 class NoticeActions {
-  NoticeActions(this.db, this.service, {this.uuid = const Uuid()});
-  final Uuid uuid;
+  NoticeActions(this.db, this.service);
   final AppDatabase db;
   final NoticeService service;
   bool sending = false;
@@ -101,16 +139,11 @@ class NoticeActions {
   void register(ActionRegistry actions) {
     actions
       ..register(
-        AppAction<bool, String>(
-          name: 'edital.device',
+        AppAction<({String hash, String text}), Object?>(
+          name: 'edital.analyze',
           validate: (_) => const [],
-          execute: (_) async => db.transaction(() async {
-            final saved = await db.readSetting(_device);
-            if (saved != null) return ActionSuccess(saved);
-            final id = uuid.v4();
-            await db.saveSetting(_device, id);
-            return ActionSuccess(id);
-          }),
+          execute: (r) async =>
+              ActionSuccess(await service.analyze(r.hash, r.text)),
         ),
       )
       ..register(
@@ -165,8 +198,8 @@ class NoticeActions {
               return const ActionSuccess(true);
             } on Exception {
               if (!_disposed &&
-                  NoticeService._url.isNotEmpty &&
-                  NoticeService._key.isNotEmpty) {
+                  service._baseUrl.isNotEmpty &&
+                  service._publishableKey.isNotEmpty) {
                 _retry = Timer(
                   const Duration(minutes: 5),
                   () => unawaited(actions.run('edital.flush', true)),

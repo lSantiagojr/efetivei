@@ -2,13 +2,34 @@ export function excerpt(text, limit) {
   if (text.length <= limit) return text;
   const head = Math.floor(limit / 3);
   let result = text.slice(0, head);
-  for (const page of text.slice(head).split("\f")) {
-    if (/conte[uú]do program[aá]tico|anexo/i.test(page)) {
-      result += "\f" + page.slice(0, limit - result.length);
-      if (result.length >= limit) break;
+  const annex = /^(?:anexo(?:\s+(?:[ivxlcdm]+|\d+|[a-z])\b|\s*[:–—-]|\s*$)|(?:do\s+)?conte[uú]do program[aá]tico\b)/i;
+  const section = /^(?:(?:cap[ií]tulo|se[çc][ãa]o|ap[eê]ndice)\b|edital\s+(?:n[º°o.]|de abertura)|(?:das? |dos? )?(?:inscri[çc][õo]es|disposi[çc][õo]es|recursos|resultados?|convoca[çc][ãa]o|cronograma)\b)/i;
+  let inAnnex = false;
+  let offset = 0;
+  for (const page of text.split("\f")) {
+    const segments = [];
+    let start = inAnnex ? 0 : null;
+    for (const line of page.matchAll(/^[^\n]+/gm)) {
+      const title = line[0].trimStart().replace(/^\d+(?:\.\d+)*[.)]?\s+/, "");
+      if (annex.test(title)) {
+        start ??= line.index;
+      } else if (start !== null && section.test(title)) {
+        segments.push([start, line.index]);
+        start = null;
+      }
     }
+    inAnnex = start !== null;
+    if (inAnnex) segments.push([start, page.length]);
+    for (const [from, to] of segments) {
+      const begin = Math.max(from, head - offset);
+      if (begin >= to) continue;
+      if (offset + begin !== head) result += "\f";
+      result += page.slice(begin, begin + Math.min(to - begin, limit - result.length));
+      if (result.length >= limit) return result;
+    }
+    offset += page.length + 1;
   }
-  return result.slice(0, limit);
+  return result;
 }
 
 export function providerError(status) {

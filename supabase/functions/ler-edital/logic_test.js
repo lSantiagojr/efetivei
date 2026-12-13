@@ -10,6 +10,32 @@ Deno.test("corta mantendo o começo e o anexo",()=>{
         cut.includes("Conteúdo"));
   check(excerpt("abc",5)==="abc");
 });
+Deno.test("mantém as páginas consecutivas até o cabeçalho seguinte ou o limite", () => {
+  const text = [
+    "Edital inicial " + "x".repeat(300),
+    "Anexo I — Conteúdo programático\nLíngua Portuguesa",
+    "Interpretação de texto",
+    "Conhecimentos específicos\nInformática",
+    "12. Das disposições finais\nTexto de outra seção " + "x".repeat(300),
+  ].join("\f");
+  const cut = excerpt(text, 220);
+  check(cut.includes("Língua Portuguesa\fInterpretação de texto\fConhecimentos específicos"));
+  check(!cut.includes("disposições finais") && !cut.includes("outra seção"));
+  const shorter = excerpt(text, 110);
+  check(shorter.length === 110 && shorter.includes("Interpretação"));
+});
+Deno.test("encontra o cabeçalho mesmo quando o corte inicial cai na página do anexo", () => {
+  const text = "Edital\fAnexo I\n" + "Questões de análise. ".repeat(20) +
+    "\fPrática de redação\nCapítulo II\nDisposições finais";
+  const cut = excerpt(text, 90);
+  check(cut.length === 90 && cut === text.slice(0, 90));
+});
+Deno.test("encerra o recorte quando outra seção começa na mesma página", () => {
+  const text = "Edital inicial " + "x".repeat(400) +
+    "\fAnexo\nMatérias da prova\fQuestões de interpretação\nSeção IV\nRegras da inscrição";
+  const cut = excerpt(text, 180);
+  check(cut.includes("Questões de interpretação") && !cut.includes("Seção IV"));
+});
 Deno.test("valida o contrato e corta excesso",()=>{
   check(!parse("{") && !parse("{}"));
   const value = parse(JSON.stringify({formato:"efetivei-edital/1",ehEdital:true,

@@ -1,3 +1,6 @@
+import '../../catalog/domain/exam_catalog.dart';
+import 'text_input.dart';
+
 /// Nível que o usuário declara numa matéria.
 enum SubjectLevel {
   never('Nunca estudei'),
@@ -22,6 +25,36 @@ class SubjectOption {
   const SubjectOption(this.id, this.name, {this.custom = false});
   final String id, name;
   final bool custom;
+}
+
+class SubjectDraft {
+  const SubjectDraft(this.name, this.topics, {this.catalogId});
+
+  final String name;
+  final List<String> topics;
+  final String? catalogId;
+  bool get custom => catalogId == null;
+  bool get invalid =>
+      catalogId == '' ||
+      nameProblem(name, what: 'a matéria', max: 200) != null ||
+      (custom && topics.length > 80) ||
+      topics.any((t) => nameProblem(t, what: 'o tópico', max: 200) != null);
+
+  SubjectOption option(Iterable<SubjectOption> existing) {
+    final name = cleanText(this.name);
+    if (catalogId case final id?) {
+      // A semente antiga e o catálogo podem usar a mesma sigla.
+      String canonical(String text) =>
+          fold(text).replaceFirst(RegExp(r'^dir '), 'direito ');
+      final found = existing.where((s) => s.id == id).firstOrNull;
+      final key = found != null && canonical(found.name) != canonical(name)
+          ? 'catalog:$id'
+          : id;
+      return SubjectOption(key, name);
+    }
+    return existing.where((s) => fold(s.name) == fold(name)).firstOrNull ??
+        SubjectOption('draft:${fold(name)}', name, custom: true);
+  }
 }
 
 /// Informação do objetivo de que uma ferramenta precisa.
@@ -52,6 +85,7 @@ class Goal {
     this.examDate,
     this.noNotice = false,
     this.levels = const {},
+    this.draftSubjects = const {},
   });
 
   final GoalOrigin source;
@@ -68,6 +102,7 @@ class Goal {
 
   /// Matéria (id) → nível, na ordem em que foram escolhidas.
   final Map<String, SubjectLevel> levels;
+  final Map<String, SubjectDraft> draftSubjects;
 
   String get title => role == null ? exam : '$exam · $role';
   String get boardLabel => board ?? generalBoard;

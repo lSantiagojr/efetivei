@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 
 import 'package:efetivei/features/catalog/domain/exam_catalog.dart';
@@ -29,13 +31,17 @@ class _Failure extends _Fake {
   }
 
   @override
-  Future<Object?> analyze(String hash, String text, String device) async {
+  Future<Object?> analyze(String hash, String text) async {
     if (error == 'rede') throw const FormatException();
     return {'erro': error};
   }
 }
 
 class _Fake extends NoticeService {
+  _Fake({this.includeExisting = false});
+
+  final bool includeExisting;
+
   @override
   Future<Uint8List?> pick() async => Uint8List(4);
   @override
@@ -46,7 +52,7 @@ class _Fake extends NoticeService {
     'Edital de concurso público inscrições órgão INSS cargo analista FGV',
   ];
   @override
-  Future<Object?> analyze(String hash, String text, String device) async => {
+  Future<Object?> analyze(String hash, String text) async => {
     'formato': 'efetivei-edital/1',
     'ehEdital': true,
     'orgao': 'INSS',
@@ -63,6 +69,11 @@ class _Fake extends NoticeService {
             'nome': 'Geografia',
             'topicos': ['Clima'],
           },
+          if (includeExisting)
+            {
+              'nome': 'Português',
+              'topicos': ['Sintaxe do período'],
+            },
         ],
       },
     ],
@@ -141,7 +152,9 @@ void main() {
       if (error == 'outro') await tap(tester, find.text('Seguir assim mesmo'));
       expect(find.text('Analisar com meu assistente'), findsOneWidget);
       if (error == 'cota') {
-        Object? clipboard;
+        const old =
+            '{"formato":"efetivei-edital/1","ehEdital":true,"orgao":"INSS","cargos":[{"nome":"Analista"}]}';
+        Object? clipboard = {'text': old};
         tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
           SystemChannels.platform,
           (call) async {
@@ -158,9 +171,18 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
 
         expect(find.text('Colar resposta'), findsOneWidget);
+        final prompt = (clipboard as Map)['text'] as String;
+        final nonce = RegExp(r'"pedido":"([^"]+)"')
+            .firstMatch(prompt)!
+            .group(1);
+        await tap(tester, find.text('Colar resposta'));
+        expect(find.text('Passo 6 de 6 · Revisão'), findsNothing);
+        await Clipboard.setData(const ClipboardData(text: old));
+        await tap(tester, find.text('Colar resposta'));
+        expect(find.text('Passo 6 de 6 · Revisão'), findsNothing);
         await Clipboard.setData(
-          const ClipboardData(
-            text: '{"formato":"efetivei-edital/1","ehEdital":true,"orgao":"INSS","cargos":[{"nome":"Analista"}]}',
+          ClipboardData(
+            text: jsonEncode({...jsonDecode(old) as Map, 'pedido': nonce}),
           ),
         );
         await tap(tester, find.text('Colar resposta'));
@@ -169,6 +191,126 @@ void main() {
       await tap(tester, find.text('Pular por enquanto'));
     });
   }
+
+  testWidgets('retorno do assistente exige resposta nova do pedido atual', (
+    tester,
+  ) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const channel = MethodChannel('efetivei/assistants');
+    const response = {
+      'formato': 'efetivei-edital/1',
+      'ehEdital': true,
+      'orgao': 'INSS',
+      'cargos': [
+        {'nome': 'Analista'},
+      ],
+    };
+    var clipboard = jsonEncode({...response, 'pedido': 'anterior'});
+    String? prompt;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      return call.method == 'Clipboard.getData' ? {'text': clipboard} : null;
+    });
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'list') return ['ChatGPT'];
+      prompt = call.arguments['prompt'] as String;
+      expect(call.arguments['pdf'], isA<Uint8List>());
+      return null;
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+      messenger.setMockMethodCallHandler(channel, null);
+    });
+
+    Future<void> resume() async {
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+    }
+
+    await open(tester, 390, _Failure('cota'));
+    await tap(tester, find.text('Continuar'));
+    await tap(tester, find.text('Tenho o edital (PDF)'));
+    await tap(tester, find.text('Escolher PDF'));
+    await tap(tester, find.text('Analisar com meu assistente'));
+    await tap(tester, find.text('ChatGPT'));
+    final nonce = RegExp(r'"pedido":"([^"]+)"').firstMatch(prompt!)!.group(1);
+    await resume();
+    expect(find.text('Passo 6 de 6 · Revisão'), findsNothing);
+    clipboard = jsonEncode({...response, 'pedido': 'outro'});
+    await resume();
+    expect(find.text('Passo 6 de 6 · Revisão'), findsNothing);
+    clipboard = jsonEncode({...response, 'pedido': nonce});
+    await resume();
+    expect(find.text('Passo 6 de 6 · Revisão'), findsOneWidget);
+  });
+
+  testWidgets('voltar da etapa de conhecimentos mantém as escolhas', (
+    tester,
+  ) async {
+    await open(tester, 390);
+    await tap(tester, find.text('Continuar'));
+    await tap(tester, find.text('Tenho o edital (PDF)'));
+    await tap(tester, find.text('Escolher PDF'));
+    await tap(tester, find.text('Analista').first);
+    await tap(tester, find.text('Continuar'));
+    final geo = find.widgetWithText(CheckboxListTile, 'Geografia');
+    final inf = find.widgetWithText(CheckboxListTile, 'Informática');
+    await tester.scrollUntilVisible(geo, 250);
+    expect(tester.widget<CheckboxListTile>(geo).value, isTrue);
+    await tap(tester, geo);
+    await tester.scrollUntilVisible(inf, -250);
+    await tap(tester, inf);
+    await tap(tester, find.text('Fácil'));
+    await tap(tester, find.byTooltip('Voltar'));
+    await tap(tester, find.text('Continuar'));
+    await tester.scrollUntilVisible(inf, 250);
+    expect(tester.widget<CheckboxListTile>(inf).value, isTrue);
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Fácil'))
+          .selected,
+      isTrue,
+    );
+    await tester.scrollUntilVisible(geo, 250);
+    expect(tester.widget<CheckboxListTile>(geo).value, isFalse);
+    await tap(tester, find.text('Concluir'));
+    final repo = GoalRepository(store, DateTime.now);
+    expect((await tester.runAsync(repo.activeGoal))!.levels, {
+      'inf': SubjectLevel.easy,
+    });
+  });
+
+  testWidgets('pular descarta matérias e tópicos importados', (tester) async {
+    await open(tester, 390, _Fake(includeExisting: true));
+    final repo = GoalRepository(store, DateTime.now);
+    final before = (await tester.runAsync(
+      () => store.select(store.topics).get(),
+    ))!;
+    await tap(tester, find.text('Continuar'));
+    await tap(tester, find.text('Tenho o edital (PDF)'));
+    await tap(tester, find.text('Escolher PDF'));
+    await tap(tester, find.text('Analista').first);
+    await tap(tester, find.text('Continuar'));
+    expect(find.text('Etapa 4 de 4'), findsOneWidget);
+    await tap(tester, find.text('Pular por enquanto'));
+    expect(await tester.runAsync(repo.activeGoal), isNull);
+    expect(
+      (await tester.runAsync(repo.subjects))!.map((s) => s.name),
+      isNot(contains('Geografia')),
+    );
+    expect(
+      await tester.runAsync(() => store.select(store.topics).get()),
+      before,
+    );
+  });
   for (final width in [320.0, 390.0]) {
     testWidgets('catálogo em ${width}dp', (tester) async {
       await open(tester, width);

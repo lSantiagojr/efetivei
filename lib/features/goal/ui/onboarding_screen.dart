@@ -55,7 +55,17 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
   int selected = 0;
   List<Subject> items = [];
   List<CatalogSubject> imports = [];
-  bool imported = false;
+  Map<String, SubjectDraft> reviewedDrafts = {};
+  final addedDrafts = <String, SubjectDraft>{};
+  final levelOverrides = <String, SubjectLevel?>{};
+
+  Map<String, SubjectDraft> get drafts => {...addedDrafts, ...reviewedDrafts};
+
+  Map<String, SubjectOption> get subjectOptions => {
+    for (final option in goals.subjects) option.id: option,
+    for (final draft in drafts.entries)
+      draft.key: draft.value.option(goals.subjects),
+  };
 
   void _back() {
     if (busy) return;
@@ -80,7 +90,9 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
       errors = {};
       notice = review;
       imports = subjects;
-      imported = false;
+      reviewedDrafts = {};
+      addedDrafts.clear();
+      levelOverrides.clear();
       items = [];
       levels.clear();
       board = null;
@@ -98,34 +110,47 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
     essay = r.essay;
     duration.text = r.minutes?.toString() ?? '';
     items = List.of(r.subjects);
-    imported = false;
   }
 
-  Future<bool> _prepare() async {
-    if (notice != null) {
-      final next = [
-        for (final m in items) CatalogSubject('', m.name, m.topics),
-      ];
-      imports = next;
-      imported = false;
+  bool _prepare() {
+    final subjects = notice == null
+        ? imports.map((m) => SubjectDraft(m.name, m.topics, catalogId: m.id))
+        : items.map((m) => SubjectDraft(m.name, m.topics));
+    final next = <String, SubjectDraft>{};
+    for (final draft in subjects) {
+      final id = draft.option(goals.subjects).id;
+      final previous = next[id];
+      next[id] = previous == null
+          ? draft
+          : SubjectDraft(
+              draft.name,
+              {...previous.topics, ...draft.topics}.toList(),
+              catalogId: draft.catalogId,
+            );
     }
-    if (imported || imports.isEmpty && notice == null) return true;
-    setState(() => busy = true);
-    final result = await goals.ensureSubjects(imports, custom: notice != null);
-    if (!mounted) return false;
-    setState(() => busy = false);
-    if (result case ActionSuccess(value: final List<String> ids)) {
-      final previous = Map.of(levels);
-      levels.clear();
-      for (final id in ids) {
-        levels[id] =
-            previous[id] ?? goals.goal?.levels[id] ?? SubjectLevel.medium;
+    if (next.values.any((draft) => draft.invalid)) {
+      _message('Confira as matérias e os tópicos.');
+      return false;
+    }
+    for (final id in reviewedDrafts.keys.where((id) => !next.containsKey(id))) {
+      if (!levelOverrides.containsKey(id) ||
+          (!addedDrafts.containsKey(id) &&
+              !goals.subjects.any((s) => s.id == id))) {
+        levels.remove(id);
       }
-      imported = true;
-      return true;
     }
-    _message(_error(result));
-    return false;
+    for (final id in next.keys) {
+      if (levelOverrides.containsKey(id)) {
+        if (levelOverrides[id] case final level?) levels[id] = level;
+      } else {
+        levels.putIfAbsent(
+          id,
+          () => goals.goal?.levels[id] ?? SubjectLevel.medium,
+        );
+      }
+    }
+    reviewedDrafts = next;
+    return true;
   }
 
   void _general(CatalogArea? a, ExamCatalog catalog) {
@@ -265,7 +290,6 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
     final g = goals.goal;
     if (widget.editing) step = g == null ? 1 : 2;
     if (g == null) return;
-    imported = true;
     _populate(g);
   }
 
@@ -356,7 +380,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
     }
     if (step == 2) {
       setState(() => errors = _goalErrors());
-      if (errors.isNotEmpty || !await _prepare()) return;
+      if (errors.isNotEmpty || !_prepare()) return;
     }
     if (step < 3) return setState(() => step++);
     setState(() => busy = true);
@@ -374,6 +398,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
         examDate: dateChoice == _DateChoice.date ? examDate : null,
         noNotice: dateChoice == _DateChoice.noNotice,
         levels: Map.of(levels),
+        draftSubjects: drafts,
       ),
     );
     if (saved is ActionFailure) {
@@ -444,13 +469,27 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
       ),
     );
     if (typed == null) return;
-    final result = await goals.addSubject(typed);
     if (!mounted) return;
-    switch (result) {
-      case ActionSuccess(value: final SubjectOption s):
-        setState(() => levels[s.id] = SubjectLevel.medium);
-      default:
-        _message(_error(result));
+    if (nameProblem(typed, what: 'a matéria', max: 60) case final error?) {
+      return _message(error);
+    }
+    final draft = SubjectDraft(cleanText(typed), const []);
+    final id = draft.option(subjectOptions.values).id;
+    if (subjectOptions.containsKey(id)) {
+      return _message('Essa matéria já existe.');
+    }
+    setState(() {
+      addedDrafts[id] = draft;
+      _chooseLevel(id, SubjectLevel.medium);
+    });
+  }
+
+  void _chooseLevel(String id, SubjectLevel? level) {
+    levelOverrides[id] = level;
+    if (level == null) {
+      levels.remove(id);
+    } else {
+      levels[id] = level;
     }
   }
 
@@ -763,16 +802,14 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
       'Quais matérias caem e como você está em cada uma?',
       'Marque as matérias da sua prova. Dá para mudar depois em "Meu objetivo".',
     ),
-    for (final s in goals.subjects) ...[
+    for (final s in subjectOptions.values) ...[
       CheckboxListTile(
         contentPadding: EdgeInsets.zero,
         controlAffinity: ListTileControlAffinity.leading,
         value: levels.containsKey(s.id),
         title: Text(s.name),
         onChanged: (on) => setState(
-          () => on == true
-              ? levels[s.id] = SubjectLevel.medium
-              : levels.remove(s.id),
+          () => _chooseLevel(s.id, on == true ? SubjectLevel.medium : null),
         ),
       ),
       if (levels[s.id] case final level?)
@@ -783,7 +820,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
             runSpacing: 6,
             children: [
               for (final l in SubjectLevel.values)
-                _choice(l.label, level == l, () => levels[s.id] = l),
+                _choice(l.label, level == l, () => _chooseLevel(s.id, l)),
             ],
           ),
         ),
