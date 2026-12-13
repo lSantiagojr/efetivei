@@ -1,0 +1,3320 @@
+{
+ "versao": 2,
+ "geradoEm": "2026-12-13",
+ "conferido": false,
+ "areas": [
+  {
+   "id": "federal-administrativo",
+   "nome": "Federal administrativo"
+  },
+  {
+   "id": "policial",
+   "nome": "Policial"
+  },
+  {
+   "id": "fiscal",
+   "nome": "Fiscal"
+  },
+  {
+   "id": "controle",
+   "nome": "Controle"
+  },
+  {
+   "id": "bancaria",
+   "nome": "Bancária"
+  },
+  {
+   "id": "estatais",
+   "nome": "Estatais"
+  },
+  {
+   "id": "previdencia",
+   "nome": "Previdência"
+  },
+  {
+   "id": "legislativo",
+   "nome": "Legislativo"
+  },
+  {
+   "id": "saude",
+   "nome": "Saúde"
+  },
+  {
+   "id": "educacao",
+   "nome": "Educação"
+  },
+  {
+   "id": "militar",
+   "nome": "Militar"
+  },
+  {
+   "id": "agencias",
+   "nome": "Agências reguladoras"
+  },
+  {
+   "id": "municipal",
+   "nome": "Municipal"
+  }
+ ],
+ "materias": [
+  {
+   "id": "pt",
+   "nome": "Português",
+   "topicos": [
+    "Compreensão e interpretação de textos",
+    "Tipos e gêneros textuais",
+    "Ortografia oficial",
+    "Acentuação gráfica",
+    "Coesão textual",
+    "Classes de palavras",
+    "Coordenação e subordinação",
+    "Pontuação",
+    "Concordância verbal e nominal",
+    "Regência verbal e nominal",
+    "Crase",
+    "Colocação pronominal",
+    "Significação das palavras",
+    "Reescrita de frases",
+    "Redação oficial"
+   ]
+  },
+  {
+   "id": "mat",
+   "nome": "Raciocínio lógico",
+   "topicos": [
+    "Estruturas lógicas",
+    "Lógica de argumentação",
+    "Lógica proposicional",
+    "Tabelas-verdade",
+    "Equivalências",
+    "Leis de Morgan",
+    "Diagramas lógicos",
+    "Lógica de primeira ordem",
+    "Princípios de contagem",
+    "Probabilidade",
+    "Operações com conjuntos",
+    "Problemas aritméticos, geométricos e matriciais"
+   ]
+  },
+  {
+   "id": "mtm",
+   "nome": "Matemática",
+   "topicos": [
+    "Números inteiros, racionais e reais",
+    "Problemas de contagem",
+    "Sistema legal de medidas",
+    "Razões e proporções",
+    "Regra de três",
+    "Porcentagem",
+    "Noções de conjuntos",
+    "Relações e funções",
+    "Funções exponenciais e logarítmicas",
+    "Matrizes e determinantes",
+    "Sistemas lineares",
+    "Progressões aritméticas e geométricas"
+   ]
+  },
+  {
+   "id": "mfin",
+   "nome": "Matemática financeira",
+   "topicos": [
+    "Valor do dinheiro no tempo",
+    "Juros simples",
+    "Juros compostos",
+    "Taxas de juros e equivalências",
+    "Fluxo de caixa",
+    "Equivalência financeira",
+    "Sistema Price",
+    "Sistema SAC",
+    "Rendas uniformes e variáveis"
+   ]
+  },
+  {
+   "id": "est",
+   "nome": "Estatística",
+   "topicos": [
+    "Estatística descritiva",
+    "Gráficos e tabelas",
+    "Medidas de posição",
+    "Medidas de dispersão",
+    "Probabilidade",
+    "Teorema de Bayes",
+    "Variáveis aleatórias",
+    "Distribuições de probabilidade",
+    "Amostragem",
+    "Estimação",
+    "Intervalos de confiança",
+    "Testes de hipóteses",
+    "Correlação e regressão linear"
+   ]
+  },
+  {
+   "id": "inf",
+   "nome": "Informática",
+   "topicos": [
+    "Internet e intranet",
+    "Navegadores e correio eletrônico",
+    "Sistemas operacionais (Windows e Linux)",
+    "Editores de texto, planilhas e apresentações",
+    "Redes de computadores",
+    "Segurança da informação",
+    "Malware",
+    "Computação em nuvem",
+    "Banco de dados",
+    "Big data",
+    "Inteligência artificial",
+    "Noções de programação"
+   ]
+  },
+  {
+   "id": "ti",
+   "nome": "Tecnologia da informação (cargos de TI)",
+   "topicos": [
+    "Engenharia de software",
+    "Desenvolvimento de sistemas",
+    "Arquitetura de software",
+    "Banco de dados",
+    "Linguagem SQL",
+    "Estrutura de dados e algoritmos",
+    "Linguagens de programação",
+    "DevOps",
+    "Infraestrutura",
+    "Redes de computadores",
+    "Segurança da informação",
+    "Big data",
+    "Aprendizagem de máquina",
+    "Desenvolvimento mobile"
+   ]
+  },
+  {
+   "id": "ing",
+   "nome": "Inglês",
+   "topicos": [
+    "Compreensão e interpretação de textos",
+    "Vocabulário",
+    "Estrutura da língua",
+    "Ideias principais e secundárias",
+    "Relações intratextuais e intertextuais",
+    "Itens gramaticais",
+    "Palavras e expressões equivalentes",
+    "Elementos de referência"
+   ]
+  },
+  {
+   "id": "esp",
+   "nome": "Espanhol",
+   "topicos": [
+    "Compreensão de texto",
+    "Itens gramaticais",
+    "Vocabulário",
+    "Falsos cognatos",
+    "Pronomes",
+    "Verbos"
+   ]
+  },
+  {
+   "id": "atu",
+   "nome": "Atualidades",
+   "topicos": [
+    "Temas relevantes no Brasil e no mundo",
+    "Cidadania e direitos humanos",
+    "Mundo do trabalho e inovação",
+    "Mobilidade e migrações",
+    "Saúde coletiva e epidemias",
+    "Meio ambiente e desastres ambientais",
+    "Arte e cultura",
+    "Meios de comunicação"
+   ]
+  },
+  {
+   "id": "real",
+   "nome": "Realidade regional (história e geografia do estado/município)",
+   "topicos": [
+    "Formação histórico-territorial",
+    "Economia do estado",
+    "Política e sociedade",
+    "Aspectos físicos do território",
+    "Urbanização e modernização agrícola",
+    "Povoamento, grupos indígenas e cultura negra",
+    "Patrimônio histórico e cultural",
+    "Turismo"
+   ]
+  },
+  {
+   "id": "eti",
+   "nome": "Ética no serviço público",
+   "topicos": [
+    "Ética e moral",
+    "Ética, princípios e valores",
+    "Ética e democracia",
+    "Ética e função pública",
+    "Decreto nº 1.171/1994",
+    "Sistema de Gestão da Ética",
+    "Código de Conduta da Alta Administração",
+    "Lei de Acesso à Informação",
+    "Assédio e discriminação no serviço público"
+   ]
+  },
+  {
+   "id": "adm",
+   "nome": "Administração pública",
+   "topicos": [
+    "Estrutura organizacional",
+    "Processo organizacional",
+    "Gestão de processos",
+    "Gestão da qualidade",
+    "Gestão de projetos",
+    "Planejamento estratégico",
+    "Excelência nos serviços públicos",
+    "Gestão de resultados",
+    "Gestão pública x gestão privada",
+    "Sustentabilidade e acessibilidade"
+   ]
+  },
+  {
+   "id": "admg",
+   "nome": "Administração geral",
+   "topicos": [
+    "Abordagens da administração",
+    "Evolução da administração pública",
+    "Governança e accountability",
+    "Funções da administração",
+    "Planejamento estratégico",
+    "Análise SWOT",
+    "Balanced scorecard",
+    "Processo decisório",
+    "Estrutura organizacional",
+    "Departamentalização",
+    "Motivação e liderança"
+   ]
+  },
+  {
+   "id": "gp",
+   "nome": "Gestão de pessoas",
+   "topicos": [
+    "Conceitos e importância",
+    "Escolas da administração e gestão de pessoas",
+    "Função do órgão de recursos humanos",
+    "Comportamento organizacional",
+    "Liderança e motivação",
+    "Gestão por competências",
+    "Qualidade de vida no trabalho",
+    "Gerenciamento de conflitos",
+    "Gestão da mudança",
+    "Recrutamento e seleção"
+   ]
+  },
+  {
+   "id": "arq",
+   "nome": "Arquivologia",
+   "topicos": [
+    "Princípios e conceitos arquivísticos",
+    "Legislação arquivística",
+    "Gestão de documentos",
+    "Protocolo",
+    "Classificação de documentos",
+    "Avaliação de documentos",
+    "Descrição de documentos",
+    "Preservação de documentos",
+    "Tipologia documental",
+    "Documentos digitais",
+    "Microfilmagem"
+   ]
+  },
+  {
+   "id": "afo",
+   "nome": "Administração financeira e orçamentária",
+   "topicos": [
+    "Orçamento público",
+    "Princípios orçamentários",
+    "Ciclo orçamentário",
+    "Plano plurianual",
+    "Diretrizes orçamentárias",
+    "Orçamento anual",
+    "Classificações orçamentárias",
+    "Créditos adicionais",
+    "Receita pública",
+    "Despesa pública",
+    "Restos a pagar",
+    "Despesas de exercícios anteriores"
+   ]
+  },
+  {
+   "id": "cont",
+   "nome": "Contabilidade geral",
+   "topicos": [
+    "Conceitos e finalidades",
+    "Patrimônio",
+    "Atos e fatos administrativos",
+    "Contas e plano de contas",
+    "Escrituração",
+    "Operações contábeis diversas",
+    "Balancete de verificação",
+    "Balanço patrimonial",
+    "Demonstração do resultado",
+    "Lei nº 6.404/1976"
+   ]
+  },
+  {
+   "id": "contp",
+   "nome": "Contabilidade pública",
+   "topicos": [
+    "Conceito, objeto e campo de aplicação",
+    "Princípios e normas",
+    "Patrimônio público",
+    "Variações patrimoniais",
+    "Receita e despesa sob enfoque patrimonial",
+    "Mensuração de ativos",
+    "Mensuração de passivos",
+    "Sistema de Contabilidade Federal"
+   ]
+  },
+  {
+   "id": "audit",
+   "nome": "Auditoria",
+   "topicos": [
+    "Auditoria interna e externa",
+    "Auditoria de regularidade e operacional",
+    "Instrumentos de fiscalização",
+    "Planejamento de auditoria",
+    "Materialidade, risco e relevância",
+    "Controle interno",
+    "Papéis de trabalho",
+    "Testes de auditoria",
+    "Amostragem",
+    "Técnicas e procedimentos",
+    "Evidências"
+   ]
+  },
+  {
+   "id": "econ",
+   "nome": "Economia",
+   "topicos": [
+    "Oferta e demanda",
+    "Elasticidades",
+    "Teoria do consumidor",
+    "Estruturas de mercado",
+    "Falhas de mercado",
+    "Produto interno bruto",
+    "Inflação",
+    "Política monetária",
+    "Política fiscal",
+    "Déficit e dívida pública",
+    "Funções econômicas do Estado",
+    "Teoria da tributação"
+   ]
+  },
+  {
+   "id": "banc",
+   "nome": "Conhecimentos bancários",
+   "topicos": [
+    "Sistema Financeiro Nacional",
+    "Mercado financeiro",
+    "Política monetária",
+    "Produtos bancários",
+    "Mercado de capitais",
+    "Mercado de câmbio",
+    "Garantias do Sistema Financeiro",
+    "Lavagem de dinheiro",
+    "Sigilo bancário",
+    "LGPD",
+    "Autorregulação bancária",
+    "ASG",
+    "PIX e arranjos de pagamento",
+    "Open banking e fintechs"
+   ]
+  },
+  {
+   "id": "vendas",
+   "nome": "Vendas e negociação",
+   "topicos": [
+    "Estratégia empresarial",
+    "Segmentação de mercado",
+    "Valor percebido pelo cliente",
+    "Experiência do cliente",
+    "Características dos serviços",
+    "Qualidade em serviços",
+    "Técnicas de vendas",
+    "Marketing digital",
+    "Ética em vendas",
+    "Qualidade no atendimento",
+    "Canais remotos",
+    "Comportamento do consumidor",
+    "Código de Defesa do Consumidor"
+   ]
+  },
+  {
+   "id": "leg",
+   "nome": "Legislação específica (lei do órgão, regime jurídico, estatuto)",
+   "topicos": []
+  },
+  {
+   "id": "dc",
+   "nome": "Direito Constitucional",
+   "topicos": [
+    "Constituição: conceito e classificações",
+    "Poder constituinte",
+    "Controle de constitucionalidade",
+    "Direitos e garantias fundamentais",
+    "Direitos sociais",
+    "Nacionalidade",
+    "Direitos políticos",
+    "Poder Executivo",
+    "Poder Legislativo",
+    "Processo legislativo",
+    "Poder Judiciário",
+    "Funções essenciais à justiça",
+    "Segurança pública",
+    "Ordem social"
+   ]
+  },
+  {
+   "id": "da",
+   "nome": "Direito Administrativo",
+   "topicos": [
+    "Regime jurídico-administrativo",
+    "Organização administrativa",
+    "Atos administrativos",
+    "Poderes administrativos",
+    "Serviços públicos",
+    "Licitações",
+    "Contratos administrativos",
+    "Controle da administração pública",
+    "Agentes públicos",
+    "Improbidade administrativa",
+    "Bens públicos",
+    "Responsabilidade civil do Estado",
+    "Processo administrativo"
+   ]
+  },
+  {
+   "id": "dpe",
+   "nome": "Direito Penal",
+   "topicos": [
+    "Princípios do direito penal",
+    "Aplicação da lei penal",
+    "Teoria do crime",
+    "Ilicitude",
+    "Culpabilidade",
+    "Concurso de pessoas",
+    "Penas",
+    "Extinção da punibilidade",
+    "Crimes contra a pessoa",
+    "Crimes contra o patrimônio",
+    "Crimes contra a fé pública",
+    "Crimes contra a administração pública"
+   ]
+  },
+  {
+   "id": "dppe",
+   "nome": "Direito Processual Penal",
+   "topicos": [
+    "Princípios gerais",
+    "Lei processual penal",
+    "Inquérito policial",
+    "Ação penal",
+    "Competência",
+    "Provas",
+    "Cadeia de custódia",
+    "Prisão em flagrante",
+    "Prisão preventiva e temporária",
+    "Liberdade provisória e fiança",
+    "Sentença",
+    "Juizados especiais criminais"
+   ]
+  },
+  {
+   "id": "lpe",
+   "nome": "Legislação penal especial",
+   "topicos": [
+    "Lei de Drogas",
+    "Organização criminosa",
+    "Estatuto do Desarmamento",
+    "Crimes hediondos",
+    "Tortura",
+    "Abuso de autoridade",
+    "Crimes ambientais",
+    "Lavagem de dinheiro",
+    "Estatuto da Criança e do Adolescente",
+    "Juizados especiais criminais",
+    "Identificação criminal",
+    "Interceptação telefônica"
+   ]
+  },
+  {
+   "id": "dci",
+   "nome": "Direito Civil",
+   "topicos": [
+    "LINDB",
+    "Pessoas naturais",
+    "Pessoas jurídicas",
+    "Domicílio",
+    "Bens",
+    "Fatos e negócios jurídicos",
+    "Prescrição e decadência",
+    "Posse",
+    "Propriedade",
+    "Responsabilidade civil",
+    "Regime de bens",
+    "Direito das sucessões"
+   ]
+  },
+  {
+   "id": "dpci",
+   "nome": "Direito Processual Civil",
+   "topicos": [
+    "Normas processuais civis",
+    "Jurisdição",
+    "Ação",
+    "Sujeitos do processo",
+    "Litisconsórcio",
+    "Intervenção de terceiros",
+    "Atos processuais",
+    "Tutela provisória",
+    "Procedimento comum",
+    "Provas",
+    "Sentença e coisa julgada",
+    "Cumprimento de sentença",
+    "Processo de execução",
+    "Recursos",
+    "Juizados especiais"
+   ]
+  },
+  {
+   "id": "dtrab",
+   "nome": "Direito do Trabalho",
+   "topicos": [
+    "Princípios e fontes",
+    "Direitos constitucionais dos trabalhadores",
+    "Relação de trabalho e de emprego",
+    "Empregado e empregador",
+    "Grupo econômico e sucessão",
+    "Terceirização",
+    "Contrato individual de trabalho",
+    "Alteração do contrato",
+    "Suspensão e interrupção",
+    "Rescisão",
+    "Aviso prévio",
+    "Estabilidade",
+    "Duração do trabalho",
+    "Férias"
+   ]
+  },
+  {
+   "id": "dptrab",
+   "nome": "Direito Processual do Trabalho",
+   "topicos": [
+    "Justiça do Trabalho: organização e competência",
+    "Ministério Público do Trabalho",
+    "Princípios do processo do trabalho",
+    "Atos, termos e prazos",
+    "Nulidades",
+    "Custas e gratuidade",
+    "Partes e procuradores",
+    "Audiências",
+    "Provas",
+    "Dissídios individuais",
+    "Procedimento sumaríssimo",
+    "Execução"
+   ]
+  },
+  {
+   "id": "dprev",
+   "nome": "Direito Previdenciário",
+   "topicos": [
+    "Seguridade social",
+    "Financiamento da seguridade",
+    "Salário de contribuição",
+    "Segurados obrigatórios e facultativos",
+    "Qualidade de segurado",
+    "Dependentes",
+    "Carência",
+    "Salário de benefício",
+    "Benefícios em espécie",
+    "Decadência e prescrição",
+    "Crimes contra a previdência"
+   ]
+  },
+  {
+   "id": "dtrib",
+   "nome": "Direito Tributário",
+   "topicos": [
+    "Sistema Tributário Nacional",
+    "Competência tributária",
+    "Limitações ao poder de tributar",
+    "Princípios tributários",
+    "Tributo e espécies",
+    "Legislação tributária",
+    "Obrigação tributária",
+    "Responsabilidade tributária",
+    "Crédito tributário",
+    "Lançamento",
+    "Suspensão, extinção e exclusão",
+    "Administração tributária",
+    "Dívida ativa"
+   ]
+  },
+  {
+   "id": "dfin",
+   "nome": "Direito Financeiro",
+   "topicos": [
+    "Finanças públicas na Constituição",
+    "Orçamento",
+    "Princípios orçamentários",
+    "Normas gerais de direito financeiro",
+    "Fiscalização e controle",
+    "Despesa pública",
+    "Precatórios",
+    "Receita pública",
+    "Dívida ativa",
+    "Crédito e dívida pública"
+   ]
+  },
+  {
+   "id": "delei",
+   "nome": "Direito Eleitoral",
+   "topicos": [
+    "Direitos políticos",
+    "Fontes e princípios",
+    "Sufrágio",
+    "Sistemas eleitorais",
+    "Justiça Eleitoral",
+    "Ministério Público Eleitoral",
+    "Capacidade eleitoral",
+    "Prestação de contas partidárias",
+    "Prestação de contas de campanha"
+   ]
+  },
+  {
+   "id": "damb",
+   "nome": "Direito Ambiental",
+   "topicos": [
+    "Princípios",
+    "Meio ambiente na Constituição",
+    "Competências ambientais",
+    "Poder de polícia ambiental",
+    "Licenciamento ambiental",
+    "Responsabilidade ambiental",
+    "Sistema Nacional do Meio Ambiente",
+    "Estudo de impacto ambiental",
+    "Biodiversidade",
+    "Proteção às florestas",
+    "APP e unidades de conservação",
+    "Crimes ambientais"
+   ]
+  },
+  {
+   "id": "dempr",
+   "nome": "Direito Empresarial",
+   "topicos": [
+    "Empresário",
+    "Títulos de crédito",
+    "Teoria geral do direito societário",
+    "Sociedade limitada",
+    "Sociedade anônima",
+    "Estabelecimento empresarial",
+    "Registro e nome empresarial",
+    "Propriedade industrial",
+    "Recuperação judicial e extrajudicial",
+    "Falência",
+    "Sistema Financeiro Nacional"
+   ]
+  },
+  {
+   "id": "dh",
+   "nome": "Direitos Humanos",
+   "topicos": [
+    "Teoria geral",
+    "Afirmação histórica",
+    "Responsabilidade do Estado",
+    "Direitos humanos na Constituição",
+    "Tratados internacionais",
+    "Sistema internacional de proteção",
+    "Declaração Universal dos Direitos Humanos",
+    "Pacto de São José da Costa Rica",
+    "Programa Nacional de Direitos Humanos",
+    "Convenção contra a Tortura"
+   ]
+  },
+  {
+   "id": "crim",
+   "nome": "Criminologia",
+   "topicos": [
+    "Conceito",
+    "Métodos",
+    "Objetos da criminologia",
+    "Funções da criminologia",
+    "Criminologia e política criminal",
+    "Modelos teóricos",
+    "Teorias sociológicas",
+    "Prevenção da infração penal",
+    "Modelos de reação ao crime"
+   ]
+  },
+  {
+   "id": "mleg",
+   "nome": "Medicina legal",
+   "topicos": [
+    "Perícia médico-legal",
+    "Documentos médico-legais",
+    "Traumatologia forense",
+    "Asfixiologia forense",
+    "Tanatologia forense",
+    "Sexologia forense",
+    "Toxicologia forense",
+    "Antropologia forense",
+    "Psicopatologia forense"
+   ]
+  },
+  {
+   "id": "fis",
+   "nome": "Física",
+   "topicos": [
+    "Cinemática",
+    "Movimento circular",
+    "Leis de Newton",
+    "Trabalho e potência",
+    "Energia e conservação",
+    "Quantidade de movimento e impulso",
+    "Colisões",
+    "Oscilações e ondas",
+    "Eletricidade",
+    "Óptica"
+   ]
+  },
+  {
+   "id": "legtran",
+   "nome": "Legislação de trânsito",
+   "topicos": [
+    "Código de Trânsito Brasileiro",
+    "Resoluções do CONTRAN",
+    "Sistema Nacional de Trânsito",
+    "Normas de circulação e conduta",
+    "Sinalização",
+    "Habilitação",
+    "Infrações",
+    "Penalidades e medidas administrativas",
+    "Crimes de trânsito"
+   ]
+  },
+  {
+   "id": "ped",
+   "nome": "Conhecimentos pedagógicos",
+   "topicos": [
+    "LDB",
+    "Base Nacional Comum Curricular",
+    "Diretrizes Curriculares Nacionais",
+    "Plano Nacional de Educação",
+    "Estatuto da Criança e do Adolescente",
+    "Educação inclusiva",
+    "Planejamento escolar",
+    "Currículo",
+    "Didática",
+    "Avaliação escolar",
+    "Projeto político-pedagógico",
+    "Correntes teóricas da pedagogia",
+    "Tecnologia na educação",
+    "Interdisciplinaridade"
+   ]
+  },
+  {
+   "id": "sus",
+   "nome": "Saúde pública e SUS",
+   "topicos": [
+    "Princípios e diretrizes do SUS",
+    "Reforma Sanitária",
+    "Controle social",
+    "Saúde na Constituição",
+    "Lei nº 8.080/1990",
+    "Lei nº 8.142/1990",
+    "Decreto nº 7.508/2011",
+    "Determinantes sociais da saúde",
+    "Sistemas de informação em saúde",
+    "Atenção Básica",
+    "Redes de Atenção à Saúde",
+    "Segurança do paciente",
+    "Humanização",
+    "Vigilância em saúde"
+   ]
+  },
+  {
+   "id": "espec",
+   "nome": "Conhecimentos específicos do cargo",
+   "topicos": []
+  },
+  {
+   "id": "ciencia-politica",
+   "nome": "Ciência Política",
+   "topicos": []
+  },
+  {
+   "id": "realidade-brasileira",
+   "nome": "Realidade brasileira",
+   "topicos": []
+  },
+  {
+   "id": "regulacao",
+   "nome": "Regulação e agências reguladoras",
+   "topicos": []
+  },
+  {
+   "id": "atend",
+   "nome": "Atendimento ao cliente",
+   "topicos": []
+  },
+  {
+   "id": "digital",
+   "nome": "Comportamentos digitais",
+   "topicos": []
+  },
+  {
+   "id": "geo",
+   "nome": "Geografia",
+   "topicos": []
+  },
+  {
+   "id": "dados",
+   "nome": "Fluência e análise de dados",
+   "topicos": []
+  },
+  {
+   "id": "cex",
+   "nome": "Controle externo",
+   "topicos": []
+  },
+  {
+   "id": "comint",
+   "nome": "Comércio internacional",
+   "topicos": []
+  },
+  {
+   "id": "polpub",
+   "nome": "Políticas públicas",
+   "topicos": []
+  },
+  {
+   "id": "socbr",
+   "nome": "Sociedade, diversidade e inclusão",
+   "topicos": []
+  },
+  {
+   "id": "gov",
+   "nome": "Governança, riscos e integridade",
+   "topicos": []
+  },
+  {
+   "id": "transp",
+   "nome": "Transparência, ouvidoria e participação social",
+   "topicos": []
+  },
+  {
+   "id": "eca",
+   "nome": "Estatuto da Criança e do Adolescente",
+   "topicos": []
+  },
+  {
+   "id": "sst",
+   "nome": "Segurança e saúde no trabalho",
+   "topicos": []
+  },
+  {
+   "id": "soctrab",
+   "nome": "Sociologia e psicologia do trabalho",
+   "topicos": []
+  },
+  {
+   "id": "biologia",
+   "nome": "Biologia",
+   "topicos": []
+  },
+  {
+   "id": "quimica",
+   "nome": "Química",
+   "topicos": []
+  },
+  {
+   "id": "his",
+   "nome": "História",
+   "topicos": []
+  },
+  {
+   "id": "geopol",
+   "nome": "Geopolítica",
+   "topicos": []
+  },
+  {
+   "id": "lit",
+   "nome": "Literatura",
+   "topicos": []
+  },
+  {
+   "id": "dint",
+   "nome": "Direito Internacional",
+   "topicos": []
+  },
+  {
+   "id": "dpm",
+   "nome": "Direito Penal Militar",
+   "topicos": []
+  },
+  {
+   "id": "igualdade",
+   "nome": "Igualdade racial e de gênero",
+   "topicos": []
+  },
+  {
+   "id": "defesa-civil",
+   "nome": "Proteção e defesa civil",
+   "topicos": []
+  }
+ ],
+ "concursos": [
+  {
+   "id": "cnu-bloco-1-seguridade-social",
+   "orgao": "CNU",
+   "cargo": "Bloco 1 - Seguridade Social",
+   "area": "federal-administrativo",
+   "nivel": "superior",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "adm",
+    "dc",
+    "eti",
+    "dh",
+    "sus",
+    "dprev",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/cpnu2_anexo_blocotematico1_8aret.pdf"
+  },
+  {
+   "id": "cnu-bloco-2-cultura-educacao",
+   "orgao": "CNU",
+   "cargo": "Bloco 2 - Cultura e Educação",
+   "area": "federal-administrativo",
+   "nivel": "superior",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "adm",
+    "dc",
+    "eti",
+    "dh",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/cpnu2_anexo_blocotematico2_8aret.pdf"
+  },
+  {
+   "id": "cnu-bloco-5-administracao",
+   "orgao": "CNU",
+   "cargo": "Bloco 5 - Administração",
+   "area": "federal-administrativo",
+   "nivel": "superior",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "adm",
+    "dc",
+    "eti",
+    "dh",
+    "admg",
+    "gp",
+    "afo",
+    "contp",
+    "da"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/cpnu2_anexo_blocotematico5_8aret.pdf"
+  },
+  {
+   "id": "cnu-bloco-7-justica-defesa",
+   "orgao": "CNU",
+   "cargo": "Bloco 7 - Justiça e Defesa",
+   "area": "federal-administrativo",
+   "nivel": "superior",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "adm",
+    "dc",
+    "eti",
+    "dh",
+    "admg",
+    "gp",
+    "est",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/cpnu2_anexo_blocotematico7_4aret.pdf"
+  },
+  {
+   "id": "cnu-bloco-8-intermediario-saude",
+   "orgao": "CNU",
+   "cargo": "Bloco 8 - Intermediário Saúde",
+   "area": "federal-administrativo",
+   "nivel": "medio",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mtm",
+    "dc",
+    "da",
+    "realidade-brasileira",
+    "sus",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/cpnu2_anexo_blocotematico8_4aret.pdf"
+  },
+  {
+   "id": "cnu-bloco-9-intermediario-regulacao",
+   "orgao": "CNU",
+   "cargo": "Bloco 9 - Intermediário Regulação",
+   "area": "federal-administrativo",
+   "nivel": "medio",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mtm",
+    "dc",
+    "da",
+    "realidade-brasileira",
+    "regulacao"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/cpnu2_anexo_blocotematico9_4aret.pdf"
+  },
+  {
+   "id": "camara-deputados-tecnico-legislativo",
+   "orgao": "Câmara dos Deputados",
+   "cargo": "Técnico Legislativo - Assistente Legislativo e Administrativo",
+   "area": "legislativo",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "ing",
+    "dc",
+    "leg",
+    "da",
+    "adm",
+    "admg",
+    "afo",
+    "inf",
+    "est"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/cd_25_ns/arquivos/77EE427ECA2E5762A156271B1783E1C1AF96E68753E2DA6CF0E162D421A708B1.pdf"
+  },
+  {
+   "id": "camara-deputados-analista-processo-legislativo",
+   "orgao": "Câmara dos Deputados",
+   "cargo": "Analista Legislativo - Processo Legislativo e Gestão",
+   "area": "legislativo",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "ing",
+    "dc",
+    "leg",
+    "da",
+    "adm",
+    "admg",
+    "eti",
+    "inf",
+    "ciencia-politica"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/cd_25_ns/arquivos/77EE427ECA2E5762A156271B1783E1C1AF96E68753E2DA6CF0E162D421A708B1.pdf"
+  },
+  {
+   "id": "camara-deputados-analista-registro-redacao",
+   "orgao": "Câmara dos Deputados",
+   "cargo": "Analista Legislativo - Registro e Redação",
+   "area": "legislativo",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "ing",
+    "dc",
+    "leg",
+    "ciencia-politica",
+    "espec"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/cd_26_analista/arquivos/D0A680C4506DD7153722F50B4F05038D9C80FE7BAD36D52A5E65DA395F75A94B.pdf"
+  },
+  {
+   "id": "senado-analista-administracao",
+   "orgao": "Senado Federal",
+   "cargo": "Analista Legislativo - Administração",
+   "area": "legislativo",
+   "nivel": "superior",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2022,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mat",
+    "ing",
+    "dc",
+    "da",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/senado_analista_edital_retificado_001_25082022.pdf"
+  },
+  {
+   "id": "senado-consultor-legislativo",
+   "orgao": "Senado Federal",
+   "cargo": "Consultor Legislativo",
+   "area": "legislativo",
+   "nivel": "superior",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2022,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mat",
+    "ing",
+    "leg",
+    "ciencia-politica",
+    "adm",
+    "da",
+    "dc",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/senado_consultor_edital_retificado_001_25082022.pdf"
+  },
+  {
+   "id": "alerj-especialista-legislativo",
+   "orgao": "ALERJ",
+   "cargo": "Especialista Legislativo - Nível IV",
+   "area": "legislativo",
+   "nivel": "superior",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mat",
+    "inf",
+    "leg",
+    "da",
+    "dc",
+    "admg"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-abertura-1-retificacao-alerj-especialista-09.01.26.pdf"
+  },
+  {
+   "id": "alego-analista-legislativo",
+   "orgao": "ALEGO",
+   "cargo": "Analista Legislativo",
+   "area": "legislativo",
+   "nivel": "superior",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mat",
+    "real",
+    "leg",
+    "dc",
+    "da",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-alego-versao-final-retificacao-26.01_.pdf"
+  },
+  {
+   "id": "almg-tecnico-apoio-legislativo",
+   "orgao": "ALMG",
+   "cargo": "Técnico de Apoio Legislativo",
+   "area": "legislativo",
+   "nivel": "medio",
+   "bancas": [
+    "Fumarc"
+   ],
+   "ultimoEdital": 2022,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "dc",
+    "mat"
+   ],
+   "fonte": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf"
+  },
+  {
+   "id": "alece-analista-legislativo",
+   "orgao": "ALECE",
+   "cargo": "Analista Legislativo",
+   "area": "legislativo",
+   "nivel": "superior",
+   "bancas": [
+    "IDECAN"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "inf",
+    "leg",
+    "eti",
+    "espec"
+   ],
+   "fonte": "https://al.ce.gov.br/download-file/404804"
+  },
+  {
+   "id": "camara-municipal-sp-tecnico-legislativo",
+   "orgao": "Câmara Municipal de São Paulo",
+   "cargo": "Técnico Legislativo",
+   "area": "legislativo",
+   "nivel": "medio",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2023,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mat",
+    "atu",
+    "dc",
+    "da",
+    "leg",
+    "inf",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/cmsp-edital-consultor-tecnico-legislativo-e-tecnico-legislativo-24.10.23_retificado_0.pdf"
+  },
+  {
+   "id": "ebserh-assistente-administrativo",
+   "orgao": "EBSERH",
+   "cargo": "Assistente Administrativo",
+   "area": "saude",
+   "nivel": "medio",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2024,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "leg",
+    "sus",
+    "adm",
+    "da",
+    "admg",
+    "gp",
+    "arq"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-area-administrativa-18_12_2024.pdf"
+  },
+  {
+   "id": "ebserh-enfermeiro",
+   "orgao": "EBSERH",
+   "cargo": "Enfermeiro",
+   "area": "saude",
+   "nivel": "superior",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2024,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "leg",
+    "sus",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-no-3-area-assistencial-23_12_2024-versao-final.pdf"
+  },
+  {
+   "id": "ebserh-tecnico-enfermagem",
+   "orgao": "EBSERH",
+   "cargo": "Técnico em Enfermagem",
+   "area": "saude",
+   "nivel": "medio",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2024,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "leg",
+    "sus",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-no-3-area-assistencial-23_12_2024-versao-final.pdf"
+  },
+  {
+   "id": "seduc-sp-professor",
+   "orgao": "SEDUC-SP",
+   "cargo": "Professor de Ensino Fundamental e Médio",
+   "area": "educacao",
+   "nivel": "superior",
+   "bancas": [
+    "FGV",
+    "Vunesp"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": true,
+   "materias": [
+    "ped",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/edital_pefm_2027_retificado.pdf"
+  },
+  {
+   "id": "see-mg-professor",
+   "orgao": "SEE-MG",
+   "cargo": "Professor de Educação Básica",
+   "area": "educacao",
+   "nivel": "superior",
+   "bancas": [
+    "Consulplan"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mtm",
+    "dh",
+    "leg",
+    "espec"
+   ],
+   "fonte": "https://www.educacao.mg.gov.br/wp-content/uploads/2025/07/Edital-SEEMG-2025-retificado-em-12-07-2025.pdf"
+  },
+  {
+   "id": "seduc-pa-professor",
+   "orgao": "SEDUC-PA",
+   "cargo": "Professor Classe I",
+   "area": "educacao",
+   "nivel": "superior",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mat",
+    "ped",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-consolidado-23.09.pdf"
+  },
+  {
+   "id": "seduc-ce-professor",
+   "orgao": "SEDUC-CE",
+   "cargo": "Professor",
+   "area": "educacao",
+   "nivel": "superior",
+   "bancas": [
+    "FUNECE"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "adm",
+    "ped",
+    "espec"
+   ],
+   "fonte": "https://www.cev.uece.br/wp-content/uploads/2026/08/do20260814p01.pdf"
+  },
+  {
+   "id": "prefeitura-salvador-professor",
+   "orgao": "Prefeitura de Salvador",
+   "cargo": "Professor Municipal",
+   "area": "educacao",
+   "nivel": "superior",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mat",
+    "atu",
+    "ped",
+    "leg",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-preliminar-pref-salvador-prof-e-coordenador-academico-01.2026-ret3.pdf"
+  },
+  {
+   "id": "prefeitura-porto-alegre-assistente-administrativo",
+   "orgao": "Prefeitura de Porto Alegre",
+   "cargo": "Assistente Administrativo",
+   "area": "municipal",
+   "nivel": "medio",
+   "bancas": [
+    "FUNDATEC"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mat",
+    "inf",
+    "leg",
+    "eti",
+    "adm",
+    "da",
+    "gp",
+    "arq"
+   ],
+   "fonte": "https://prefeitura.poa.br/smap/concursos-homologados-vigentes"
+  },
+  {
+   "id": "prefeitura-curitiba-agente-administrativo",
+   "orgao": "Prefeitura de Curitiba",
+   "cargo": "Agente Administrativo",
+   "area": "municipal",
+   "nivel": "medio",
+   "bancas": [
+    "FAFIPA"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "mat",
+    "inf",
+    "leg",
+    "espec"
+   ],
+   "fonte": "https://concursos.curitiba.pr.gov.br/"
+  },
+  {
+   "id": "bb-escriturario-agente-comercial",
+   "orgao": "Banco do Brasil",
+   "cargo": "Escriturário - Agente Comercial",
+   "area": "bancaria",
+   "nivel": "medio",
+   "bancas": [
+    "Cesgranrio"
+   ],
+   "ultimoEdital": 2022,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "ing",
+    "mtm",
+    "atu",
+    "mfin",
+    "banc",
+    "inf",
+    "vendas"
+   ],
+   "fonte": "https://inscricao.cesgranrio.com.br/storage.ashx?file=pdf/bbrasil/bb0122_edital.pdf"
+  },
+  {
+   "id": "bb-escriturario-agente-tecnologia",
+   "orgao": "Banco do Brasil",
+   "cargo": "Escriturário - Agente de Tecnologia",
+   "area": "bancaria",
+   "nivel": "medio",
+   "bancas": [
+    "Cesgranrio"
+   ],
+   "ultimoEdital": 2022,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "ing",
+    "mtm",
+    "atu",
+    "est",
+    "banc",
+    "ti"
+   ],
+   "fonte": "https://inscricao.cesgranrio.com.br/storage.ashx?file=pdf/bbrasil/bb0122_edital.pdf"
+  },
+  {
+   "id": "caixa-tecnico-bancario-novo",
+   "orgao": "Caixa",
+   "cargo": "Técnico Bancário Novo",
+   "area": "bancaria",
+   "nivel": "medio",
+   "bancas": [
+    "Cesgranrio"
+   ],
+   "ultimoEdital": 2024,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "ing",
+    "mfin",
+    "eti",
+    "banc",
+    "inf",
+    "vendas",
+    "atend",
+    "digital"
+   ],
+   "fonte": "https://concursos.cesgranrio.org.br/media/gpoweb-prd-hibrido3/eventos/11/conteudos/fc3d249d-d53c-4cd1-af27-ccd3d8c5a896.pdf?sv=2021-08-06&se=2034-02-25T10:32:00Z&sr=c&sp=r&sig=EwnrmdDTQBR2Mjhf+ax1XaeeGPs+ueeEangfl0VcoG4%3D"
+  },
+  {
+   "id": "caixa-tecnico-bancario-ti",
+   "orgao": "Caixa",
+   "cargo": "Técnico Bancário Novo - Tecnologia da Informação",
+   "area": "bancaria",
+   "nivel": "medio",
+   "bancas": [
+    "Cesgranrio"
+   ],
+   "ultimoEdital": 2024,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "ing",
+    "mfin",
+    "eti",
+    "ti",
+    "digital"
+   ],
+   "fonte": "https://concursos.cesgranrio.org.br/media/gpoweb-prd-hibrido3/eventos/11/conteudos/fc3d249d-d53c-4cd1-af27-ccd3d8c5a896.pdf?sv=2021-08-06&se=2034-02-25T10:32:00Z&sr=c&sp=r&sig=EwnrmdDTQBR2Mjhf+ax1XaeeGPs+ueeEangfl0VcoG4%3D"
+  },
+  {
+   "id": "bnb-analista-bancario",
+   "orgao": "Banco do Nordeste",
+   "cargo": "Analista Bancário 1",
+   "area": "bancaria",
+   "nivel": "medio",
+   "bancas": [
+    "Cesgranrio"
+   ],
+   "ultimoEdital": 2024,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "mtm",
+    "mfin",
+    "banc",
+    "eti",
+    "atu"
+   ],
+   "fonte": "https://www.bnb.gov.br/documents/45807/5758094/Edital+n%C2%BA+1+-+Abertura+de+concurso+p%C3%BAblico+2024.pdf/e7c60060-0998-fce8-b122-d916e0b7085b?version=1.0&t=1706265706480"
+  },
+  {
+   "id": "basa-tecnico-bancario",
+   "orgao": "Banco da Amazônia",
+   "cargo": "Técnico Bancário",
+   "area": "bancaria",
+   "nivel": "medio",
+   "bancas": [
+    "Cesgranrio"
+   ],
+   "ultimoEdital": 2024,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "ing",
+    "atu",
+    "eti",
+    "inf",
+    "atend",
+    "mfin",
+    "est",
+    "banc",
+    "vendas"
+   ],
+   "fonte": "https://cdn.bancoamazonia.com.br/bancoamazonia/Edital_Bancoda_Amazonia_2024_bb0fbe9aef.pdf"
+  },
+  {
+   "id": "basa-tecnico-cientifico-ti",
+   "orgao": "Banco da Amazônia",
+   "cargo": "Técnico Científico - Tecnologia da Informação",
+   "area": "bancaria",
+   "nivel": "superior",
+   "bancas": [
+    "Cesgranrio"
+   ],
+   "ultimoEdital": 2024,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "ing",
+    "banc",
+    "eti",
+    "atend",
+    "ti"
+   ],
+   "fonte": "https://cdn.bancoamazonia.com.br/bancoamazonia/Edital_Bancoda_Amazonia_2024_bb0fbe9aef.pdf"
+  },
+  {
+   "id": "bndes-analista",
+   "orgao": "BNDES",
+   "cargo": "Analista",
+   "area": "bancaria",
+   "nivel": "superior",
+   "bancas": [
+    "Cesgranrio"
+   ],
+   "ultimoEdital": 2024,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "ing",
+    "adm",
+    "espec"
+   ],
+   "fonte": "https://concursos.cesgranrio.org.br/media/gpoweb-prd-hibrido3/eventos/14/conteudos/31681178-f97b-4d8e-91aa-da17cd5971eb.pdf?sv=2025-01-05&se=2035-07-13T09%3A33%3A07Z&sr=c&sp=r&sig=xsq3v230+C9o61KV+wuNOkgpSjYw08CuOeoHtSByyT8%3D"
+  },
+  {
+   "id": "bcb-analista",
+   "orgao": "Banco Central",
+   "cargo": "Analista (Auditor)",
+   "area": "bancaria",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2024,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mat",
+    "est",
+    "da",
+    "eti",
+    "leg",
+    "econ",
+    "atu",
+    "cont",
+    "espec"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/BCB_24/arquivos/ED_1_BCB_23_ABERTURA_ATUALIZADO_RET_4.PDF"
+  },
+  {
+   "id": "bcb-tecnico",
+   "orgao": "Banco Central",
+   "cargo": "Técnico",
+   "area": "bancaria",
+   "nivel": "medio",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2013,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "da",
+    "adm",
+    "inf",
+    "mat",
+    "cont",
+    "gp",
+    "espec"
+   ],
+   "fonte": "https://www.bcb.gov.br/content/acessoinformacao/analistatecnico2013/CONANALISTA20130815103656-Ed_1_2013_BACEN_ABT_AT.pdf"
+  },
+  {
+   "id": "petrobras-nivel-tecnico",
+   "orgao": "Petrobras",
+   "cargo": "Profissional de Nível Técnico Júnior",
+   "area": "estatais",
+   "nivel": "medio",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2023,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "mtm",
+    "espec"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/petrobras_23_ntj/arquivos/ED_1_PETROBRAS_PSP_23_2_ABERTURA.PDF"
+  },
+  {
+   "id": "petrobras-nivel-superior",
+   "orgao": "Petrobras",
+   "cargo": "Profissional de Nível Superior Júnior",
+   "area": "estatais",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2021,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "ing",
+    "espec"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/PETROBRAS_21_NS/arquivos/ED_1_PETROBRAS_PSP1_2021_ABERTURA.PDF"
+  },
+  {
+   "id": "transpetro-nivel-medio",
+   "orgao": "Transpetro",
+   "cargo": "Profissional de Nível Médio Júnior",
+   "area": "estatais",
+   "nivel": "medio",
+   "bancas": [
+    "Cesgranrio"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "mtm",
+    "espec"
+   ],
+   "fonte": "https://transpetro.com.br/lumis/portal/file/fileDownload.jsp?fileId=4028908C9E22CAA601A058B9A10C215E"
+  },
+  {
+   "id": "transpetro-nivel-superior",
+   "orgao": "Transpetro",
+   "cargo": "Profissional de Nível Superior Júnior",
+   "area": "estatais",
+   "nivel": "superior",
+   "bancas": [
+    "Cesgranrio"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "ing",
+    "espec"
+   ],
+   "fonte": "https://transpetro.com.br/lumis/portal/file/fileDownload.jsp?fileId=4028908D9E22CCA401A033CC21BF5C1B"
+  },
+  {
+   "id": "correios-carteiro",
+   "orgao": "Correios",
+   "cargo": "Agente de Correios - Carteiro",
+   "area": "estatais",
+   "nivel": "medio",
+   "bancas": [
+    "IBFC"
+   ],
+   "ultimoEdital": 2024,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "mtm",
+    "inf",
+    "geo"
+   ],
+   "fonte": "https://ibfc.org.br/assets_site/pdf/Edital%20Correios_Agente%20-%20Carteiro_Retificado_25.10.pdf"
+  },
+  {
+   "id": "correios-analista",
+   "orgao": "Correios",
+   "cargo": "Analista de Correios",
+   "area": "estatais",
+   "nivel": "superior",
+   "bancas": [
+    "IBFC"
+   ],
+   "ultimoEdital": 2024,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mtm",
+    "inf",
+    "espec"
+   ],
+   "fonte": "https://www.ibfc.org.br/assets_site/pdf/Edital%20Correios_Analista%20-%20Superior_08.10%20-%20v2.pdf"
+  },
+  {
+   "id": "inss-tecnico-seguro-social",
+   "orgao": "INSS",
+   "cargo": "Técnico do Seguro Social",
+   "area": "previdencia",
+   "nivel": "medio",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2022,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "eti",
+    "dc",
+    "da",
+    "inf",
+    "mat",
+    "dprev"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/inss_22/arquivos/ED_1_INSS_22_ABERTURA.PDF"
+  },
+  {
+   "id": "inss-analista-seguro-social",
+   "orgao": "INSS",
+   "cargo": "Analista do Seguro Social - Serviço Social",
+   "area": "previdencia",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2015,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "mat",
+    "inf",
+    "dc",
+    "da",
+    "dprev",
+    "espec"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/INSS_2015/arquivos/INSS_ED._1_ABT.PDF"
+  },
+  {
+   "id": "ibge-tecnico-informacoes",
+   "orgao": "IBGE",
+   "cargo": "Técnico em Informações Geográficas e Estatísticas",
+   "area": "federal-administrativo",
+   "nivel": "medio",
+   "bancas": [
+    "Cesgranrio",
+    "FGV"
+   ],
+   "ultimoEdital": 2024,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "dc",
+    "da",
+    "mtm",
+    "realidade-brasileira"
+   ],
+   "fonte": "https://www.gov.br/gestao/pt-br/concursonacional/editais/edital_bloco8_versaoretificada09fev2024.pdf"
+  },
+  {
+   "id": "anatel-especialista",
+   "orgao": "Anatel",
+   "cargo": "Especialista em Regulação",
+   "area": "agencias",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2024,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "ing",
+    "regulacao",
+    "da",
+    "dc",
+    "atu",
+    "espec"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/anatel_24/arquivos/ED_1_2023_ANATEL_ABERTURA.PDF"
+  },
+  {
+   "id": "anvisa-especialista",
+   "orgao": "Anvisa",
+   "cargo": "Especialista em Regulação e Vigilância Sanitária",
+   "area": "agencias",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2024,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "ing",
+    "inf",
+    "dc",
+    "adm",
+    "realidade-brasileira",
+    "sus",
+    "regulacao",
+    "espec"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/ANVISA_24/arquivos/ED_1_2024_ANVISA_ABERTURA.PDF"
+  },
+  {
+   "id": "antt-especialista",
+   "orgao": "ANTT",
+   "cargo": "Especialista em Regulação de Transportes Terrestres",
+   "area": "agencias",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2023,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "da",
+    "dc",
+    "espec"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/antt_23/arquivos/ED_1_2023_ANTT_ABERTURA.PDF"
+  },
+  {
+   "id": "anac-tecnico-regulacao",
+   "orgao": "ANAC",
+   "cargo": "Técnico em Regulação de Aviação Civil",
+   "area": "agencias",
+   "nivel": "medio",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mtm",
+    "dc",
+    "da",
+    "realidade-brasileira",
+    "regulacao",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/cpnu2_anexo_blocotematico9_4aret.pdf"
+  },
+  {
+   "id": "anatel-tecnico-regulacao",
+   "orgao": "Anatel",
+   "cargo": "Técnico em Regulação de Telecomunicações",
+   "area": "agencias",
+   "nivel": "medio",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mtm",
+    "dc",
+    "da",
+    "realidade-brasileira",
+    "regulacao",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/cpnu2_anexo_blocotematico9_4aret.pdf"
+  },
+  {
+   "id": "antaq-tecnico-regulacao",
+   "orgao": "ANTAQ",
+   "cargo": "Técnico em Regulação de Transportes Aquaviários",
+   "area": "agencias",
+   "nivel": "medio",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mtm",
+    "dc",
+    "da",
+    "realidade-brasileira",
+    "regulacao",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/cpnu2_anexo_blocotematico9_4aret.pdf"
+  },
+  {
+   "id": "antt-tecnico-regulacao",
+   "orgao": "ANTT",
+   "cargo": "Técnico em Regulação de Transportes Terrestres",
+   "area": "agencias",
+   "nivel": "medio",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mtm",
+    "dc",
+    "da",
+    "realidade-brasileira",
+    "regulacao",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/cpnu2_anexo_blocotematico9_4aret.pdf"
+  },
+  {
+   "id": "anvisa-tecnico-regulacao",
+   "orgao": "Anvisa",
+   "cargo": "Técnico em Regulação e Vigilância Sanitária",
+   "area": "agencias",
+   "nivel": "medio",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mtm",
+    "dc",
+    "da",
+    "realidade-brasileira",
+    "regulacao",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/cpnu2_anexo_blocotematico9_4aret.pdf"
+  },
+  {
+   "id": "ans-tecnico-regulacao",
+   "orgao": "ANS",
+   "cargo": "Técnico em Regulação de Saúde Suplementar",
+   "area": "agencias",
+   "nivel": "medio",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mtm",
+    "dc",
+    "da",
+    "realidade-brasileira",
+    "regulacao",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/cpnu2_anexo_blocotematico9_4aret.pdf"
+  },
+  {
+   "id": "anp-tecnico-regulacao",
+   "orgao": "ANP",
+   "cargo": "Técnico em Regulação de Petróleo e Derivados, Álcool Combustível e Gás Natural",
+   "area": "agencias",
+   "nivel": "medio",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mtm",
+    "dc",
+    "da",
+    "realidade-brasileira",
+    "regulacao",
+    "espec"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/cpnu2_anexo_blocotematico9_4aret.pdf"
+  },
+  {
+   "id": "receita-federal-auditor-fiscal",
+   "orgao": "Receita Federal",
+   "cargo": "Auditor-Fiscal",
+   "area": "fiscal",
+   "nivel": "superior",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2022,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "ing",
+    "mat",
+    "est",
+    "econ",
+    "admg",
+    "adm",
+    "audit",
+    "cont",
+    "contp",
+    "dados",
+    "da",
+    "dc",
+    "dprev",
+    "dtrib",
+    "leg",
+    "comint"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/edital_receita_federal_-_3a_retificacao.pdf"
+  },
+  {
+   "id": "receita-federal-analista-tributario",
+   "orgao": "Receita Federal",
+   "cargo": "Analista-Tributário",
+   "area": "fiscal",
+   "nivel": "superior",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2022,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "ing",
+    "mat",
+    "est",
+    "cont",
+    "admg",
+    "adm",
+    "dados",
+    "dc",
+    "da",
+    "dtrib",
+    "dprev",
+    "leg"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/edital_receita_federal_-_3a_retificacao.pdf"
+  },
+  {
+   "id": "mte-auditor-fiscal-do-trabalho",
+   "orgao": "Ministério do Trabalho e Emprego",
+   "cargo": "Auditor-Fiscal do Trabalho",
+   "area": "fiscal",
+   "nivel": "superior",
+   "bancas": [
+    "Cesgranrio"
+   ],
+   "ultimoEdital": 2024,
+   "redacao": true,
+   "materias": [
+    "polpub",
+    "ciencia-politica",
+    "eti",
+    "socbr",
+    "dh",
+    "adm",
+    "afo",
+    "admg",
+    "gp",
+    "sus",
+    "soctrab",
+    "sst",
+    "dtrab"
+   ],
+   "fonte": "https://www.gov.br/gestao/pt-br/concursonacional/editais/edital_bloco4_versaoretificada09ago2024.pdf"
+  },
+  {
+   "id": "sefaz-sp-auditor-fiscal",
+   "orgao": "SEFAZ-SP",
+   "cargo": "Auditor Fiscal da Receita Estadual",
+   "area": "fiscal",
+   "nivel": "superior",
+   "bancas": [
+    "FCC"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "mfin",
+    "est",
+    "mat",
+    "ing",
+    "admg",
+    "adm",
+    "econ",
+    "dc",
+    "da",
+    "dci",
+    "dempr",
+    "dfin",
+    "dpe",
+    "dtrib",
+    "leg",
+    "cont",
+    "audit",
+    "dados"
+   ],
+   "fonte": "https://portal.fazenda.sp.gov.br/servicos/concursos/Documents/EDITAL%20N%c2%ba%2002_2026%20-%20RETIFICA%c3%87%c3%83O%20DO%20EDITAL%20N%c2%ba%2002-2025%20%20ABERTURA%20DE%20INSCRI%c3%87%c3%95ES.pdf"
+  },
+  {
+   "id": "sefaz-mg-auditor-fiscal",
+   "orgao": "SEF-MG",
+   "cargo": "Auditor Fiscal da Receita Estadual",
+   "area": "fiscal",
+   "nivel": "superior",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2022,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mat",
+    "da",
+    "leg",
+    "dc",
+    "dh",
+    "dci",
+    "dempr",
+    "dpe",
+    "dtrib",
+    "cont",
+    "econ",
+    "mfin",
+    "audit",
+    "est"
+   ],
+   "fonte": "https://www.fazenda.mg.gov.br/transparencia/concursos-publicos/arquivos_concursoAFRE2022/Edital-1-25.07.2022.pdf"
+  },
+  {
+   "id": "sefaz-rj-auditor-fiscal",
+   "orgao": "SEFAZ-RJ",
+   "cargo": "Auditor Fiscal da Receita Estadual",
+   "area": "fiscal",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "ti",
+    "cont",
+    "audit",
+    "dc",
+    "da",
+    "dci",
+    "dempr",
+    "admg",
+    "econ",
+    "mfin",
+    "est",
+    "dtrib",
+    "leg"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/sefaz_rj_25_auditor/arquivos/E2C011834DA6674E17419B5F9FBC89628C66C05A4A4B11BEACD7BC45E7048C96.pdf"
+  },
+  {
+   "id": "sefaz-ba-auditor-fiscal",
+   "orgao": "SEFAZ-BA",
+   "cargo": "Auditor Fiscal",
+   "area": "fiscal",
+   "nivel": "superior",
+   "bancas": [
+    "FCC"
+   ],
+   "ultimoEdital": 2019,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "dc",
+    "da",
+    "dtrib",
+    "cont",
+    "est",
+    "igualdade",
+    "inf",
+    "audit",
+    "mtm",
+    "mat",
+    "leg"
+   ],
+   "fonte": "https://www.concursosfcc.com.br"
+  },
+  {
+   "id": "sefaz-ba-agente-de-tributos",
+   "orgao": "SEFAZ-BA",
+   "cargo": "Agente de Tributos Estaduais",
+   "area": "fiscal",
+   "nivel": "superior",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2022,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "dc",
+    "da",
+    "dtrib",
+    "cont",
+    "est",
+    "igualdade",
+    "leg",
+    "inf",
+    "mat"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/edital_22-04-01.pdf"
+  },
+  {
+   "id": "sefa-pr-auditor-fiscal",
+   "orgao": "SEFA-PR",
+   "cargo": "Auditor Fiscal",
+   "area": "fiscal",
+   "nivel": "superior",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mat",
+    "adm",
+    "dados",
+    "da",
+    "dci",
+    "dempr",
+    "dpe",
+    "eca",
+    "dc",
+    "leg",
+    "dtrib",
+    "econ",
+    "cont",
+    "audit"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-013-25-abertura-concurso-publico-auditor-fiscal-repr_assinado.pdf"
+  },
+  {
+   "id": "iss-sao-paulo-auditor-fiscal",
+   "orgao": "ISS São Paulo",
+   "cargo": "Auditor Fiscal Tributário Municipal",
+   "area": "fiscal",
+   "nivel": "superior",
+   "bancas": [
+    "Vunesp"
+   ],
+   "ultimoEdital": 2023,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mat",
+    "mfin",
+    "est",
+    "dtrib",
+    "leg",
+    "dc",
+    "da",
+    "audit",
+    "dci",
+    "dempr",
+    "dpe",
+    "contp",
+    "econ",
+    "cont",
+    "adm"
+   ],
+   "fonte": "https://www.vunesp.com.br"
+  },
+  {
+   "id": "iss-belo-horizonte-auditor-fiscal",
+   "orgao": "Prefeitura de Belo Horizonte",
+   "cargo": "Auditor Fiscal de Tributos Municipais",
+   "area": "fiscal",
+   "nivel": "superior",
+   "bancas": [
+    "RBO"
+   ],
+   "ultimoEdital": 2021,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mtm",
+    "mat",
+    "est",
+    "econ",
+    "dc",
+    "dci",
+    "dempr",
+    "da",
+    "dpe",
+    "eti",
+    "dtrib",
+    "leg",
+    "audit",
+    "cont"
+   ],
+   "fonte": "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/edital-smfa-no-05-2021-atualizado-retificacao-de-31-12-21.pdf"
+  },
+  {
+   "id": "iss-fortaleza-auditor-do-tesouro",
+   "orgao": "SEFIN Fortaleza",
+   "cargo": "Auditor do Tesouro Municipal",
+   "area": "fiscal",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2023,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mat",
+    "leg",
+    "eti",
+    "dc",
+    "da",
+    "inf",
+    "adm",
+    "dados",
+    "admg",
+    "afo",
+    "audit",
+    "cont",
+    "dci",
+    "dempr",
+    "dtrib",
+    "est"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/sefin_fortaleza_ce_23/arquivos/ED_1_SEFIN_FORTALEZA_ABT.PDF"
+  },
+  {
+   "id": "iss-curitiba-auditor-fiscal",
+   "orgao": "Prefeitura de Curitiba",
+   "cargo": "Auditor Fiscal de Tributos Municipais",
+   "area": "fiscal",
+   "nivel": "superior",
+   "bancas": [
+    "FAFIPA"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "inf",
+    "leg",
+    "mat",
+    "est",
+    "mfin",
+    "dados",
+    "dc",
+    "da",
+    "dtrib",
+    "cont",
+    "dci",
+    "dempr",
+    "dpe",
+    "dfin",
+    "econ"
+   ],
+   "fonte": "https://www.curitiba.pr.gov.br/noticias/tire-duvidas-sobre-o-concurso-da-prefeitura-inscricao-comeca-quarta/85276"
+  },
+  {
+   "id": "tcu-auditor-controle-externo",
+   "orgao": "TCU",
+   "cargo": "Auditor Federal de Controle Externo - Controle Externo",
+   "area": "controle",
+   "nivel": "superior",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2021,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "ing",
+    "mfin",
+    "cex",
+    "adm",
+    "dc",
+    "da",
+    "dci",
+    "dpci",
+    "leg",
+    "est",
+    "dados",
+    "audit",
+    "contp",
+    "cont",
+    "afo",
+    "econ"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/28.10.2021-edital-001-2021-abertura-concurso-tcu-.pdf"
+  },
+  {
+   "id": "tcu-auditor-ti",
+   "orgao": "TCU",
+   "cargo": "Auditor Federal de Controle Externo - Auditoria de TI",
+   "area": "controle",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "ing",
+    "mat",
+    "cex",
+    "adm",
+    "dc",
+    "audit",
+    "ti"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/TCU_25_AUFC/arquivos/E759D201D30A445B934F33FFDEB14868F911821C8674F7C54D91DCC372FF278A.pdf"
+  },
+  {
+   "id": "tcu-tecnico-controle-externo",
+   "orgao": "TCU",
+   "cargo": "Técnico Federal de Controle Externo",
+   "area": "controle",
+   "nivel": "medio",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "ing",
+    "dc",
+    "inf",
+    "leg",
+    "admg",
+    "da",
+    "afo",
+    "cex",
+    "espec"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/tcu_25_tefc/arquivos/Ed_1_TCU_25_TEFC_Abertura.html"
+  },
+  {
+   "id": "cgu-auditor-federal",
+   "orgao": "CGU",
+   "cargo": "Auditor Federal de Finanças e Controle",
+   "area": "controle",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe",
+    "FGV"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": true,
+   "materias": [
+    "ciencia-politica",
+    "socbr",
+    "eti",
+    "adm",
+    "gov",
+    "transp",
+    "dc",
+    "da",
+    "dados",
+    "audit",
+    "afo",
+    "contp",
+    "econ",
+    "polpub",
+    "espec"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/cgu_26_affc/arquivos/41192B02866ED9B1554EDD62CD891996C8B532B2F5F37C8EC30B391371C7F8BF.pdf"
+  },
+  {
+   "id": "tce-sp-auditor-controle-externo",
+   "orgao": "TCE-SP",
+   "cargo": "Auditor de Controle Externo",
+   "area": "controle",
+   "nivel": "superior",
+   "bancas": [
+    "Vunesp"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mat",
+    "leg",
+    "espec"
+   ],
+   "fonte": "https://www.vunesp.com.br/TCSP2501"
+  },
+  {
+   "id": "tce-mg-analista-controle-externo",
+   "orgao": "TCE-MG",
+   "cargo": "Analista de Controle Externo",
+   "area": "controle",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "da",
+    "dc",
+    "cex",
+    "dh",
+    "espec"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/tce_mg_25/arquivos/96E9C026D03C71163C2815E10C1C847B1ABE1A2B2D57CC0A8B361034035B95DB.pdf"
+  },
+  {
+   "id": "tce-rj-analista-controle-externo",
+   "orgao": "TCE-RJ",
+   "cargo": "Analista de Controle Externo - Controle Externo",
+   "area": "controle",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2020,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "adm",
+    "dados",
+    "audit",
+    "cex",
+    "da",
+    "dc",
+    "afo",
+    "contp",
+    "espec"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/tce_rj_20/arquivos/ED_1_2020_TCE_RJ_ABERTURA.PDF"
+  },
+  {
+   "id": "tce-rs-auditor-controle-externo",
+   "orgao": "TCE-RS",
+   "cargo": "Auditor de Controle Externo",
+   "area": "controle",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mat",
+    "inf",
+    "cex",
+    "afo",
+    "dc",
+    "da",
+    "espec"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/tce_rs_25/arquivos/Ed_1_TCE_RS_24_abertura.pdf"
+  },
+  {
+   "id": "tce-pr-auditor-controle-externo",
+   "orgao": "TCE-PR",
+   "cargo": "Auditor de Controle Externo",
+   "area": "controle",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2024,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "dc",
+    "da",
+    "cex",
+    "audit",
+    "afo",
+    "admg",
+    "adm",
+    "mat",
+    "espec"
+   ],
+   "fonte": "https://www.tce.pr.gov.br/noticias/publicado-edital-de-concurso-publico-para-auditor-de-controle-externo-do-tce-pr/11388/N.htm"
+  },
+  {
+   "id": "pf-agente",
+   "orgao": "Polícia Federal",
+   "cargo": "Agente de Polícia Federal",
+   "area": "policial",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "da",
+    "dc",
+    "dpe",
+    "dppe",
+    "dh",
+    "lpe",
+    "est",
+    "inf",
+    "cont"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/PF_25/arquivos/Ed_1_PF_25_Abertura.pdf"
+  },
+  {
+   "id": "pf-escrivao",
+   "orgao": "Polícia Federal",
+   "cargo": "Escrivão de Polícia Federal",
+   "area": "policial",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "da",
+    "dc",
+    "dpe",
+    "dppe",
+    "dh",
+    "lpe",
+    "est",
+    "inf",
+    "cont",
+    "arq"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/PF_25/arquivos/Ed_1_PF_25_Abertura.pdf"
+  },
+  {
+   "id": "pf-delegado",
+   "orgao": "Polícia Federal",
+   "cargo": "Delegado de Polícia Federal",
+   "area": "policial",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "da",
+    "dc",
+    "dh",
+    "dci",
+    "dpci",
+    "dempr",
+    "dint",
+    "dpe",
+    "dppe",
+    "crim",
+    "dprev",
+    "dfin",
+    "dtrib",
+    "damb"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/PF_25/arquivos/Ed_1_PF_25_Abertura.pdf"
+  },
+  {
+   "id": "pf-papiloscopista",
+   "orgao": "Polícia Federal",
+   "cargo": "Papiloscopista Policial Federal",
+   "area": "policial",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "da",
+    "dc",
+    "dpe",
+    "dppe",
+    "dh",
+    "lpe",
+    "est",
+    "mat",
+    "inf",
+    "biologia",
+    "fis",
+    "quimica"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/PF_25/arquivos/Ed_1_PF_25_Abertura.pdf"
+  },
+  {
+   "id": "prf-policial-rodoviario-federal",
+   "orgao": "PRF",
+   "cargo": "Policial Rodoviário Federal",
+   "area": "policial",
+   "nivel": "superior",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2021,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mat",
+    "inf",
+    "fis",
+    "eti",
+    "geopol",
+    "ing",
+    "esp",
+    "legtran",
+    "da",
+    "dc",
+    "dpe",
+    "dppe",
+    "lpe",
+    "dh"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/prf_21/arquivos/ED_1_PRF_2021_ABERTURA.PDF"
+  },
+  {
+   "id": "senappen-policial-penal-federal",
+   "orgao": "Polícia Penal Federal (SENAPPEN)",
+   "cargo": "Policial Penal Federal",
+   "area": "policial",
+   "nivel": "medio",
+   "bancas": [
+    "Cebraspe"
+   ],
+   "ultimoEdital": 2020,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "eti",
+    "mat",
+    "inf",
+    "atu",
+    "dc",
+    "da",
+    "dpe",
+    "dppe",
+    "dh",
+    "lpe",
+    "leg"
+   ],
+   "fonte": "https://cdn.cebraspe.org.br/concursos/DEPEN_20/arquivos/ED_1_DEPEN_2020_ABT.PDF"
+  },
+  {
+   "id": "ppsp-policial-penal",
+   "orgao": "Polícia Penal de São Paulo",
+   "cargo": "Policial Penal",
+   "area": "policial",
+   "nivel": "superior",
+   "bancas": [
+    "Instituto AOCP"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "mtm",
+    "his",
+    "geo",
+    "atu",
+    "inf",
+    "da",
+    "dc",
+    "dpe",
+    "lpe",
+    "leg"
+   ],
+   "fonte": "https://www1.sap.sp.gov.br/download_files/pdf_files/editais/edital_CCP-N.%C2%B00042025.pdf"
+  },
+  {
+   "id": "ppmg-policial-penal",
+   "orgao": "Polícia Penal de Minas Gerais",
+   "cargo": "Policial Penal",
+   "area": "policial",
+   "nivel": "medio",
+   "bancas": [
+    "Instituto AOCP"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "inf",
+    "mat",
+    "dc",
+    "dpe",
+    "dh",
+    "leg"
+   ],
+   "fonte": "https://www.seguranca.mg.gov.br/images/0_planilhas-e-pdfs/Editais/Concurso%20Policia%20Penal/edital-ppmg-retificado-6.12.25.pdf"
+  },
+  {
+   "id": "pcsp-investigador",
+   "orgao": "Polícia Civil de São Paulo",
+   "cargo": "Investigador de Polícia",
+   "area": "policial",
+   "nivel": "superior",
+   "bancas": [
+    "Vunesp"
+   ],
+   "ultimoEdital": 2023,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mat",
+    "inf",
+    "crim",
+    "dc",
+    "dh",
+    "dpe",
+    "dppe",
+    "lpe",
+    "da"
+   ],
+   "fonte": "https://www.policiacivil.sp.gov.br/portal/faces/pages_home/concurso/concursoDetalhes?titulo=INVESTIGADOR+DE+POL%C3%8DCIA+3%C2%AA+CLASSE+%28IP+1%2F2023%29&collectionId=358412565221060989&collectionName=DFhupg79&limpa=true"
+  },
+  {
+   "id": "pcmg-investigador",
+   "orgao": "Polícia Civil de Minas Gerais",
+   "cargo": "Investigador de Polícia",
+   "area": "policial",
+   "nivel": "superior",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2024,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "mat",
+    "inf",
+    "leg",
+    "da",
+    "dc",
+    "dpe",
+    "dppe",
+    "lpe",
+    "dh",
+    "mleg",
+    "crim"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/investigador-de-policia-edital-retificado-1_0.pdf"
+  },
+  {
+   "id": "pcerj-investigador",
+   "orgao": "Polícia Civil do Rio de Janeiro",
+   "cargo": "Investigador Policial",
+   "area": "policial",
+   "nivel": "medio",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2021,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "inf",
+    "dc",
+    "da",
+    "dpe",
+    "dppe"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/edital_2_investigador_policial.pdf"
+  },
+  {
+   "id": "pcba-investigador",
+   "orgao": "Polícia Civil da Bahia",
+   "cargo": "Investigador de Polícia Civil",
+   "area": "policial",
+   "nivel": "superior",
+   "bancas": [
+    "IBFC"
+   ],
+   "ultimoEdital": 2022,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mat",
+    "atu",
+    "inf",
+    "igualdade",
+    "mleg",
+    "leg",
+    "cont",
+    "da",
+    "dc",
+    "dpe",
+    "lpe",
+    "dh"
+   ],
+   "fonte": "https://fs.ibfc.org.br/arquivos/0575d66ed1e06defaa1217c4150c3c90.pdf"
+  },
+  {
+   "id": "pcpr-agente-policia-judiciaria",
+   "orgao": "Polícia Civil do Paraná",
+   "cargo": "Agente de Polícia Judiciária",
+   "area": "policial",
+   "nivel": "superior",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "mat",
+    "real",
+    "inf",
+    "mleg",
+    "cont",
+    "est",
+    "leg",
+    "dpe",
+    "lpe",
+    "dppe",
+    "dc",
+    "da",
+    "dh"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-01-2026-pcpr-publicacao-2.pdf"
+  },
+  {
+   "id": "pmesp-soldado",
+   "orgao": "Polícia Militar de São Paulo",
+   "cargo": "Soldado PM de 2ª Classe",
+   "area": "militar",
+   "nivel": "medio",
+   "bancas": [
+    "Vunesp"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mtm",
+    "his",
+    "geo",
+    "atu",
+    "inf",
+    "adm"
+   ],
+   "fonte": null
+  },
+  {
+   "id": "pmmg-soldado",
+   "orgao": "Polícia Militar de Minas Gerais",
+   "cargo": "Soldado",
+   "area": "militar",
+   "nivel": "superior",
+   "bancas": [
+    "PMMG (CRS)"
+   ],
+   "ultimoEdital": 2024,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "lit",
+    "ing",
+    "dc",
+    "dh",
+    "mat"
+   ],
+   "fonte": null
+  },
+  {
+   "id": "pmerj-soldado",
+   "orgao": "Polícia Militar do Rio de Janeiro",
+   "cargo": "Soldado PM",
+   "area": "militar",
+   "nivel": "medio",
+   "bancas": [
+    "FGV"
+   ],
+   "ultimoEdital": 2023,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mtm",
+    "dh",
+    "da",
+    "leg",
+    "dpe",
+    "dppe"
+   ],
+   "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/edital_cfsd-soldado_completo_1_2_3_4_5_retificacoes.pdf"
+  },
+  {
+   "id": "pmba-soldado",
+   "orgao": "Polícia Militar da Bahia",
+   "cargo": "Soldado",
+   "area": "militar",
+   "nivel": "medio",
+   "bancas": [
+    "FCC"
+   ],
+   "ultimoEdital": 2022,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mtm",
+    "his",
+    "geo",
+    "atu",
+    "inf",
+    "dc",
+    "dh",
+    "da",
+    "dpe",
+    "igualdade",
+    "dpm"
+   ],
+   "fonte": null
+  },
+  {
+   "id": "pmpr-soldado",
+   "orgao": "Polícia Militar do Paraná",
+   "cargo": "Soldado",
+   "area": "militar",
+   "nivel": "superior",
+   "bancas": [
+    "IBFC"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "mtm",
+    "mat",
+    "inf",
+    "his",
+    "geo",
+    "dc",
+    "dh",
+    "lpe",
+    "leg"
+   ],
+   "fonte": "https://www.pmpr.pr.gov.br/sites/default/arquivos_restritos/files/documento/2026-08/Edital_n%C2%BA_01_Soldado%20PMPR_2025_final.pdf"
+  },
+  {
+   "id": "cbmmg-soldado",
+   "orgao": "Corpo de Bombeiros Militar de Minas Gerais",
+   "cargo": "Soldado Bombeiro Militar",
+   "area": "militar",
+   "nivel": "superior",
+   "bancas": [
+    "IDECAN"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "mat",
+    "dh",
+    "leg",
+    "quimica",
+    "fis",
+    "biologia",
+    "real",
+    "defesa-civil"
+   ],
+   "fonte": null
+  },
+  {
+   "id": "cbmerj-soldado",
+   "orgao": "Corpo de Bombeiros Militar do Rio de Janeiro",
+   "cargo": "Soldado Bombeiro Militar",
+   "area": "militar",
+   "nivel": "medio",
+   "bancas": [
+    "IDECAN"
+   ],
+   "ultimoEdital": 2025,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "mtm"
+   ],
+   "fonte": "https://www.cbmerj.rj.gov.br/wp-content/uploads/2025/06/Edital___Concurso_Publico_para_Provimento_de_Vagas.pdf"
+  },
+  {
+   "id": "essa-sargento",
+   "orgao": "Exército (EsSA)",
+   "cargo": "Sargento, Área Geral",
+   "area": "militar",
+   "nivel": "medio",
+   "bancas": [
+    "EsSA (Exército)"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": true,
+   "materias": [
+    "mtm",
+    "pt",
+    "his",
+    "geo",
+    "ing"
+   ],
+   "fonte": "https://www.in.gov.br/en/web/dou/-/edital-n-1/sca-de-26-de-marco-de-2026-695927260"
+  },
+  {
+   "id": "espcex-cadete",
+   "orgao": "Exército (EsPCEx)",
+   "cargo": "Cadete (Oficial de carreira)",
+   "area": "militar",
+   "nivel": "medio",
+   "bancas": [
+    "Vunesp"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": true,
+   "materias": [
+    "pt",
+    "fis",
+    "quimica",
+    "mtm",
+    "geo",
+    "his",
+    "ing"
+   ],
+   "fonte": "https://in.gov.br/en/web/dou/-/edital-n-2-s-conc-adms-de-22-de-abril-de-2026-701016883"
+  },
+  {
+   "id": "marinha-aprendiz-marinheiro",
+   "orgao": "Marinha do Brasil",
+   "cargo": "Aprendiz-Marinheiro",
+   "area": "militar",
+   "nivel": "medio",
+   "bancas": [
+    "Marinha (SSPM)"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "mtm",
+    "fis",
+    "quimica",
+    "ing"
+   ],
+   "fonte": "https://www.inscricao.marinha.mil.br/marinha/home/upload/2026/Aprendizes-Marinheiros%20(CPAEAM)/Edital%20-%20CPAEAM%202026-006.pdf?id_file=10145"
+  }
+ ]
+}

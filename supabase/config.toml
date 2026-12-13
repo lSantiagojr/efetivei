@@ -1,0 +1,5 @@
+project_id = "efetivei"
+
+[functions.ler-edital]
+# O handler valida a chave pública e confirma o JWT no Supabase Auth.
+verify_jwt = false

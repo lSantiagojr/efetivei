@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/actions/actions.dart';
 import 'goal.dart';
+import '../../catalog/domain/exam_catalog.dart';
 
 /// Leitura do objetivo e do catálogo. A escrita vai pelas ações.
 abstract interface class GoalSource {
@@ -37,6 +38,10 @@ class GoalController extends ChangeNotifier {
     return result;
   }
 
+  Future<ActionResult<Object?>> ensureSubjects(
+    List<CatalogSubject> items, {
+    required bool custom,
+  }) => _run('catalog.ensure_subjects', (items: items, custom: custom));
   Future<ActionResult<Object?>> save(Goal next) => _run('goal.save', next);
   Future<ActionResult<Object?>> addSubject(String name) =>
       _run('subject.add', name);

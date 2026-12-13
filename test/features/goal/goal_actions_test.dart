@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:efetivei/features/catalog/domain/exam_catalog.dart';
+
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 
 import 'package:drift/native.dart';
@@ -81,6 +83,40 @@ void main() {
     expect(inf.deletedAt, isNotNull);
   });
 
+  test('goal.save grava o rascunho e o objetivo na mesma transação', () async {
+    const goal = Goal(
+      exam: 'INSS',
+      source: GoalOrigin.edital,
+      noticeHash:
+          'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      draftSubjects: {
+        'draft:geografia': SubjectDraft('Geografia', ['Clima']),
+        'pt': SubjectDraft('Português', ['Sintaxe do período']),
+      },
+      levels: {'draft:geografia': SubjectLevel.hard},
+    );
+    final before = await db.select(db.topics).get();
+    await db.customStatement('''
+      CREATE TRIGGER impedir_objetivo BEFORE INSERT ON goal_subjects
+      BEGIN SELECT RAISE(ABORT, 'teste de rollback'); END
+    ''');
+    expect(await actions.run('goal.save', goal), isA<ActionFailure>());
+    expect(await repo.activeGoal(), isNull);
+    expect((await repo.subjects()).where((s) => s.custom), isEmpty);
+    expect(await db.select(db.topics).get(), before);
+
+    await db.customStatement('DROP TRIGGER impedir_objetivo');
+    expect(await actions.run('goal.save', goal), isA<ActionSuccess>());
+    final subject = (await repo.subjects()).singleWhere((s) => s.custom);
+    expect((await repo.activeGoal())!.levels, {subject.id: SubjectLevel.hard});
+    final topics = await db.select(db.topics).get();
+    expect(topics.singleWhere((t) => t.name == 'Clima').subjectId, subject.id);
+    expect(
+      topics.singleWhere((t) => t.name == 'Sintaxe do período').subjectId,
+      'pt',
+    );
+  });
+
   test('"ainda sem edital" conta como data respondida', () {
     const goal = Goal(exam: 'PC', noNotice: true);
     expect(goal.missing([GoalField.examDate]), isEmpty);
@@ -144,6 +180,103 @@ void main() {
     );
   });
 
+  for (final partial in [false, true]) {
+    test(
+      'v2 migra para v3 e preserva dados (migração parcial: $partial)',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('efetivei-v2-');
+        addTearDown(() => dir.delete(recursive: true));
+        final file = File.fromUri(dir.uri.resolve('db.sqlite'));
+        final old = AppDatabase(NativeDatabase(file));
+        final registry = goalRegistry(GoalRepository(old, () => clock));
+        await registry.run(
+          'goal.save',
+          const Goal(exam: 'INSS', levels: {'pt': SubjectLevel.hard}),
+        );
+        await registry.run('onboarding.finish', OnboardingOutcome.done);
+        final count = await old.topics.count().getSingle();
+        await old.customStatement(
+          "update topics set id='antigo' where name='Crase'",
+        );
+        await old.customStatement("delete from subjects where id='leg'");
+        if (partial) {
+          await old.customStatement("update goals set source='edital'");
+        }
+        for (final c in [
+          if (!partial) 'source',
+          'catalog_exam_id',
+          'area',
+          'essay',
+          'duration_minutes',
+          'notice_hash',
+        ]) {
+          await old.customStatement('alter table goals drop column $c');
+        }
+        await old.customStatement('pragma user_version=2');
+        await old.close();
+        final next = AppDatabase(NativeDatabase(file));
+        addTearDown(next.close);
+        final migrated = GoalRepository(next, () => clock);
+        final g = (await migrated.activeGoal())!;
+        expect(g.exam, 'INSS');
+        expect(g.source, partial ? GoalOrigin.edital : GoalOrigin.manual);
+        expect(
+          (await next.customSelect('PRAGMA user_version').getSingle())
+              .read<int>('user_version'),
+          3,
+        );
+        expect(g.levels['pt'], SubjectLevel.hard);
+        expect(await migrated.onboardingSeen(), true);
+        expect(await next.topics.count().getSingle(), count);
+        expect(
+          (await next.select(next.topics).get()).any((t) => t.id == 'antigo'),
+          true,
+        );
+        expect(
+          (await migrated.subjects()).where((s) => s.id == 'leg').length,
+          1,
+        );
+      },
+    );
+  }
+  test('importação por nome, tópico e id é idempotente', () async {
+    for (var i = 0; i < 2; i++) {
+      final result = await actions.run('catalog.ensure_subjects', (
+        custom: true,
+        items: const [
+          CatalogSubject('', 'PORTUGUES', ['Crase']),
+          CatalogSubject('', 'Geografia', ['Clima']),
+        ],
+      ));
+      expect(result, isA<ActionSuccess>());
+      await actions.run('catalog.ensure_subjects', (
+        custom: false,
+        items: const [
+          CatalogSubject('dpe', 'Direito Previdenciário', ['Benefícios']),
+        ],
+      ));
+    }
+    final all = await repo.subjects();
+    expect(all.where((s) => s.custom).single.name, 'Geografia');
+    expect(all.singleWhere((s) => s.id == 'dpe').name, 'Dir. Penal');
+    expect(
+      all.singleWhere((s) => s.name == 'Direito Previdenciário').custom,
+      false,
+    );
+    expect(
+      (await db.select(db.topics).get()).where((t) => t.name == 'Clima').length,
+      1,
+    );
+    expect(
+      await actions.run('catalog.ensure_subjects', (
+        custom: true,
+        items: const [
+          CatalogSubject('', '<b>', ['Clima']),
+        ],
+      )),
+      isA<ActionFailure>(),
+    );
+  });
   test('objetivo persiste ao reabrir o banco', () async {
     final dir = await Directory.systemTemp.createTemp('efetivei-goal-');
     addTearDown(() => dir.delete(recursive: true));

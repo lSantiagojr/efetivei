@@ -221,7 +221,9 @@ class _GoalCard extends StatelessWidget {
                 children: [
                   Text(goal.title, style: c.tt.titleSmall),
                   c.hint(
-                    exam != null
+                    goal.source == GoalOrigin.general
+                        ? 'Só estudando'
+                        : exam != null
                         ? 'Prova · ${_date(exam)}/${exam.year} · ${goal.boardLabel}'
                         : goal.noNotice
                         ? 'Ainda sem edital · ${goal.boardLabel}'
