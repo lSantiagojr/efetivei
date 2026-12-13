@@ -48,7 +48,8 @@ void main() {
         tester.platformDispatcher.textScaleFactorTestValue = 2;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       }
-      await tester.runAsync(() => store.readTheme());
+      // Primeiro acesso já concluído: este teste cobre as abas.
+      await tester.runAsync(() => store.saveSetting('onboarding', 'done'));
       await tester.pumpWidget(
         ProviderScope(
           overrides: [storageProvider.overrideWithValue(store)],

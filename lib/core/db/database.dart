@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../features/goal/data/catalog_seed.dart';
+
 part 'database.g.dart';
 
 mixin SyncColumns on Table {
@@ -18,7 +20,43 @@ class Preferences extends Table with SyncColumns {
   TextColumn get value => text()();
 }
 
-@DriftDatabase(tables: [Preferences])
+/// Matéria do catálogo. `custom` marca as criadas pelo usuário.
+@DataClassName('SubjectRow')
+class Subjects extends Table with SyncColumns {
+  TextColumn get name => text()();
+  BoolColumn get custom => boolean().withDefault(const Constant(false))();
+  IntColumn get position => integer().withDefault(const Constant(0))();
+}
+
+@DataClassName('TopicRow')
+class Topics extends Table with SyncColumns {
+  TextColumn get subjectId => text().references(Subjects, #id)();
+  TextColumn get name => text()();
+  IntColumn get position => integer().withDefault(const Constant(0))();
+}
+
+/// Objetivo de estudo. Só um fica ativo, mas a tabela aceita vários.
+@DataClassName('GoalRow')
+class Goals extends Table with SyncColumns {
+  TextColumn get exam => text()();
+  TextColumn get role => text().nullable()();
+  TextColumn get board => text().nullable()();
+  DateTimeColumn get examDate => dateTime().nullable()();
+
+  /// O usuário respondeu "ainda sem edital" (diferente de não ter respondido).
+  BoolColumn get noNotice => boolean().withDefault(const Constant(false))();
+  BoolColumn get active => boolean().withDefault(const Constant(true))();
+}
+
+/// Matéria escolhida num objetivo e o nível declarado nela.
+@DataClassName('GoalSubjectRow')
+class GoalSubjects extends Table with SyncColumns {
+  TextColumn get goalId => text().references(Goals, #id)();
+  TextColumn get subjectId => text().references(Subjects, #id)();
+  TextColumn get level => text()();
+}
+
+@DriftDatabase(tables: [Preferences, Subjects, Topics, Goals, GoalSubjects])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(
@@ -32,7 +70,44 @@ class AppDatabase extends _$AppDatabase {
             ),
       );
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) async {
+      await m.createAll();
+      await _seedCatalog();
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(subjects);
+        await m.createTable(topics);
+        await m.createTable(goals);
+        await m.createTable(goalSubjects);
+        await _seedCatalog();
+      }
+    },
+    beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
+  );
+
+  Future<void> _seedCatalog() => batch((b) {
+    for (final (i, (id, name, items)) in catalogSeed.indexed) {
+      b.insert(
+        subjects,
+        SubjectsCompanion.insert(id: Value(id), name: name, position: Value(i)),
+      );
+      for (final (j, topic) in items.indexed) {
+        b.insert(
+          topics,
+          TopicsCompanion.insert(
+            subjectId: id,
+            name: topic,
+            position: Value(j),
+          ),
+        );
+      }
+    }
+  });
 
   Future<String?> readTheme() => readSetting('theme');
   Future<String?> readSetting(String key) async =>

@@ -91,9 +91,19 @@ class _Practice extends StatelessWidget {
   }
 }
 
-void _tool(BuildContext c, int i) {
+Future<void> _tool(BuildContext c, int i) async {
   final title = entries('TOOLS')[i]['n'] as String;
   final qs = entries('QUESTIONS');
+  // Simulado e provas por banca dependem do objetivo; sem ele, modo Geral.
+  final needs = switch (i) {
+    1 => (const [GoalField.board, GoalField.subjects], 'o simulado'),
+    4 => (const [GoalField.board], 'as provas da sua banca'),
+    _ => null,
+  };
+  if (needs != null && !await ensureGoal(c, needs.$1, needs.$2)) return;
+  if (!c.mounted) return;
+  final goals = GoalScope.of(c), goal = goals.goal;
+  final board = goal?.boardLabel ?? generalBoard;
   switch (i) {
     case 0:
       c.push(
@@ -109,14 +119,16 @@ void _tool(BuildContext c, int i) {
         (c) => c.list([
           c.panel([
             c.hint('SIMULADO COMPLETO'),
-            c.label('TJ-SP · Escrevente'),
+            c.label(goal?.title ?? 'Simulado $generalBoard'),
             const Text('60 questões · 3 horas · gabarito ao finalizar'),
             gap,
             c.hint('Demonstração com 6 questões fictícias em 12 minutos.'),
           ]),
           c.label('Matérias'),
-          const Text(
-            'Português, Direito Constitucional, Informática e Raciocínio Lógico',
+          Text(
+            goal == null || goal.levels.isEmpty
+                ? 'Matérias comuns: Português, Raciocínio lógico e Informática'
+                : goal.levels.keys.map(goals.subjectName).join(', '),
           ),
           gap,
           c.action(
@@ -142,14 +154,14 @@ void _tool(BuildContext c, int i) {
         (c) => c.list([
           c.hint('Provas ilustrativas · questões fictícias'),
           for (final (index, name) in [
-            'TJ-SP 2025 · Escrevente',
-            'TJ-RJ 2024 · Técnico',
-            'TRF 2024 · Técnico Judiciário',
+            'Prova ilustrativa A',
+            'Prova ilustrativa B',
+            'Prova ilustrativa C',
           ].indexed)
             c.line(
               Icons.description_outlined,
               name,
-              '${["Vunesp", "FGV", "FCC"][index]} · 6 exemplos',
+              'Estilo $board · 6 exemplos',
               i: 4,
               tap: () => c.push(
                 _Quiz(
