@@ -35,9 +35,17 @@ enum GoalField {
   final String label;
 }
 
+enum GoalOrigin { manual, catalog, general, edital }
+
 class Goal {
   const Goal({
     this.id,
+    this.source = GoalOrigin.manual,
+    this.catalogExamId,
+    this.area,
+    this.essay,
+    this.durationMinutes,
+    this.noticeHash,
     required this.exam,
     this.role,
     this.board,
@@ -46,6 +54,10 @@ class Goal {
     this.levels = const {},
   });
 
+  final GoalOrigin source;
+  final String? catalogExamId, area, noticeHash;
+  final bool? essay;
+  final int? durationMinutes;
   final String? id;
   final String exam;
   final String? role, board;

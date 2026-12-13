@@ -14,7 +14,16 @@ import '../domain/goal_controller.dart';
 import '../domain/text_input.dart';
 import 'goal_scope.dart';
 
-/// Primeiro acesso em 3 etapas: você, objetivo e conhecimentos.
+import '../../catalog/data/catalog_asset.dart';
+import '../../catalog/domain/exam_catalog.dart';
+import '../../edital/domain/notice.dart';
+import '../../edital/ui/widgets/notice_reader.dart';
+import '../../edital/ui/widgets/notice_review.dart';
+
+enum _Path { choose, list, area, pdf }
+
+final examCatalogProvider = FutureProvider((ref) => loadExamCatalog());
+
 ///
 /// Com [editing], abre direto no objetivo, sem "Pular", para o item
 /// "Meu objetivo" do menu.
@@ -34,7 +43,199 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 enum _DateChoice { later, date, noNotice }
 
 class _OnboardingState extends ConsumerState<OnboardingScreen> {
-  late int step = widget.editing ? 1 : 0;
+  int step = 0;
+
+  _Path path = _Path.choose;
+  GoalOrigin origin = GoalOrigin.manual;
+  String? area, examId, hash;
+  String query = '';
+  bool? essay;
+  final duration = TextEditingController();
+  Notice? notice;
+  int selected = 0;
+  List<Subject> items = [];
+  List<CatalogSubject> imports = [];
+  bool imported = false;
+
+  void _back() {
+    if (busy) return;
+    setState(() {
+      if (step == 0) return;
+      if (step == 1 && path != _Path.choose) {
+        path = _Path.choose;
+      } else if (step == 3 && origin == GoalOrigin.general) {
+        step = 1;
+      } else {
+        step--;
+      }
+    });
+  }
+
+  void _select(
+    Goal g, {
+    List<CatalogSubject> subjects = const [],
+    Notice? review,
+  }) {
+    setState(() {
+      errors = {};
+      notice = review;
+      imports = subjects;
+      imported = false;
+      items = [];
+      levels.clear();
+      board = null;
+      otherBoard.clear();
+      _populate(g);
+      if (review != null) _role(0);
+      step = 2;
+    });
+  }
+
+  void _role(int index) {
+    selected = index;
+    final r = notice!.roles[index];
+    role.text = r.name ?? '';
+    essay = r.essay;
+    duration.text = r.minutes?.toString() ?? '';
+    items = List.of(r.subjects);
+    imported = false;
+  }
+
+  Future<bool> _prepare() async {
+    if (notice != null) {
+      final next = [
+        for (final m in items) CatalogSubject('', m.name, m.topics),
+      ];
+      imports = next;
+      imported = false;
+    }
+    if (imported || imports.isEmpty && notice == null) return true;
+    setState(() => busy = true);
+    final result = await goals.ensureSubjects(imports, custom: notice != null);
+    if (!mounted) return false;
+    setState(() => busy = false);
+    if (result case ActionSuccess(value: final List<String> ids)) {
+      final previous = Map.of(levels);
+      levels.clear();
+      for (final id in ids) {
+        levels[id] =
+            previous[id] ?? goals.goal?.levels[id] ?? SubjectLevel.medium;
+      }
+      imported = true;
+      return true;
+    }
+    _message(_error(result));
+    return false;
+  }
+
+  void _general(CatalogArea? a, ExamCatalog catalog) {
+    final ids = {
+      if (a != null)
+        for (final e in catalog.exams)
+          if (e.area == a.id) ...e.subjects,
+    };
+    _select(
+      Goal(exam: a?.name ?? 'Geral', source: GoalOrigin.general, area: a?.id),
+      subjects: ids.map(catalog.subject).whereType<CatalogSubject>().toList(),
+    );
+    unawaited(_next());
+  }
+
+  List<Widget> _paths(TextTheme text) {
+    final value = ref.watch(examCatalogProvider);
+    final catalog = value.asData?.value ?? ExamCatalog.empty;
+    Widget card(IconData icon, String label, VoidCallback action) => Card(
+      child: ListTile(
+        leading: Icon(icon),
+        title: Text(label),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: busy ? null : action,
+      ),
+    );
+    return [
+      _title(text, 'O que você vai estudar?', switch (path) {
+        _Path.choose => 'Escolha como começar. Você pode mudar depois.',
+        _Path.list => 'Procure pelo órgão ou pelo cargo.',
+        _Path.area => 'Escolha uma área ou estude no modo Geral.',
+        _Path.pdf => 'Vamos ler e revisar o edital juntos.',
+      }),
+      ...switch (path) {
+        _Path.choose => [
+          card(
+            Icons.search,
+            'Um concurso da lista',
+            () => setState(() {
+              query = '';
+              path = _Path.list;
+            }),
+          ),
+          card(
+            Icons.picture_as_pdf_outlined,
+            'Tenho o edital (PDF)',
+            () => setState(() => path = _Path.pdf),
+          ),
+          card(
+            Icons.school_outlined,
+            'Só estudando',
+            () => setState(() => path = _Path.area),
+          ),
+        ],
+        _Path.list => [
+          TextField(
+            decoration: const InputDecoration(labelText: 'Buscar concurso'),
+            onChanged: (s) => setState(() => query = s),
+          ),
+          TextButton(
+            onPressed: () => _select(const Goal(exam: '')),
+            child: const Text('Não achei o meu'),
+          ),
+          if (value.isLoading) const LinearProgressIndicator(),
+          for (final e in catalog.search(query))
+            card(
+              Icons.work_outline,
+              e.title,
+              () => _select(
+                Goal(
+                  exam: e.agency,
+                  role: e.role,
+                  board: e.latestBoard,
+                  essay: e.essay,
+                  source: GoalOrigin.catalog,
+                  area: e.area,
+                  catalogExamId: e.id,
+                ),
+                subjects: e.subjects
+                    .map(catalog.subject)
+                    .whereType<CatalogSubject>()
+                    .toList(),
+              ),
+            ),
+        ],
+        _Path.area => [
+          card(Icons.school, 'Geral', () => _general(null, catalog)),
+          for (final a in catalog.areas)
+            card(Icons.book_outlined, a.name, () => _general(a, catalog)),
+        ],
+        _Path.pdf => [
+          NoticeReader(
+            manual: () => _select(const Goal(exam: '')),
+            general: () => _general(null, catalog),
+            onRead: (n) => _select(
+              Goal(
+                exam: n.agency ?? n.exam ?? '',
+                board: n.board,
+                examDate: n.date,
+                noticeHash: n.hash,
+                source: GoalOrigin.edital,
+              ),
+              review: n,
+            ),
+          ),
+        ],
+      },
+    ];
+  }
+
   final name = TextEditingController(),
       exam = TextEditingController(),
       role = TextEditingController(),
@@ -62,7 +263,19 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
     if (loaded) return;
     loaded = true;
     final g = goals.goal;
+    if (widget.editing) step = g == null ? 1 : 2;
     if (g == null) return;
+    imported = true;
+    _populate(g);
+  }
+
+  void _populate(Goal g) {
+    origin = g.source;
+    area = g.area;
+    examId = g.catalogExamId;
+    essay = g.essay;
+    hash = g.noticeHash;
+    duration.text = g.durationMinutes?.toString() ?? '';
     exam.text = g.exam;
     role.text = g.role ?? '';
     if (g.board != null) {
@@ -80,7 +293,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
 
   @override
   void dispose() {
-    for (final c in [name, exam, role, otherBoard, newSubject]) {
+    for (final c in [duration, name, exam, role, otherBoard, newSubject]) {
       c.dispose();
     }
     super.dispose();
@@ -106,11 +319,29 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
   }
 
   Map<String, String> _goalErrors() => {
-    'exam': ?nameProblem(exam.text, what: 'o concurso', min: 3),
+    'exam': ?nameProblem(
+      exam.text,
+      what: 'o concurso',
+      min: origin == GoalOrigin.manual ? 3 : 2,
+      max: origin == GoalOrigin.manual ? 120 : 200,
+    ),
     if (_text(role) != null)
-      'role': ?nameProblem(role.text, what: 'o cargo', min: 3),
+      'role': ?nameProblem(
+        role.text,
+        what: 'o cargo',
+        min: origin == GoalOrigin.manual ? 3 : 2,
+        max: origin == GoalOrigin.manual ? 120 : 200,
+      ),
     if (board == '')
-      'board': ?nameProblem(otherBoard.text, what: 'a banca', max: 60),
+      'board': ?nameProblem(
+        otherBoard.text,
+        what: 'a banca',
+        max: origin == GoalOrigin.manual ? 60 : 200,
+      ),
+    if (duration.text.isNotEmpty &&
+        ((int.tryParse(duration.text) ?? 0) < 1 ||
+            (int.tryParse(duration.text) ?? 0) > 1440))
+      'duration': 'Use de 1 a 1440 minutos.',
   };
 
   Future<void> _next() async {
@@ -123,14 +354,20 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
         session.profile(typed, session.avatar);
       }
     }
-    if (step == 1) {
+    if (step == 2) {
       setState(() => errors = _goalErrors());
-      if (errors.isNotEmpty) return;
+      if (errors.isNotEmpty || !await _prepare()) return;
     }
-    if (step < 2) return setState(() => step++);
+    if (step < 3) return setState(() => step++);
     setState(() => busy = true);
     final saved = await goals.save(
       Goal(
+        source: origin,
+        catalogExamId: examId,
+        area: area,
+        noticeHash: hash,
+        essay: essay,
+        durationMinutes: int.tryParse(duration.text),
         exam: exam.text,
         role: _text(role),
         board: board == '' ? _text(otherBoard) : board,
@@ -162,7 +399,12 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
     final today = DateUtils.dateOnly(session.now());
     final picked = await showDatePicker(
       context: context,
-      initialDate: examDate ?? today.add(const Duration(days: 90)),
+      initialDate:
+          examDate != null &&
+              !examDate!.isBefore(today) &&
+              !examDate!.isAfter(today.add(const Duration(days: 365 * 5)))
+          ? examDate
+          : today.add(const Duration(days: 90)),
       firstDate: today,
       lastDate: today.add(const Duration(days: 365 * 5)),
       helpText: 'Data da prova',
@@ -217,11 +459,12 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
     final text = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
     final first = widget.editing ? 1 : 0;
-    final canGo = step != 1 || exam.text.trim().isNotEmpty;
+    final atStart = step == first && path == _Path.choose;
+    final canGo = step != 2 || exam.text.trim().isNotEmpty;
     return PopScope(
-      canPop: step == first,
+      canPop: atStart,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => step--);
+        if (!didPop) _back();
       },
       child: Scaffold(
         body: SafeArea(
@@ -235,16 +478,16 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                     padding: const EdgeInsets.fromLTRB(4, 4, 8, 0),
                     child: Row(
                       children: [
-                        if (step == first && !widget.editing)
+                        if (atStart && !widget.editing)
                           const SizedBox(width: RitmoTokens.minimumTapSize)
                         else
                           IconButton(
-                            tooltip: step == first ? 'Fechar' : 'Voltar',
-                            onPressed: step == first
+                            tooltip: atStart ? 'Fechar' : 'Voltar',
+                            onPressed: atStart
                                 ? () => Navigator.maybePop(context)
-                                : () => setState(() => step--),
+                                : _back,
                             icon: Icon(
-                              step == first ? Icons.close : Icons.arrow_back,
+                              atStart ? Icons.close : Icons.arrow_back,
                             ),
                           ),
                         const Spacer(),
@@ -268,11 +511,11 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                       horizontal: RitmoTokens.pageInset,
                     ),
                     child: Semantics(
-                      label: 'Etapa ${step + 1} de 3',
+                      label: 'Etapa ${step + 1} de 4',
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(99),
                         child: LinearProgressIndicator(
-                          value: (step + 1) / 3,
+                          value: (step + 1) / 4,
                           minHeight: RitmoTokens.progressHeight,
                         ),
                       ),
@@ -280,7 +523,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                   ),
                   Expanded(
                     child: ListView(
-                      key: ValueKey(step),
+                      key: ValueKey((step, path)),
                       padding: const EdgeInsets.fromLTRB(
                         RitmoTokens.pageInset,
                         RitmoTokens.sectionGap,
@@ -289,7 +532,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                       ),
                       children: [
                         Text(
-                          'Etapa ${step + 1} de 3',
+                          'Etapa ${step + 1} de 4',
                           style: text.labelLarge?.copyWith(
                             color: colors.primary,
                           ),
@@ -297,27 +540,29 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                         const SizedBox(height: 6),
                         ...switch (step) {
                           0 => _you(text, colors),
-                          1 => _goal(text, colors),
+                          1 => _paths(text),
+                          2 => _goal(text, colors),
                           _ => _knowledge(text, colors),
                         },
                       ],
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      RitmoTokens.pageInset,
-                      8,
-                      RitmoTokens.pageInset,
-                      RitmoTokens.pageInset,
-                    ),
-                    child: SizedBox(
-                      height: RitmoTokens.actionHeight,
-                      child: FilledButton(
-                        onPressed: busy || !canGo ? null : _next,
-                        child: Text(step < 2 ? 'Continuar' : 'Concluir'),
+                  if (step != 1)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        RitmoTokens.pageInset,
+                        8,
+                        RitmoTokens.pageInset,
+                        RitmoTokens.pageInset,
+                      ),
+                      child: SizedBox(
+                        height: RitmoTokens.actionHeight,
+                        child: FilledButton(
+                          onPressed: busy || !canGo ? null : _next,
+                          child: Text(step < 3 ? 'Continuar' : 'Concluir'),
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -384,16 +629,41 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
   List<Widget> _goal(TextTheme text, ColorScheme colors) => [
     _title(
       text,
-      'O que você vai estudar?',
-      'Só o concurso é obrigatório. O resto pode ficar para depois: o app '
-          'pergunta de novo quando precisar.',
+      notice == null ? 'Confirme seu objetivo' : 'Passo 6 de 6 · Revisão',
+      notice == null
+          ? 'Você pode preencher cargo, banca e data depois.'
+          : 'Confira os dados antes de continuar. A IA pode errar.',
     ),
+    if (notice case final n?) ...[
+      if (n.roles.length > 1) ...[
+        _label(text, 'Escolha o cargo'),
+        for (final (i, r) in n.roles.indexed)
+          ListTile(
+            selected: i == selected,
+            leading: Icon(
+              i == selected
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_off,
+            ),
+            title: Text(r.name ?? 'Cargo ${i + 1}'),
+            subtitle: n.check(r.name) ? const Text('Confira') : null,
+            onTap: () => setState(() => _role(i)),
+          ),
+      ],
+      if (n.check(n.agency)) const Text('Órgão · confira'),
+      if (n.check(n.roles[selected].name)) const Text('Cargo · confira'),
+      if (n.check(n.board)) const Text('Banca · confira'),
+    ],
     TextField(
       controller: exam,
       textCapitalization: TextCapitalization.sentences,
-      maxLength: 120,
+      maxLength: origin == GoalOrigin.manual ? 120 : 200,
       decoration: InputDecoration(
-        labelText: 'Concurso',
+        labelText: origin == GoalOrigin.general
+            ? 'Área'
+            : origin == GoalOrigin.edital
+            ? 'Órgão'
+            : 'Concurso',
         hintText: 'Ex.: TRT 2ª Região, Polícia Civil, INSS',
         border: const OutlineInputBorder(),
         errorText: errors['exam'],
@@ -405,7 +675,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
     TextField(
       controller: role,
       textCapitalization: TextCapitalization.sentences,
-      maxLength: 120,
+      maxLength: origin == GoalOrigin.manual ? 120 : 200,
       decoration: InputDecoration(
         labelText: 'Cargo (opcional)',
         border: const OutlineInputBorder(),
@@ -428,7 +698,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
         padding: const EdgeInsets.only(top: RitmoTokens.columnGap),
         child: TextField(
           controller: otherBoard,
-          maxLength: 60,
+          maxLength: origin == GoalOrigin.manual ? 60 : 200,
           decoration: InputDecoration(
             labelText: 'Nome da banca',
             border: const OutlineInputBorder(),
@@ -464,6 +734,27 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
         ),
       ],
     ),
+    if (origin == GoalOrigin.edital) ...[
+      _label(text, 'Redação'),
+      Wrap(
+        spacing: 8,
+        children: [
+          _choice('Sim', essay == true, () => essay = true),
+          _choice('Não', essay == false, () => essay = false),
+          _choice('Preencher depois', essay == null, () => essay = null),
+        ],
+      ),
+      TextField(
+        controller: duration,
+        keyboardType: TextInputType.number,
+        decoration: InputDecoration(
+          labelText: 'Duração em minutos',
+          errorText: errors['duration'],
+        ),
+      ),
+      if (notice case final n?)
+        NoticeReview(key: ValueKey(selected), notice: n, items: items),
+    ],
   ];
 
   List<Widget> _knowledge(TextTheme text, ColorScheme colors) => [

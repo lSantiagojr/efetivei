@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/providers.dart';
+import 'features/edital/data/notice_service.dart';
 import 'core/actions/preferences.dart';
 import 'features/study/domain/google_profile.dart';
 import 'features/study/domain/session.dart';
@@ -63,7 +64,19 @@ class _AppState extends ConsumerState<Efetivei> {
   @override
   void initState() {
     super.initState();
+    noticeActions = NoticeActions(
+      ref.read(storageProvider),
+      ref.read(serviceProvider),
+    )..register(goals.registry);
+    retry = AppLifecycleListener(onResume: flush);
+    flush();
     load();
+  }
+
+  late final NoticeActions noticeActions;
+  late final AppLifecycleListener retry;
+  void flush() {
+    unawaited(goals.registry.run('edital.flush', true));
   }
 
   Future<void> load() async {
@@ -120,6 +133,8 @@ class _AppState extends ConsumerState<Efetivei> {
   @override
   void dispose() {
     accountChanges?.cancel();
+    retry.dispose();
+    noticeActions.dispose();
     router.dispose();
     session.dispose();
     goals.dispose();

@@ -38,6 +38,12 @@ class Topics extends Table with SyncColumns {
 /// Objetivo de estudo. Só um fica ativo, mas a tabela aceita vários.
 @DataClassName('GoalRow')
 class Goals extends Table with SyncColumns {
+  TextColumn get source => text().withDefault(const Constant('manual'))();
+  TextColumn get catalogExamId => text().nullable()();
+  TextColumn get area => text().nullable()();
+  BoolColumn get essay => boolean().nullable()();
+  IntColumn get durationMinutes => integer().nullable()();
+  TextColumn get noticeHash => text().nullable()();
   TextColumn get exam => text()();
   TextColumn get role => text().nullable()();
   TextColumn get board => text().nullable()();
@@ -70,7 +76,7 @@ class AppDatabase extends _$AppDatabase {
             ),
       );
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -84,30 +90,57 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(topics);
         await m.createTable(goals);
         await m.createTable(goalSubjects);
-        await _seedCatalog();
+      } else if (from == 2) {
+        for (final column in [
+          goals.source,
+          goals.catalogExamId,
+          goals.area,
+          goals.essay,
+          goals.durationMinutes,
+          goals.noticeHash,
+        ]) {
+          await m.addColumn(goals, column);
+        }
       }
+      await _seedCatalog();
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
 
-  Future<void> _seedCatalog() => batch((b) {
-    for (final (i, (id, name, items)) in catalogSeed.indexed) {
-      b.insert(
-        subjects,
-        SubjectsCompanion.insert(id: Value(id), name: name, position: Value(i)),
-      );
-      for (final (j, topic) in items.indexed) {
+  Future<void> _seedCatalog() async {
+    // Na v2 os tópicos já tinham UUIDs aleatórios.
+    final existing = {
+      for (final t in await select(topics).get()) (t.subjectId, t.name),
+    };
+    await batch((b) {
+      for (final (i, (id, name, items)) in catalogSeed.indexed) {
         b.insert(
-          topics,
-          TopicsCompanion.insert(
-            subjectId: id,
-            name: topic,
-            position: Value(j),
+          subjects,
+          SubjectsCompanion.insert(
+            id: Value(id),
+            name: name,
+            position: Value(i),
           ),
+          mode: InsertMode.insertOrIgnore,
         );
+        for (final (j, topic) in items.indexed) {
+          if (existing.contains((id, topic))) continue;
+          b.insert(
+            topics,
+            TopicsCompanion.insert(
+              id: Value(
+                const Uuid().v5(Namespace.url.value, 'efetivei/$id/$topic'),
+              ),
+              subjectId: id,
+              name: topic,
+              position: Value(j),
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+        }
       }
-    }
-  });
+    });
+  }
 
   Future<String?> readTheme() => readSetting('theme');
   Future<String?> readSetting(String key) async =>

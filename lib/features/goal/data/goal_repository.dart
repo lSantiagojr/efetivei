@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 
 import '../../../core/actions/actions.dart';
 import '../../../core/db/database.dart';
+import '../../catalog/domain/exam_catalog.dart';
+import '../../edital/domain/notice.dart';
 import '../domain/goal.dart';
 import '../domain/goal_controller.dart';
 import '../domain/text_input.dart';
@@ -45,6 +47,12 @@ class GoalRepository implements GoalSource {
             .get();
     return Goal(
       id: row.id,
+      source: GoalOrigin.values.byName(row.source),
+      catalogExamId: row.catalogExamId,
+      area: row.area,
+      essay: row.essay,
+      durationMinutes: row.durationMinutes,
+      noticeHash: row.noticeHash,
       exam: row.exam,
       role: row.role,
       board: row.board,
@@ -58,6 +66,12 @@ class GoalRepository implements GoalSource {
     final stamp = now();
     final current = await activeGoal();
     final data = GoalsCompanion(
+      source: Value(goal.source.name),
+      catalogExamId: Value(goal.catalogExamId),
+      area: Value(goal.area),
+      essay: Value(goal.essay),
+      durationMinutes: Value(goal.durationMinutes),
+      noticeHash: Value(goal.noticeHash),
       exam: Value(goal.exam),
       role: Value(goal.role),
       board: Value(goal.board),
@@ -107,6 +121,63 @@ class GoalRepository implements GoalSource {
     return id;
   });
 
+  Future<List<String>> ensureSubjects(
+    Imports batch,
+  ) => db.transaction(() async {
+    final all = await subjects();
+    final ids = <String>{};
+    for (final item in batch.items) {
+      final name = cleanText(item.name);
+      var id = item.id;
+      if (batch.custom) {
+        id = all.where((s) => fold(s.name) == fold(name)).firstOrNull?.id ?? '';
+        if (id.isEmpty) {
+          final added = await addSubject(name);
+          all.add(added);
+          id = added.id;
+        }
+      } else {
+        final found = all.where((s) => s.id == id).firstOrNull;
+        // A semente antiga e o catálogo podem usar a mesma sigla para disciplinas distintas.
+        String canonical(String n) =>
+            fold(n).replaceFirst(RegExp(r'^dir '), 'direito ');
+        if (found != null && canonical(found.name) != canonical(name)) {
+          id = 'catalog:$id';
+        }
+        await db
+            .into(db.subjects)
+            .insert(
+              SubjectsCompanion.insert(
+                id: Value(id),
+                name: name,
+                position: Value(all.length + ids.length),
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+      }
+      ids.add(id);
+      final topics = await (db.select(
+        db.topics,
+      )..where((t) => t.subjectId.equals(id))).get();
+      final known = topics.map((t) => fold(t.name)).toSet();
+      await db.batch((b) {
+        for (final topic in item.topics) {
+          if (known.add(fold(topic))) {
+            b.insert(
+              db.topics,
+              TopicsCompanion.insert(
+                subjectId: id,
+                name: cleanText(topic),
+                position: Value(known.length - 1),
+              ),
+            );
+          }
+        }
+      });
+    }
+    return ids.toList();
+  });
+
   Future<SubjectOption> addSubject(String name) async {
     final count = await db.subjects.count().getSingle();
     final row = await db
@@ -125,6 +196,7 @@ class GoalRepository implements GoalSource {
       db.saveSetting(_onboardingKey, outcome.name);
 }
 
+typedef Imports = ({bool custom, List<CatalogSubject> items});
 String _norm(String s) => s.trim().toLowerCase();
 
 ValidationIssue _issue(String field, String message) =>
@@ -134,6 +206,26 @@ ValidationIssue _issue(String field, String message) =>
 ActionRegistry goalRegistry(GoalRepository repo, [ActionRegistry? into]) {
   final registry = into ?? ActionRegistry();
   registry
+    ..register(
+      AppAction<Imports, List<String>>(
+        name: 'catalog.ensure_subjects',
+        validate: (batch) => [
+          if (batch.custom && batch.items.length > 40 ||
+              batch.items.any(
+                (m) =>
+                    !batch.custom && m.id.isEmpty ||
+                    nameProblem(m.name, what: 'a matéria', max: 200) != null ||
+                    batch.custom && m.topics.length > 80 ||
+                    m.topics.any(
+                      (t) => nameProblem(t, what: 'o tópico', max: 200) != null,
+                    ),
+              ))
+            _issue('subjects', 'Confira as matérias e os tópicos.'),
+        ],
+        execute: (batch) async =>
+            ActionSuccess(await repo.ensureSubjects(batch)),
+      ),
+    )
     ..register(
       AppAction<Goal, String>(
         name: 'goal.save',
@@ -149,11 +241,55 @@ ActionRegistry goalRegistry(GoalRepository repo, [ActionRegistry? into]) {
               v == null ? null : nameProblem(v, what: what, min: min, max: max);
           return [
             for (final (field, problem) in [
-              ('exam', check(g.exam, 'o concurso', 'exam', 3, 120)),
-              ('role', check(g.role, 'o cargo', 'role', 3, 120)),
-              ('board', check(g.board, 'a banca', 'board', 2, 60)),
+              (
+                'exam',
+                check(
+                  g.exam,
+                  'o concurso',
+                  'exam',
+                  g.source == GoalOrigin.manual ? 3 : 2,
+                  g.source == GoalOrigin.manual ? 120 : 200,
+                ),
+              ),
+              (
+                'role',
+                check(
+                  g.role,
+                  'o cargo',
+                  'role',
+                  g.source == GoalOrigin.manual ? 3 : 2,
+                  g.source == GoalOrigin.manual ? 120 : 200,
+                ),
+              ),
+              (
+                'board',
+                check(
+                  g.board,
+                  'a banca',
+                  'board',
+                  2,
+                  g.source == GoalOrigin.manual ? 60 : 200,
+                ),
+              ),
             ])
               if (problem != null) _issue(field, problem),
+            if (g.durationMinutes != null &&
+                (g.durationMinutes! <= 0 || g.durationMinutes! > 1440))
+              _issue('duration', 'Duração inválida.'),
+            if (g.noticeHash != null && !validHash(g.noticeHash!))
+              _issue('hash', 'Edital inválido.'),
+            if (g.source == GoalOrigin.edital && g.noticeHash == null)
+              _issue('hash', 'Falta o identificador do edital.'),
+            if (g.source == GoalOrigin.catalog &&
+                    (g.catalogExamId ?? '').isEmpty ||
+                g.source == GoalOrigin.general && g.catalogExamId != null ||
+                [g.area, g.catalogExamId].whereType<String>().any(
+                  (s) =>
+                      s.length > 200 ||
+                      cleanText(s) != s ||
+                      s.contains(RegExp('[<>]')),
+                ))
+              _issue('source', 'Confira a área e o concurso.'),
             if (g.noNotice && g.examDate != null)
               _issue('examDate', 'Escolha a data ou "ainda sem edital".'),
             if (g.levels.keys.any((id) => !known.contains(id)))
@@ -163,6 +299,12 @@ ActionRegistry goalRegistry(GoalRepository repo, [ActionRegistry? into]) {
         execute: (g) async => ActionSuccess(
           await repo.saveGoal(
             Goal(
+              source: g.source,
+              catalogExamId: g.catalogExamId,
+              area: g.area,
+              essay: g.essay,
+              durationMinutes: g.durationMinutes,
+              noticeHash: g.noticeHash,
               exam: cleanText(g.exam),
               role: g.role == null ? null : cleanText(g.role!),
               board: g.board == null ? null : cleanText(g.board!),

@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:efetivei/features/catalog/domain/exam_catalog.dart';
+
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 
 import 'package:drift/native.dart';
@@ -144,6 +146,90 @@ void main() {
     );
   });
 
+  test(
+    'v2 preserva objetivo, níveis, preferências e tópicos sem duplicar',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('efetivei-v2-');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File.fromUri(dir.uri.resolve('db.sqlite'));
+      final old = AppDatabase(NativeDatabase(file));
+      final registry = goalRegistry(GoalRepository(old, () => clock));
+      await registry.run(
+        'goal.save',
+        const Goal(exam: 'INSS', levels: {'pt': SubjectLevel.hard}),
+      );
+      await registry.run('onboarding.finish', OnboardingOutcome.done);
+      final count = await old.topics.count().getSingle();
+      await old.customStatement(
+        "update topics set id='antigo' where name='Crase'",
+      );
+      await old.customStatement("delete from subjects where id='leg'");
+      for (final c in [
+        'source',
+        'catalog_exam_id',
+        'area',
+        'essay',
+        'duration_minutes',
+        'notice_hash',
+      ]) {
+        await old.customStatement('alter table goals drop column $c');
+      }
+      await old.customStatement('pragma user_version=2');
+      await old.close();
+      final next = AppDatabase(NativeDatabase(file));
+      addTearDown(next.close);
+      final migrated = GoalRepository(next, () => clock);
+      final g = (await migrated.activeGoal())!;
+      expect(g.exam, 'INSS');
+      expect(g.source, GoalOrigin.manual);
+      expect(g.levels['pt'], SubjectLevel.hard);
+      expect(await migrated.onboardingSeen(), true);
+      expect(await next.topics.count().getSingle(), count);
+      expect(
+        (await next.select(next.topics).get()).any((t) => t.id == 'antigo'),
+        true,
+      );
+      expect((await migrated.subjects()).where((s) => s.id == 'leg').length, 1);
+    },
+  );
+  test('importação por nome, tópico e id é idempotente', () async {
+    for (var i = 0; i < 2; i++) {
+      final result = await actions.run('catalog.ensure_subjects', (
+        custom: true,
+        items: const [
+          CatalogSubject('', 'PORTUGUES', ['Crase']),
+          CatalogSubject('', 'Geografia', ['Clima']),
+        ],
+      ));
+      expect(result, isA<ActionSuccess>());
+      await actions.run('catalog.ensure_subjects', (
+        custom: false,
+        items: const [
+          CatalogSubject('dpe', 'Direito Previdenciário', ['Benefícios']),
+        ],
+      ));
+    }
+    final all = await repo.subjects();
+    expect(all.where((s) => s.custom).single.name, 'Geografia');
+    expect(all.singleWhere((s) => s.id == 'dpe').name, 'Dir. Penal');
+    expect(
+      all.singleWhere((s) => s.name == 'Direito Previdenciário').custom,
+      false,
+    );
+    expect(
+      (await db.select(db.topics).get()).where((t) => t.name == 'Clima').length,
+      1,
+    );
+    expect(
+      await actions.run('catalog.ensure_subjects', (
+        custom: true,
+        items: const [
+          CatalogSubject('', '<b>', ['Clima']),
+        ],
+      )),
+      isA<ActionFailure>(),
+    );
+  });
   test('objetivo persiste ao reabrir o banco', () async {
     final dir = await Directory.systemTemp.createTemp('efetivei-goal-');
     addTearDown(() => dir.delete(recursive: true));

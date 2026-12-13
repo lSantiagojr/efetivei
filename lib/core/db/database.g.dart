@@ -1359,6 +1359,70 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, GoalRow> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('manual'),
+  );
+  static const VerificationMeta _catalogExamIdMeta = const VerificationMeta(
+    'catalogExamId',
+  );
+  @override
+  late final GeneratedColumn<String> catalogExamId = GeneratedColumn<String>(
+    'catalog_exam_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _areaMeta = const VerificationMeta('area');
+  @override
+  late final GeneratedColumn<String> area = GeneratedColumn<String>(
+    'area',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _essayMeta = const VerificationMeta('essay');
+  @override
+  late final GeneratedColumn<bool> essay = GeneratedColumn<bool>(
+    'essay',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("essay" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _durationMinutesMeta = const VerificationMeta(
+    'durationMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> durationMinutes = GeneratedColumn<int>(
+    'duration_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noticeHashMeta = const VerificationMeta(
+    'noticeHash',
+  );
+  @override
+  late final GeneratedColumn<String> noticeHash = GeneratedColumn<String>(
+    'notice_hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _examMeta = const VerificationMeta('exam');
   @override
   late final GeneratedColumn<String> exam = GeneratedColumn<String>(
@@ -1431,6 +1495,12 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, GoalRow> {
     createdAt,
     updatedAt,
     deletedAt,
+    source,
+    catalogExamId,
+    area,
+    essay,
+    durationMinutes,
+    noticeHash,
     exam,
     role,
     board,
@@ -1469,6 +1539,48 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, GoalRow> {
       context.handle(
         _deletedAtMeta,
         deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    }
+    if (data.containsKey('catalog_exam_id')) {
+      context.handle(
+        _catalogExamIdMeta,
+        catalogExamId.isAcceptableOrUnknown(
+          data['catalog_exam_id']!,
+          _catalogExamIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('area')) {
+      context.handle(
+        _areaMeta,
+        area.isAcceptableOrUnknown(data['area']!, _areaMeta),
+      );
+    }
+    if (data.containsKey('essay')) {
+      context.handle(
+        _essayMeta,
+        essay.isAcceptableOrUnknown(data['essay']!, _essayMeta),
+      );
+    }
+    if (data.containsKey('duration_minutes')) {
+      context.handle(
+        _durationMinutesMeta,
+        durationMinutes.isAcceptableOrUnknown(
+          data['duration_minutes']!,
+          _durationMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notice_hash')) {
+      context.handle(
+        _noticeHashMeta,
+        noticeHash.isAcceptableOrUnknown(data['notice_hash']!, _noticeHashMeta),
       );
     }
     if (data.containsKey('exam')) {
@@ -1534,6 +1646,30 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, GoalRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}deleted_at'],
       ),
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      catalogExamId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}catalog_exam_id'],
+      ),
+      area: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}area'],
+      ),
+      essay: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}essay'],
+      ),
+      durationMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_minutes'],
+      ),
+      noticeHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notice_hash'],
+      ),
       exam: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}exam'],
@@ -1572,6 +1708,12 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
+  final String source;
+  final String? catalogExamId;
+  final String? area;
+  final bool? essay;
+  final int? durationMinutes;
+  final String? noticeHash;
   final String exam;
   final String? role;
   final String? board;
@@ -1585,6 +1727,12 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
+    required this.source,
+    this.catalogExamId,
+    this.area,
+    this.essay,
+    this.durationMinutes,
+    this.noticeHash,
     required this.exam,
     this.role,
     this.board,
@@ -1600,6 +1748,22 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['source'] = Variable<String>(source);
+    if (!nullToAbsent || catalogExamId != null) {
+      map['catalog_exam_id'] = Variable<String>(catalogExamId);
+    }
+    if (!nullToAbsent || area != null) {
+      map['area'] = Variable<String>(area);
+    }
+    if (!nullToAbsent || essay != null) {
+      map['essay'] = Variable<bool>(essay);
+    }
+    if (!nullToAbsent || durationMinutes != null) {
+      map['duration_minutes'] = Variable<int>(durationMinutes);
+    }
+    if (!nullToAbsent || noticeHash != null) {
+      map['notice_hash'] = Variable<String>(noticeHash);
     }
     map['exam'] = Variable<String>(exam);
     if (!nullToAbsent || role != null) {
@@ -1624,6 +1788,20 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
+      source: Value(source),
+      catalogExamId: catalogExamId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(catalogExamId),
+      area: area == null && nullToAbsent ? const Value.absent() : Value(area),
+      essay: essay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(essay),
+      durationMinutes: durationMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(durationMinutes),
+      noticeHash: noticeHash == null && nullToAbsent
+          ? const Value.absent()
+          : Value(noticeHash),
       exam: Value(exam),
       role: role == null && nullToAbsent ? const Value.absent() : Value(role),
       board: board == null && nullToAbsent
@@ -1647,6 +1825,12 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      source: serializer.fromJson<String>(json['source']),
+      catalogExamId: serializer.fromJson<String?>(json['catalogExamId']),
+      area: serializer.fromJson<String?>(json['area']),
+      essay: serializer.fromJson<bool?>(json['essay']),
+      durationMinutes: serializer.fromJson<int?>(json['durationMinutes']),
+      noticeHash: serializer.fromJson<String?>(json['noticeHash']),
       exam: serializer.fromJson<String>(json['exam']),
       role: serializer.fromJson<String?>(json['role']),
       board: serializer.fromJson<String?>(json['board']),
@@ -1663,6 +1847,12 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'source': serializer.toJson<String>(source),
+      'catalogExamId': serializer.toJson<String?>(catalogExamId),
+      'area': serializer.toJson<String?>(area),
+      'essay': serializer.toJson<bool?>(essay),
+      'durationMinutes': serializer.toJson<int?>(durationMinutes),
+      'noticeHash': serializer.toJson<String?>(noticeHash),
       'exam': serializer.toJson<String>(exam),
       'role': serializer.toJson<String?>(role),
       'board': serializer.toJson<String?>(board),
@@ -1677,6 +1867,12 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
+    String? source,
+    Value<String?> catalogExamId = const Value.absent(),
+    Value<String?> area = const Value.absent(),
+    Value<bool?> essay = const Value.absent(),
+    Value<int?> durationMinutes = const Value.absent(),
+    Value<String?> noticeHash = const Value.absent(),
     String? exam,
     Value<String?> role = const Value.absent(),
     Value<String?> board = const Value.absent(),
@@ -1688,6 +1884,16 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    source: source ?? this.source,
+    catalogExamId: catalogExamId.present
+        ? catalogExamId.value
+        : this.catalogExamId,
+    area: area.present ? area.value : this.area,
+    essay: essay.present ? essay.value : this.essay,
+    durationMinutes: durationMinutes.present
+        ? durationMinutes.value
+        : this.durationMinutes,
+    noticeHash: noticeHash.present ? noticeHash.value : this.noticeHash,
     exam: exam ?? this.exam,
     role: role.present ? role.value : this.role,
     board: board.present ? board.value : this.board,
@@ -1701,6 +1907,18 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      source: data.source.present ? data.source.value : this.source,
+      catalogExamId: data.catalogExamId.present
+          ? data.catalogExamId.value
+          : this.catalogExamId,
+      area: data.area.present ? data.area.value : this.area,
+      essay: data.essay.present ? data.essay.value : this.essay,
+      durationMinutes: data.durationMinutes.present
+          ? data.durationMinutes.value
+          : this.durationMinutes,
+      noticeHash: data.noticeHash.present
+          ? data.noticeHash.value
+          : this.noticeHash,
       exam: data.exam.present ? data.exam.value : this.exam,
       role: data.role.present ? data.role.value : this.role,
       board: data.board.present ? data.board.value : this.board,
@@ -1717,6 +1935,12 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
+          ..write('source: $source, ')
+          ..write('catalogExamId: $catalogExamId, ')
+          ..write('area: $area, ')
+          ..write('essay: $essay, ')
+          ..write('durationMinutes: $durationMinutes, ')
+          ..write('noticeHash: $noticeHash, ')
           ..write('exam: $exam, ')
           ..write('role: $role, ')
           ..write('board: $board, ')
@@ -1733,6 +1957,12 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
     createdAt,
     updatedAt,
     deletedAt,
+    source,
+    catalogExamId,
+    area,
+    essay,
+    durationMinutes,
+    noticeHash,
     exam,
     role,
     board,
@@ -1748,6 +1978,12 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
+          other.source == this.source &&
+          other.catalogExamId == this.catalogExamId &&
+          other.area == this.area &&
+          other.essay == this.essay &&
+          other.durationMinutes == this.durationMinutes &&
+          other.noticeHash == this.noticeHash &&
           other.exam == this.exam &&
           other.role == this.role &&
           other.board == this.board &&
@@ -1761,6 +1997,12 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
+  final Value<String> source;
+  final Value<String?> catalogExamId;
+  final Value<String?> area;
+  final Value<bool?> essay;
+  final Value<int?> durationMinutes;
+  final Value<String?> noticeHash;
   final Value<String> exam;
   final Value<String?> role;
   final Value<String?> board;
@@ -1773,6 +2015,12 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.source = const Value.absent(),
+    this.catalogExamId = const Value.absent(),
+    this.area = const Value.absent(),
+    this.essay = const Value.absent(),
+    this.durationMinutes = const Value.absent(),
+    this.noticeHash = const Value.absent(),
     this.exam = const Value.absent(),
     this.role = const Value.absent(),
     this.board = const Value.absent(),
@@ -1786,6 +2034,12 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.source = const Value.absent(),
+    this.catalogExamId = const Value.absent(),
+    this.area = const Value.absent(),
+    this.essay = const Value.absent(),
+    this.durationMinutes = const Value.absent(),
+    this.noticeHash = const Value.absent(),
     required String exam,
     this.role = const Value.absent(),
     this.board = const Value.absent(),
@@ -1799,6 +2053,12 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
+    Expression<String>? source,
+    Expression<String>? catalogExamId,
+    Expression<String>? area,
+    Expression<bool>? essay,
+    Expression<int>? durationMinutes,
+    Expression<String>? noticeHash,
     Expression<String>? exam,
     Expression<String>? role,
     Expression<String>? board,
@@ -1812,6 +2072,12 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
+      if (source != null) 'source': source,
+      if (catalogExamId != null) 'catalog_exam_id': catalogExamId,
+      if (area != null) 'area': area,
+      if (essay != null) 'essay': essay,
+      if (durationMinutes != null) 'duration_minutes': durationMinutes,
+      if (noticeHash != null) 'notice_hash': noticeHash,
       if (exam != null) 'exam': exam,
       if (role != null) 'role': role,
       if (board != null) 'board': board,
@@ -1827,6 +2093,12 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
+    Value<String>? source,
+    Value<String?>? catalogExamId,
+    Value<String?>? area,
+    Value<bool?>? essay,
+    Value<int?>? durationMinutes,
+    Value<String?>? noticeHash,
     Value<String>? exam,
     Value<String?>? role,
     Value<String?>? board,
@@ -1840,6 +2112,12 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
+      source: source ?? this.source,
+      catalogExamId: catalogExamId ?? this.catalogExamId,
+      area: area ?? this.area,
+      essay: essay ?? this.essay,
+      durationMinutes: durationMinutes ?? this.durationMinutes,
+      noticeHash: noticeHash ?? this.noticeHash,
       exam: exam ?? this.exam,
       role: role ?? this.role,
       board: board ?? this.board,
@@ -1864,6 +2142,24 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
     }
     if (deletedAt.present) {
       map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (catalogExamId.present) {
+      map['catalog_exam_id'] = Variable<String>(catalogExamId.value);
+    }
+    if (area.present) {
+      map['area'] = Variable<String>(area.value);
+    }
+    if (essay.present) {
+      map['essay'] = Variable<bool>(essay.value);
+    }
+    if (durationMinutes.present) {
+      map['duration_minutes'] = Variable<int>(durationMinutes.value);
+    }
+    if (noticeHash.present) {
+      map['notice_hash'] = Variable<String>(noticeHash.value);
     }
     if (exam.present) {
       map['exam'] = Variable<String>(exam.value);
@@ -1896,6 +2192,12 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
+          ..write('source: $source, ')
+          ..write('catalogExamId: $catalogExamId, ')
+          ..write('area: $area, ')
+          ..write('essay: $essay, ')
+          ..write('durationMinutes: $durationMinutes, ')
+          ..write('noticeHash: $noticeHash, ')
           ..write('exam: $exam, ')
           ..write('role: $role, ')
           ..write('board: $board, ')
@@ -3405,6 +3707,12 @@ typedef $$GoalsTableCreateCompanionBuilder = GoalsCompanion Function({
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<DateTime?> deletedAt,
+  Value<String> source,
+  Value<String?> catalogExamId,
+  Value<String?> area,
+  Value<bool?> essay,
+  Value<int?> durationMinutes,
+  Value<String?> noticeHash,
   required String exam,
   Value<String?> role,
   Value<String?> board,
@@ -3418,6 +3726,12 @@ typedef $$GoalsTableUpdateCompanionBuilder = GoalsCompanion Function({
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<DateTime?> deletedAt,
+  Value<String> source,
+  Value<String?> catalogExamId,
+  Value<String?> area,
+  Value<bool?> essay,
+  Value<int?> durationMinutes,
+  Value<String?> noticeHash,
   Value<String> exam,
   Value<String?> role,
   Value<String?> board,
@@ -3475,6 +3789,36 @@ class $$GoalsTableFilterComposer extends Composer<_$AppDatabase, $GoalsTable> {
 
   ColumnFilters<DateTime> get deletedAt => $composableBuilder(
     column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get catalogExamId => $composableBuilder(
+    column: $table.catalogExamId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get area => $composableBuilder(
+    column: $table.area,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get essay => $composableBuilder(
+    column: $table.essay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMinutes => $composableBuilder(
+    column: $table.durationMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get noticeHash => $composableBuilder(
+    column: $table.noticeHash,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3563,6 +3907,36 @@ class $$GoalsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get catalogExamId => $composableBuilder(
+    column: $table.catalogExamId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get area => $composableBuilder(
+    column: $table.area,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get essay => $composableBuilder(
+    column: $table.essay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMinutes => $composableBuilder(
+    column: $table.durationMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get noticeHash => $composableBuilder(
+    column: $table.noticeHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get exam => $composableBuilder(
     column: $table.exam,
     builder: (column) => ColumnOrderings(column),
@@ -3614,6 +3988,30 @@ class $$GoalsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get catalogExamId => $composableBuilder(
+    column: $table.catalogExamId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get area =>
+      $composableBuilder(column: $table.area, builder: (column) => column);
+
+  GeneratedColumn<bool> get essay =>
+      $composableBuilder(column: $table.essay, builder: (column) => column);
+
+  GeneratedColumn<int> get durationMinutes => $composableBuilder(
+    column: $table.durationMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get noticeHash => $composableBuilder(
+    column: $table.noticeHash,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get exam =>
       $composableBuilder(column: $table.exam, builder: (column) => column);
@@ -3691,6 +4089,12 @@ class $$GoalsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String?> catalogExamId = const Value.absent(),
+                Value<String?> area = const Value.absent(),
+                Value<bool?> essay = const Value.absent(),
+                Value<int?> durationMinutes = const Value.absent(),
+                Value<String?> noticeHash = const Value.absent(),
                 Value<String> exam = const Value.absent(),
                 Value<String?> role = const Value.absent(),
                 Value<String?> board = const Value.absent(),
@@ -3703,6 +4107,12 @@ class $$GoalsTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
+                source: source,
+                catalogExamId: catalogExamId,
+                area: area,
+                essay: essay,
+                durationMinutes: durationMinutes,
+                noticeHash: noticeHash,
                 exam: exam,
                 role: role,
                 board: board,
@@ -3717,6 +4127,12 @@ class $$GoalsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String?> catalogExamId = const Value.absent(),
+                Value<String?> area = const Value.absent(),
+                Value<bool?> essay = const Value.absent(),
+                Value<int?> durationMinutes = const Value.absent(),
+                Value<String?> noticeHash = const Value.absent(),
                 required String exam,
                 Value<String?> role = const Value.absent(),
                 Value<String?> board = const Value.absent(),
@@ -3729,6 +4145,12 @@ class $$GoalsTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
+                source: source,
+                catalogExamId: catalogExamId,
+                area: area,
+                essay: essay,
+                durationMinutes: durationMinutes,
+                noticeHash: noticeHash,
                 exam: exam,
                 role: role,
                 board: board,
