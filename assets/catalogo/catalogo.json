@@ -1,0 +1,57 @@
+{
+  "versao": 1,
+  "geradoEm": "2026-12-12",
+  "areas": [
+    {"id": "previdencia", "nome": "Previdência e seguridade"},
+    {"id": "bancaria", "nome": "Bancária"},
+    {"id": "tribunais", "nome": "Tribunais"}
+  ],
+  "materias": [
+    {"id": "pt", "nome": "Português", "topicos": ["Interpretação de texto", "Crase"]},
+    {"id": "mat", "nome": "Raciocínio lógico", "topicos": ["Proposições"]},
+    {"id": "inf", "nome": "Informática", "topicos": ["Planilhas"]},
+    {"id": "dc", "nome": "Direito Constitucional", "topicos": ["Direitos fundamentais"]},
+    {"id": "da", "nome": "Direito Administrativo", "topicos": ["Atos administrativos"]},
+    {"id": "dpe", "nome": "Direito Previdenciário", "topicos": ["Benefícios"]},
+    {"id": "mtm", "nome": "Matemática", "topicos": ["Porcentagem"]},
+    {"id": "conhecimentos-bancarios", "nome": "Conhecimentos bancários", "topicos": ["Sistema Financeiro Nacional"]}
+  ],
+  "concursos": [
+    {
+      "id": "inss-tecnico",
+      "orgao": "INSS",
+      "cargo": "Técnico do Seguro Social",
+      "area": "previdencia",
+      "nivel": "medio",
+      "bancas": ["Cebraspe"],
+      "ultimoEdital": 2022,
+      "redacao": false,
+      "materias": ["pt", "mat", "inf", "dc", "da", "dpe"],
+      "fonte": null
+    },
+    {
+      "id": "bb-escriturario",
+      "orgao": "Banco do Brasil",
+      "cargo": "Escriturário (Agente Comercial)",
+      "area": "bancaria",
+      "nivel": "medio",
+      "bancas": ["Cesgranrio"],
+      "ultimoEdital": 2023,
+      "redacao": true,
+      "materias": ["pt", "mtm", "inf", "conhecimentos-bancarios"],
+      "fonte": null
+    },
+    {
+      "id": "tj-escrevente",
+      "orgao": "Tribunal de Justiça (estadual)",
+      "cargo": "Escrevente / Técnico Judiciário",
+      "area": "tribunais",
+      "nivel": "medio",
+      "bancas": [],
+      "ultimoEdital": null,
+      "redacao": null,
+      "materias": ["pt", "mat", "inf", "dc", "da"],
+      "fonte": null
+    }
+  ]
+}
