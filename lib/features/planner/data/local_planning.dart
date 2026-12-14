@@ -1,0 +1,152 @@
+import 'dart:convert';
+
+import '../../catalog/domain/exam_catalog.dart';
+import '../../goal/data/catalog_seed.dart';
+import '../../goal/domain/goal.dart';
+import '../../questions/data/practice_store.dart';
+import '../../study/domain/catalog.dart';
+import '../domain/study_activity.dart';
+import '../domain/study_calendar.dart';
+import '../domain/study_insights.dart';
+
+/// Leitura do histórico do treino. Uma resposta é uma observação, sem
+/// duração inventada nem cópia do enunciado para o histórico de atividades.
+StudyInsights localStudyInsights({
+  required PracticeSnapshot bank,
+  required Iterable<StudySession> activities,
+  required DateTime referenceLocal,
+}) {
+  Iterable<StudySession> observations() sync* {
+    yield* activities;
+    for (final a in bank.attempts) {
+      final q = bank.byId[a.questionId];
+      if (q == null || q.deletedAt != null || a.deletedAt != null) continue;
+      yield StudySession(
+        id: 'answer/${a.id}',
+        activity: StudyActivity.questions,
+        startedAt: DateTime.fromMillisecondsSinceEpoch(a.answeredMillis),
+        subjectKey: q.subjectKey,
+        topic: q.topic,
+        attempted: 1,
+        successful: a.expected == a.selected ? 1 : 0,
+      );
+    }
+  }
+
+  return analyzeStudySessions(observations(), referenceLocal: referenceLocal);
+}
+
+// Só vínculos explícitos ou equivalências de nome, nunca busca por fragmentos.
+List<String> _catalogIds(String name, ExamCatalog catalog) {
+  final normalized = fold(name).replaceFirst(RegExp(r'^nocoes de '), '');
+  return switch (normalized) {
+    'lingua portuguesa' => ['pt'],
+    'matematica e raciocinio logico' ||
+    'raciocinio logico e matematica' => ['mtm', 'mat'],
+    _ => [
+      for (final item in catalog.subjects)
+        if (fold(item.name) == normalized) item.id,
+    ],
+  };
+}
+
+String _canonicalTopic(String text) {
+  final t = fold(text);
+  return switch (t) {
+    'interpretacao de textos' ||
+    'interpretacao de texto' => 'compreensao e interpretacao de textos',
+    'ortografia' => 'ortografia oficial',
+    'razao e proporcao' => 'razoes e proporcoes',
+    'porcentagens' => 'porcentagem',
+    'acentuacao' => 'acentuacao grafica',
+    _ => t,
+  };
+}
+
+Map<String, StudyInventory> localInventory({
+  required Goal goal,
+  required PracticeSnapshot bank,
+  required ExamCatalog catalog,
+  Map<String, List<String>> syllabus = const {},
+  Map<String, num> weights = const {},
+  Map<String, List<String>> manualReviews = const {},
+  Map<String, String> customNames = const {},
+  Map<String, String> subjectLinks = const {},
+  String? questionProfile,
+}) {
+  final initial = [
+    for (final (id, name, _) in catalogSeed) SubjectOption(id, name),
+  ];
+  final localIds = <String, String>{
+    for (final subject in catalog.subjects)
+      SubjectDraft(
+        subject.name,
+        const [],
+        catalogId: subject.id,
+      ).option(initial).id: subject.id,
+  };
+  final topics = <String, Set<String>>{};
+  final errors = <String, Set<String>>{};
+  for (final q in bank.questions) {
+    if (q.deletedAt != null) continue;
+    if (questionProfile != null) {
+      final profiles = jsonDecode(q.payload)['profiles'] as Map?;
+      if (profiles?[questionProfile] == null) continue;
+    }
+    (topics[q.subjectKey] ??= {}).add(q.topic);
+    if (bank.missed(q.id)) (errors[q.subjectKey] ??= {}).add(q.topic);
+  }
+  final result = <String, StudyInventory>{};
+  for (final key in goal.levels.keys) {
+    final draft = goal.draftSubjects[key];
+    final id = subjectLinks[key] ?? draft?.catalogId ?? localIds[key];
+    final ids = id != null
+        ? [id]
+        : _catalogIds(customNames[key] ?? draft?.name ?? '', catalog);
+    final outline = syllabus[key] ?? draft?.topics ?? const <String>[];
+    final allowed = outline.map(_canonicalTopic).toSet();
+    bool accepts(String value) =>
+        allowed.isEmpty || allowed.contains(_canonicalTopic(value));
+    final keys = <(StudyActivity, String?), String>{};
+    final questions = <String>{}, reviews = <String>{}, cards = <String>{};
+    for (final source in ids) {
+      for (final topic in (topics[source] ?? const <String>{}).where(accepts)) {
+        questions.add(topic);
+        keys.putIfAbsent((StudyActivity.questions, topic), () => source);
+        if (errors[source]?.contains(topic) ?? false) {
+          reviews.add(topic);
+          keys.putIfAbsent((StudyActivity.review, topic), () => source);
+        }
+      }
+      for (final item in entries('FLASH')) {
+        final topic = item['topic'] as String;
+        if (item['subject'] == source && accepts(topic)) {
+          cards.add(topic);
+          keys[(StudyActivity.flashcards, topic)] = source;
+        }
+      }
+    }
+    // Teoria é uma tarefa de leitura autônoma do programa, sem prometer aula.
+    final reading = outline.isNotEmpty
+        ? outline
+        : catalog.subject(id ?? '')?.topics ?? const <String>[];
+    result[key] = StudyInventory(
+      weight: weights[key] ?? 1,
+      contentKeys: keys,
+      topics: {
+        StudyActivity.theory: reading.isEmpty ? [null] : reading,
+        StudyActivity.questions: questions.toList(),
+        StudyActivity.flashcards: cards.toList(),
+        StudyActivity.review: (manualReviews[key] ?? const <String>[])
+            .where(accepts)
+            .toList(),
+        if (goal.essay == true)
+          StudyActivity.essay: [
+            for (final theme in entries('TEMAS')) theme['t'] as String,
+          ],
+      },
+      spacedReviewTopics: reviews,
+    );
+  }
+  return Map.unmodifiable(result);
+}

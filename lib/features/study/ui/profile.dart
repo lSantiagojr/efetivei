@@ -184,7 +184,7 @@ class _Menu extends StatelessWidget {
             c.line(
               Icons.replay,
               'Caderno de erros',
-              '${s.ids("errors").length} para revisar',
+              'Revisar respostas do banco',
               i: 5,
               tap: () => open((x) => _tool(x, 5)),
             ),
@@ -219,9 +219,7 @@ class _Menu extends StatelessWidget {
             ),
             rule,
             gap,
-            c.hint(
-              '${s.studied} min hoje · ${s.ids("favorites").length} favoritas',
-            ),
+            c.hint('${s.studied} min hoje'),
           ],
         ),
       ),
@@ -232,6 +230,8 @@ class _Menu extends StatelessWidget {
 void _stats(BuildContext c) => c.page('Estatísticas', (c) {
   final s = c.s, answers = s.count('answers'), right = s.count('correct');
   return c.list([
+    const StudySuggestions(),
+    c.label('Totais no aparelho'),
     c.panel([
       c.hint('QUESTÕES RESPONDIDAS'),
       c.heading('$right de $answers acertos'),

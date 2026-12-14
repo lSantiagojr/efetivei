@@ -151,18 +151,22 @@ final Map<String, dynamic> catalog = jsonDecode(r'''{
  ],
  "FLASH": [
   {
+   "subject": "pt", "topic": "Crase",
    "f": "Há crase antes de palavra masculina?",
    "b": "Em regra, não. Exceção: quando a expressão \"à moda de\" está subentendida, como em \"bife à milanesa\"."
   },
   {
+   "subject": "dc", "topic": "Remédios constitucionais",
    "f": "Art. 5º, LXXIII: qual remédio constitucional?",
    "b": "Ação popular, que pode ser proposta por qualquer cidadão."
   },
   {
+   "subject": "da", "topic": "Princípios administrativos",
    "f": "Princípios do art. 37 da CF (LIMPE)",
    "b": "Legalidade, impessoalidade, moralidade, publicidade e eficiência."
   },
   {
+   "subject": "dc", "topic": "Remédios constitucionais",
    "f": "Para que serve o habeas data?",
    "b": "Conhecer ou retificar informações sobre a própria pessoa em registros de entidades públicas."
   }

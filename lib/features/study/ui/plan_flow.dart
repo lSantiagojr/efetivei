@@ -1,0 +1,573 @@
+part of 'screens.dart';
+
+String _kind(StudyActivity a) => switch (a) {
+  StudyActivity.questions => 'Questões',
+  StudyActivity.theory => 'Leitura',
+  StudyActivity.review => 'Revisão',
+  StudyActivity.flashcards => 'Flashcards',
+  StudyActivity.mockExam => 'Simulado',
+  StudyActivity.essay => 'Redação',
+  StudyActivity.freeStudy => 'Estudo livre',
+};
+
+String _blockTitle(BuildContext c, StudyCalendarBlock b) {
+  final subject = GoalScope.of(c).subjectName(b.subjectKey);
+  return b.activity == StudyActivity.essay
+      ? 'Redação'
+      : '${_kind(b.activity)} · $subject';
+}
+
+String _details(StudyCalendarBlock b) => [
+  ?b.topic,
+  '${b.minutes} min',
+  if (b.state == CalendarBlockState.fixed) 'Fixado',
+  if (b.state == CalendarBlockState.completed) 'Concluído',
+].join(' · ');
+
+class _TodayPlan extends StatelessWidget {
+  const _TodayPlan();
+  @override
+  Widget build(BuildContext c) {
+    final planner = c.s.planner;
+    if (planner.loading) return const LinearProgressIndicator();
+    final today = planDay(c.s.now());
+    final items = planner.onDay(today);
+    final next = items
+        .where((b) => b.state != CalendarBlockState.completed)
+        .firstOrNull;
+    final total = items.fold<int>(0, (n, b) => n + b.minutes);
+    final done = items
+        .where((b) => b.state == CalendarBlockState.completed)
+        .fold<int>(0, (n, b) => n + b.minutes);
+    final active = planner.hasWindow(today);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!active || planner.failed) ...[
+          Text(
+            planner.latest == null
+                ? 'Seu plano começa aqui'
+                : 'Planeje os próximos dias',
+            style: c.tt.titleLarge,
+          ),
+          gap,
+          const _PlanControl(),
+        ] else ...[
+          c.hint(
+            next != null
+                ? 'PRÓXIMO BLOCO'
+                : total == 0
+                ? 'SEM BLOCOS HOJE'
+                : 'DIA CONCLUÍDO',
+          ),
+          if (next != null) ...[
+            Text(_blockTitle(c, next), style: c.tt.titleLarge),
+            c.hint(_details(next)),
+            gap,
+            c.action(
+              'Iniciar atividade',
+              () => _startBlock(c, next),
+              icon: Icons.play_arrow,
+            ),
+          ],
+          if (total > 0) ...[
+            gap,
+            c.hint('$done de $total min planejados concluídos'),
+            gap,
+            LinearProgressIndicator(value: done / total),
+            for (final block in items) _BlockTile(block),
+          ],
+          TextButton(
+            onPressed: () => GoRouter.of(c).go('/plano'),
+            child: const Text('Abrir cronograma'),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _PlanControl extends StatelessWidget {
+  const _PlanControl({this.onSaved});
+  final VoidCallback? onSaved;
+  @override
+  Widget build(BuildContext c) {
+    final goal = GoalScope.of(c).goal, planner = c.s.planner;
+    if (planner.loading || planner.busy) return const LinearProgressIndicator();
+    if (planner.failed) {
+      return c.action('Recarregar plano', () => planner.load(goal));
+    }
+    if (goal == null || goal.levels.isEmpty) {
+      return c.action(
+        goal == null ? 'Definir objetivo' : 'Escolher matérias',
+        () => openGoalForm(c),
+      );
+    }
+    final today = planDay(c.s.now());
+    final old = planner.latest;
+    if (goal.examDate != null && !today.isBefore(planDay(goal.examDate!))) {
+      return c.action('Atualizar data da prova', () => openGoalForm(c));
+    }
+    final active = old != null && covers(old, today);
+    return c.action(
+      active
+          ? 'Ajustar semana'
+          : old == null
+          ? 'Criar cronograma'
+          : 'Planejar próxima semana',
+      () async {
+        final revision = planner.revision;
+        final previous = old?.routine;
+        PlanRoutine? draft = previous == null
+            ? null
+            : (
+                profile: previous.profile,
+                fixedWeekdays: previous.fixedWeekdays,
+                reviewOnly: active && previous.reviewOnly,
+              );
+        while (c.mounted && revision == planner.revision) {
+          final routine = await c.push<PlanRoutine>(
+            PlanSetupScreen(
+              subjects: {
+                for (final id in goal.levels.keys)
+                  id: GoalScope.of(c).subjectName(id),
+              },
+              initial: draft,
+            ),
+          );
+          if (!c.mounted || routine == null) return;
+          final inventory = await planner.inventory(goal);
+          if (!c.mounted) return;
+          if (inventory == null) {
+            c.message('Não foi possível ler o acervo. Tente novamente.');
+            return;
+          }
+          final proposal = buildPlan(
+            goal: goal,
+            routine: routine,
+            now: c.s.now(),
+            inventory: inventory,
+            previous: old,
+          );
+          if (await _preview(
+                c,
+                goal,
+                proposal.plan,
+                revision,
+                issues: proposal.issues,
+              ) &&
+              c.mounted) {
+            onSaved?.call();
+            return;
+          }
+          draft = routine;
+        }
+      },
+      icon: Icons.calendar_month_outlined,
+      soft: active,
+    );
+  }
+}
+
+Future<bool> _preview(
+  BuildContext c,
+  Goal goal,
+  SavedPlan plan,
+  int revision, {
+  List<StudyCalendarIssue> issues = const [],
+  String? notice,
+}) async {
+  final planner = c.s.planner;
+  final days = [
+    for (var i = 0; i < 7; i++) plan.startDate.add(Duration(days: i)),
+  ];
+  final missing = <String>{
+    for (final issue in issues)
+      if (issue.kind == CalendarIssueKind.missingContent &&
+          issue.activity == StudyActivity.questions &&
+          issue.subjectKey != null)
+        GoalScope.of(c).subjectName(issue.subjectKey!),
+  };
+  final conflict = issues.any(
+    (i) =>
+        i.kind == CalendarIssueKind.outsideAvailability ||
+        i.kind == CalendarIssueKind.overlappingReservations,
+  );
+  final ok = await c.push<bool>(
+    Scaffold(
+      appBar: AppBar(title: const Text('Prévia da semana')),
+      body: SafeArea(
+        child: Builder(
+          builder: (ctx) => ctx.list([
+            ctx.label('${_date(days.first)} a ${_date(days.last)}'),
+            if (notice != null) ctx.label(notice),
+            if (missing.isNotEmpty)
+              ctx.hint('Sem questões no acervo para ${missing.join(", ")}.'),
+            if (conflict)
+              ctx.hint(
+                'Há reservas que ultrapassam o tempo disponível. Blocos fixados e concluídos serão preservados.',
+              ),
+            if (plan.routine.reviewOnly)
+              ctx.hint(
+                'Só revisão nesta semana. Sem material para revisar, o tempo fica livre.',
+              ),
+            if (plan.blocks.isEmpty)
+              ctx.hint('A semana ficará sem atividades.'),
+            gap,
+            for (final date in days)
+              ctx.panel([
+                Text(
+                  '${weekdays[date.weekday - 1]} · ${_date(date)}',
+                  style: ctx.tt.titleMedium,
+                ),
+                if (!plan.blocks.any((b) => b.date == date))
+                  ctx.hint('Sem blocos'),
+                for (final block in plan.blocks.where(
+                  (b) => b.date == date,
+                )) ...[
+                  gap,
+                  Text(_blockTitle(ctx, block)),
+                  ctx.hint(_details(block)),
+                ],
+              ]),
+          ]),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Builder(
+            builder: (ctx) => ctx.action(
+              'Aplicar cronograma',
+              () => Navigator.pop(ctx, true),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  if (ok != true || !c.mounted) return false;
+  final saved = await planner.save(goal, plan, revision);
+  if (c.mounted) {
+    c.message(
+      saved
+          ? 'Cronograma salvo no aparelho.'
+          : 'O plano não foi salvo. Confira a versão atual e tente novamente.',
+    );
+  }
+  return saved;
+}
+
+class _BlockTile extends StatelessWidget {
+  const _BlockTile(this.block);
+  final StudyCalendarBlock block;
+  @override
+  Widget build(BuildContext c) {
+    final b = block;
+    return c.line(
+      switch (b.state) {
+        CalendarBlockState.completed => Icons.check_circle_outline,
+        CalendarBlockState.fixed => Icons.push_pin_outlined,
+        _ => Icons.schedule,
+      },
+      _blockTitle(c, b),
+      _details(b),
+      i: b.activity.index % 5,
+      tap: () => _blockActions(c, b),
+    );
+  }
+}
+
+Future<void> _startBlock(BuildContext c, StudyCalendarBlock b) async {
+  final s = c.s;
+  final subject =
+      b.contentId ?? b.subjectKey.replaceFirst(RegExp('^catalog:'), '');
+  switch (b.activity) {
+    case StudyActivity.questions:
+    case StudyActivity.review:
+      await c.push(
+        BankPracticeScreen(
+          initialSubject: subject,
+          initialTopic: b.topic,
+          mode: b.activity == StudyActivity.review ? 'errors' : 'practice',
+          strictTopic: true,
+        ),
+      );
+    case StudyActivity.flashcards:
+      await c.push(
+        _Cards(
+          scope: (activity: b.activity, subjectKey: subject, topic: b.topic),
+        ),
+      );
+    case StudyActivity.essay:
+      final index = entries('TEMAS').indexWhere((e) => e['t'] == b.topic);
+      if (index < 0) {
+        c.message('Este tema não está disponível.');
+        return;
+      }
+      if (s.solo != null && s.solo!.topic != index) {
+        c.message(
+          'Há outra redação em andamento. Termine a anterior na oficina.',
+        );
+        return;
+      }
+      s.solo ??= Essay(index, b.minutes);
+      await c.push(_EssayView(s.solo!));
+    case StudyActivity.theory:
+    case StudyActivity.freeStudy:
+      if ((s.freeStart != null || s.freeSeconds > 0) &&
+          s.freeSubject != b.subjectKey) {
+        c.message('Encerre o cronômetro da outra matéria no estudo livre.');
+        return;
+      }
+      s.freeSubject = b.subjectKey;
+      await c.push(_Free(block: b));
+    case StudyActivity.mockExam:
+      c.message('A prova completa ainda não está disponível.');
+  }
+}
+
+Future<void> _blockActions(BuildContext c, StudyCalendarBlock b) async {
+  final planner = c.s.planner,
+      goal = GoalScope.of(c).goal,
+      plan = planner.latest;
+  if (plan == null || goal == null || planner.busy) return;
+  final today = planDay(c.s.now()), revision = planner.revision;
+  final canEdit =
+      plan.blocks.contains(b) && b.state != CalendarBlockState.completed;
+  final fixed = b.state == CalendarBlockState.fixed;
+  final last = plan.startDate.add(const Duration(days: 6));
+  final choice = await showModalBottomSheet<String>(
+    context: c,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    builder: (ctx) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ctx.label(_blockTitle(ctx, b)),
+            ctx.hint(_details(b)),
+            gap,
+            ctx.action('Iniciar atividade', () => Navigator.pop(ctx, 'start')),
+            if (canEdit) ...[
+              if (!b.date.isAfter(today))
+                ListTile(
+                  leading: const Icon(Icons.check_circle_outline),
+                  title: const Text('Marcar como concluído'),
+                  onTap: () => Navigator.pop(ctx, 'done'),
+                ),
+              ListTile(
+                leading: const Icon(Icons.push_pin_outlined),
+                title: Text(fixed ? 'Desafixar' : 'Fixar ao reorganizar'),
+                onTap: () => Navigator.pop(ctx, 'pin'),
+              ),
+              if (b.date.isBefore(last) && !today.isAfter(last))
+                ListTile(
+                  leading: const Icon(Icons.event_repeat),
+                  title: const Text('Adiar para outro dia'),
+                  onTap: () => Navigator.pop(ctx, 'later'),
+                ),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
+  if (!c.mounted || choice == null) return;
+  if (choice == 'start') {
+    await _startBlock(c, b);
+    return;
+  }
+  final key = (date: b.date, startMinute: b.startMinute);
+  final PlanEditResult edit;
+  String? notice;
+  if (choice == 'later') {
+    final dates = [
+      for (
+        var d = b.date.add(const Duration(days: 1));
+        !d.isAfter(last);
+        d = d.add(const Duration(days: 1))
+      )
+        if (!d.isBefore(today)) d,
+    ];
+    final destination = await showModalBottomSheet<DateTime>(
+      context: c,
+      useRootNavigator: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final d in dates)
+              ListTile(
+                title: Text('${weekdays[d.weekday - 1]} · ${_date(d)}'),
+                subtitle: Text(
+                  '${plan.routine.profile.availableOn(d, examDate: goal.examDate)} min previstos no dia',
+                ),
+                onTap: () => Navigator.pop(ctx, d),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (destination == null || !c.mounted) return;
+    edit = previewPostponePlanBlock(
+      plan.blocks,
+      key,
+      destination: destination,
+      startDate: plan.startDate,
+      today: today,
+      routine: plan.routine,
+      examDate: goal.examDate,
+      allowSwap: true,
+    );
+    if (edit.conflict == null) {
+      final swapped = edit.blocks
+          .where(
+            (candidate) =>
+                candidate.date == b.date &&
+                candidate.startMinute == b.startMinute,
+          )
+          .firstOrNull;
+      notice = swapped == null
+          ? 'Adiar ${_blockTitle(c, b)} para ${_date(destination)}. Confira os novos blocos.'
+          : 'Dia cheio. Trocar ${_blockTitle(c, b)} de ${_date(b.date)} por ${_blockTitle(c, swapped)} de ${_date(destination)}?';
+    }
+  } else {
+    edit = choice == 'done'
+        ? completePlanBlock(plan.blocks, key)
+        : setPlanBlockFixed(plan.blocks, key, fixed: !fixed);
+  }
+  if (edit.conflict != null) {
+    c.message(
+      'Não há espaço compatível nesta semana. Ajuste a rotina ou escolha outro dia.',
+    );
+    return;
+  }
+  final next = SavedPlan(
+    goalId: plan.goalId,
+    routine: plan.routine,
+    startDate: plan.startDate,
+    blocks: edit.blocks,
+    nextCursor: plan.nextCursor,
+  );
+  if (choice == 'later') {
+    await _preview(c, goal, next, revision, notice: notice);
+    return;
+  }
+  final saved = await planner.save(goal, next, revision);
+  if (c.mounted) {
+    c.message(
+      saved
+          ? choice == 'done'
+                ? 'Atividade concluída.'
+                : fixed
+                ? 'Bloco desafixado.'
+                : 'Bloco fixado.'
+          : 'O plano mudou. Tente novamente.',
+    );
+  }
+}
+
+Future<bool> _exchangePlan(BuildContext c) async {
+  final goals = GoalScope.of(c), planner = c.s.planner, goal = goals.goal;
+  if (goal == null || goal.id == null || goal.levels.isEmpty) return false;
+  final revision = planner.revision, old = planner.latest;
+  final names = {
+    for (final s in goals.subjects)
+      if (goal.levels.containsKey(s.id)) s.id: s.name,
+  };
+  if (names.length != goal.levels.length) {
+    c.message('Confira as matérias do objetivo antes de importar.');
+    return false;
+  }
+  final inventory = await planner.inventory(goal);
+  if (!c.mounted) return false;
+  if (inventory == null) {
+    c.message('Não foi possível abrir o acervo. Tente novamente.');
+    return false;
+  }
+  String? text, warning;
+  if (old != null) {
+    try {
+      text = encodeTemplate(old, names);
+    } on FormatException catch (e) {
+      warning = 'Não foi possível exportar. ${e.message}';
+    }
+  } else {
+    warning = 'Para exportar seu próprio modelo, primeiro crie um cronograma.';
+  }
+  final prompt = externalPlanPrompt(names, inventory, text);
+  String? error;
+  var input = '', adapt = false;
+  final prior = old?.routine;
+  PlanRoutine? routine = prior == null
+      ? null
+      : (
+          profile: prior.profile,
+          fixedWeekdays: prior.fixedWeekdays,
+          reviewOnly: prior.reviewOnly && covers(old!, c.s.now()),
+        );
+  while (c.mounted && planner.revision == revision && goals.goal == goal) {
+    if (!c.mounted) return false;
+    final pick = await c.push<({String text, bool adapt})>(
+      PlanExchangeScreen(
+        templateText: text,
+        assistantPrompt: prompt,
+        initialText: input,
+        initialAdapt: adapt,
+        initialError: error,
+        exportWarning: warning,
+        shareFile: sharePlanFile,
+        pickFile: pickPlanFile,
+        listAssistants: listAssistantApps,
+        openAssistant: sendToAssistant,
+        validate: (raw) {
+          try {
+            final model = decodeTemplate(raw);
+            if (model.blocks.isEmpty) return 'O modelo não tem atividades.';
+            return null;
+          } on FormatException catch (e) {
+            return e.message;
+          }
+        },
+      ),
+    );
+    if (pick == null || !c.mounted) return false;
+    input = pick.text;
+    adapt = pick.adapt;
+    error = null;
+    if (adapt) {
+      routine = await c.push<PlanRoutine>(
+        PlanSetupScreen(subjects: names, initial: routine),
+      );
+      if (!c.mounted) return false;
+      if (routine == null) continue;
+    }
+    try {
+      final result = importWeek(
+        template: decodeTemplate(input),
+        goal: goal,
+        names: names,
+        inventory: inventory,
+        now: c.s.now(),
+        previous: old,
+        adaptTo: adapt ? routine : null,
+      );
+      final notice = [
+        'Os blocos pendentes desta semana serão substituídos. Os fixados e concluídos ficam no plano.',
+        if (result.adjusted > 0) 'Blocos realocados: ${result.adjusted}.',
+        if (result.skipped > 0)
+          'Blocos do modelo não adicionados: ${result.skipped}. Confira os dias e o tempo disponível.',
+      ].join(' ');
+      if (await _preview(c, goal, result.plan, revision, notice: notice)) {
+        return true;
+      }
+    } on FormatException catch (e) {
+      error = e.message;
+    }
+  }
+  return false;
+}

@@ -1,0 +1,76 @@
+import 'dart:convert';
+import 'dart:math';
+
+import '../../../core/db/database.dart';
+import '../data/practice_store.dart';
+
+enum PracticeFilter { all, authored, coordination, trueFalse, multiple }
+
+/// Uma fila por visita. A ordem de repetição considera a última tentativa.
+class PracticeQueue {
+  PracticeQueue(this.snapshot, this.mode, List<String> goals) {
+    final ids = goals
+        .map((id) => id.replaceFirst(RegExp('^catalog:'), ''))
+        .toSet();
+    for (final q in snapshot.questions) {
+      if (mode == 'favorites' && !q.bookmarked ||
+          mode == 'errors' && !snapshot.missed(q.id)) {
+        continue;
+      }
+      rows.add(q);
+      subjects[q.subjectKey] = q.subjectLabel;
+    }
+    preferred = subjects.keys.where(ids.contains).toSet();
+  }
+  final PracticeSnapshot snapshot;
+  final String mode;
+  final rows = <PracticeQuestion>[];
+  final subjects = <String, String>{};
+  late final Set<String> preferred;
+  final _details = <String, Map<String, dynamic>>{};
+  Map<String, dynamic> details(PracticeQuestion q) => _details.putIfAbsent(
+    q.id,
+    () => jsonDecode(q.payload) as Map<String, dynamic>,
+  );
+
+  List<PracticeQuestion> match(
+    PracticeFilter filter, {
+    String? subject,
+    String? topic,
+  }) {
+    return rows.where((q) {
+      if (subject != null && q.subjectKey != subject ||
+          topic != null && q.topic != topic) {
+        return false;
+      }
+      return switch (filter) {
+        PracticeFilter.all => true,
+        PracticeFilter.authored => details(q)['source'] == 'Autoral',
+        PracticeFilter.coordination =>
+          details(q)['profiles']['boa-viagem-2026/79'] == 'P2',
+        PracticeFilter.trueFalse => details(q)['options'].length == 2,
+        PracticeFilter.multiple => details(q)['options'].length == 5,
+      };
+    }).toList();
+  }
+
+  List<PracticeQuestion> start(List<PracticeQuestion> pool, Random random) {
+    final fresh = <PracticeQuestion>[],
+        review = <PracticeQuestion>[],
+        seen = <PracticeQuestion>[];
+    for (final q in pool) {
+      if (!snapshot.latest.containsKey(q.id)) {
+        fresh.add(q);
+      } else if (snapshot.missed(q.id)) {
+        review.add(q);
+      } else {
+        seen.add(q);
+      }
+    }
+    return [
+      ...(fresh..shuffle(random)),
+      ...(review..shuffle(random)),
+      ...(seen..shuffle(random)),
+    ].take(10).toList();
+  }
+}

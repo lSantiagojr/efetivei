@@ -57,7 +57,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Português · Crase'), findsOneWidget);
+      expect(find.text('Seu plano começa aqui'), findsOneWidget);
       await tester.tap(find.byTooltip('Abrir perfil'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byType(Switch));

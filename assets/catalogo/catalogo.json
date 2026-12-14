@@ -1,5 +1,5 @@
 {
- "versao": 2,
+ "versao": 3,
  "geradoEm": "2026-12-13",
  "conferido": false,
  "areas": [
@@ -465,7 +465,9 @@
     "Poder Judiciário",
     "Funções essenciais à justiça",
     "Segurança pública",
-    "Ordem social"
+    "Ordem social",
+    "Organização do Estado",
+    "Administração pública"
    ]
   },
   {
@@ -520,7 +522,9 @@
     "Prisão preventiva e temporária",
     "Liberdade provisória e fiança",
     "Sentença",
-    "Juizados especiais criminais"
+    "Juizados especiais criminais",
+    "Prisão domiciliar",
+    "Juiz das garantias"
    ]
   },
   {

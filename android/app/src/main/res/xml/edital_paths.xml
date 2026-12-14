@@ -1,3 +1,4 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="edital" path="edital/" />
+    <cache-path name="cronogramas" path="cronogramas/" />
 </paths>

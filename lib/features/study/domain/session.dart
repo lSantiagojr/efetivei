@@ -2,14 +2,24 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../app/theme/appearance.dart';
 import '../../../core/actions/actions.dart';
+import '../../planner/domain/study_activity.dart';
+import '../../planner/domain/plan_controller.dart';
 import 'catalog.dart';
 
 class Session extends ChangeNotifier {
   Session(this.registry, this.now, this.random, this.onFailure);
   final ActionRegistry registry;
+  late final planner = PlanController(registry, notifyListeners);
+  @override
+  void dispose() {
+    planner.dispose();
+    super.dispose();
+  }
+
   final DateTime Function() now;
   final Random random;
   final VoidCallback onFailure;
@@ -85,9 +95,65 @@ class Session extends ChangeNotifier {
     });
   }
 
-  void card(bool remembered) => update({
+  List<StudySession> get recentActivity => [
+    for (final item in _data['activityV1'] ?? const [])
+      StudySession(
+        id: item['id'],
+        activity: StudyActivity.values.byName(item['kind']),
+        startedAt: DateTime.parse(item['at']),
+        subjectKey: item['subject'],
+        topic: item['topic'],
+        durationSeconds: item['seconds'],
+        attempted: item['hit'] == null ? 0 : 1,
+        successful: item['hit'] == true ? 1 : 0,
+      ),
+  ];
+
+  // Janela local para sugestões. Os totais históricos continuam separados.
+  List<Object> _appendActivity(
+    StudyActivity kind,
+    DateTime at,
+    String subject, {
+    String? topic,
+    bool? hit,
+    int? seconds,
+  }) {
+    final local = now().toLocal();
+    final cutoff = DateTime(
+      local.year,
+      local.month,
+      local.day - 27,
+    ).toIso8601String();
+    final items = <Object>[
+      for (final item in _data['activityV1'] ?? const [])
+        if ((item['at'] as String).compareTo(cutoff) >= 0) item,
+      {
+        'id': const Uuid().v4(),
+        'kind': kind.name,
+        'at': at.toLocal().toIso8601String(),
+        'subject': subject,
+        'topic': ?topic,
+        'hit': ?hit,
+        'seconds': ?seconds,
+      },
+    ];
+    return items.length <= 4000 ? items : items.sublist(items.length - 4000);
+  }
+
+  void card(
+    bool remembered, {
+    required String subject,
+    required String topic,
+  }) => update({
     'cards': count('cards') + 1,
     'remembered': count('remembered') + (remembered ? 1 : 0),
+    'activityV1': _appendActivity(
+      StudyActivity.flashcards,
+      now(),
+      subject,
+      topic: topic,
+      hit: remembered,
+    ),
   });
   int get studied =>
       10 +
@@ -141,6 +207,12 @@ class Session extends ChangeNotifier {
   }
 
   DateTime? freeStart;
+  DateTime? _firstStart;
+  void resumeFree() {
+    freeStart ??= now();
+    if (freeSeconds == 0) _firstStart = freeStart;
+  }
+
   int freeSeconds = 0;
   String freeSubject = 'pt';
   int get elapsed =>
@@ -153,7 +225,17 @@ class Session extends ChangeNotifier {
 
   void finishFree() {
     pauseFree();
-    update({'free.$freeSubject': count('free.$freeSubject') + freeSeconds});
+    if (freeSeconds <= 0) return;
+    update({
+      'free.$freeSubject': count('free.$freeSubject') + freeSeconds,
+      'activityV1': _appendActivity(
+        StudyActivity.freeStudy,
+        _firstStart ?? now(),
+        freeSubject,
+        seconds: freeSeconds,
+      ),
+    });
+    _firstStart = null;
     freeSeconds = 0;
   }
 

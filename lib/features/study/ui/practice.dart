@@ -42,7 +42,6 @@ class _Practice extends StatelessWidget {
         ),
       ),
     );
-    final step = c.s.count('step') % 10;
     return c.list([
       c.heading('Praticar'),
       InkWell(
@@ -57,10 +56,10 @@ class _Practice extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Continuar Português',
+                      'Banco de questões',
                       style: c.tt.titleSmall?.copyWith(color: c.colors.primary),
                     ),
-                    c.hint('Crase · questão ${step + 1} de 10'),
+                    c.hint('Treinar por matéria e consultar histórico'),
                   ],
                 ),
               ),
@@ -107,11 +106,7 @@ Future<void> _tool(BuildContext c, int i) async {
   switch (i) {
     case 0:
       c.push(
-        _Quiz(
-          title: 'Treino · Crase',
-          ids: List.generate(10, (i) => i % 3),
-          training: true,
-        ),
+        BankPracticeScreen(subjects: goal?.levels.keys.toList() ?? const []),
       );
     case 1:
       c.page(
@@ -174,34 +169,7 @@ Future<void> _tool(BuildContext c, int i) async {
       );
     case 5:
     case 7:
-      c.page(title, (c) {
-        final ids = c.s.ids(i == 5 ? 'errors' : 'favorites');
-        return c.list([
-          c.hint(
-            i == 5
-                ? 'Uma resposta correta nesta revisão retira a questão do caderno.'
-                : 'Marque a estrela no treino para guardar uma questão.',
-          ),
-          gap,
-          if (ids.isEmpty)
-            const Text('Nenhuma questão por enquanto.')
-          else
-            c.action(
-              'Revisar ${ids.length} questões',
-              () => c.push(_Quiz(title: title, ids: ids)),
-            ),
-          for (final id in ids) ...[
-            c.line(
-              _icons[i],
-              qs[id]['tp'],
-              qs[id]['e'],
-              i: i,
-              tap: () => c.push(_Quiz(title: title, ids: [id])),
-            ),
-            rule,
-          ],
-        ]);
-      });
+      c.push(BankPracticeScreen(mode: i == 5 ? 'errors' : 'favorites'));
     case 6:
       c.push(const _Free());
   }
@@ -212,12 +180,11 @@ class _Quiz extends StatefulWidget {
     required this.title,
     required this.ids,
     this.exam = false,
-    this.training = false,
     this.room,
   });
   final List<int> ids;
   final String title;
-  final bool exam, training;
+  final bool exam;
   final Room? room;
   @override
   State<_Quiz> createState() => _QuizState();
@@ -236,10 +203,6 @@ class _QuizState extends State<_Quiz> {
     if (initialized) return;
     initialized = true;
     final s = context.s;
-    if (widget.training) {
-      step = s.count('step') % 10;
-      points = step == 0 ? 0 : s.count('trainingScore');
-    }
     if (widget.exam) {
       end = s.now().add(const Duration(minutes: 12));
     }
@@ -344,8 +307,7 @@ class _QuizState extends State<_Quiz> {
         }
         results.add(chosen!);
         if (chosen == key) points++;
-        s.answer(id, chosen == key, step: widget.training ? index + 1 : null);
-        if (widget.training) s.update({'trainingScore': points});
+        s.answer(id, chosen == key);
         if (widget.exam) {
           next();
         } else {
@@ -490,7 +452,8 @@ class _QuizState extends State<_Quiz> {
 }
 
 class _Cards extends StatefulWidget {
-  const _Cards();
+  const _Cards({this.scope});
+  final InsightScope? scope;
   @override
   State<_Cards> createState() => _CardsState();
 }
@@ -500,9 +463,17 @@ class _CardsState extends State<_Cards> {
   bool back = false;
   @override
   Widget build(BuildContext context) {
-    final c = context, deck = entries('FLASH');
+    final c = context, scope = widget.scope;
+    final deck = entries('FLASH')
+        .where(
+          (card) =>
+              scope == null ||
+              card['subject'] == scope.subjectKey &&
+                  card['topic'] == scope.topic,
+        )
+        .toList();
     void vote(bool yes) {
-      c.s.card(yes);
+      c.s.card(yes, subject: deck[i]['subject'], topic: deck[i]['topic']);
       setState(() {
         i++;
         if (yes) ok++;
@@ -513,7 +484,9 @@ class _CardsState extends State<_Cards> {
     return Scaffold(
       appBar: AppBar(title: const Text('Flashcards')),
       body: c.list([
-        if (i == deck.length) ...[
+        if (deck.isEmpty)
+          const Text('Sem cartões disponíveis para este assunto.')
+        else if (i == deck.length) ...[
           c.heading('$ok de $i lembrados'),
           c.action(
             'Revisar novamente',
@@ -561,7 +534,8 @@ class _CardsState extends State<_Cards> {
 }
 
 class _Free extends StatefulWidget {
-  const _Free();
+  const _Free({this.block});
+  final StudyCalendarBlock? block;
   @override
   State<_Free> createState() => _FreeState();
 }
@@ -584,8 +558,18 @@ class _FreeState extends State<_Free> {
   Widget build(BuildContext context) {
     final c = context, s = c.s;
     return Scaffold(
-      appBar: AppBar(title: const Text('Estudo livre')),
+      appBar: AppBar(
+        title: Text(
+          widget.block == null ? 'Estudo livre' : _kind(widget.block!.activity),
+        ),
+      ),
       body: c.list([
+        if (widget.block case final block?) ...[
+          c.label(_blockTitle(c, block)),
+          c.hint(_details(block)),
+          c.hint('Use seu material de estudo e registre o tempo de leitura.'),
+          gap,
+        ],
         c.panel([
           gap,
           Text(
@@ -602,7 +586,7 @@ class _FreeState extends State<_Free> {
                 : 'Iniciar',
             () => s.change(() {
               if (s.freeStart == null) {
-                s.freeStart = s.now();
+                s.resumeFree();
               } else {
                 s.pauseFree();
               }
@@ -615,26 +599,30 @@ class _FreeState extends State<_Free> {
                 ? null
                 : () {
                     s.finishFree();
-                    c.message('Tempo registrado em ${_subject(s.freeSubject)}');
+                    c.message(
+                      'Tempo registrado em ${GoalScope.of(c).subjectName(s.freeSubject)}',
+                    );
                   },
             soft: true,
           ),
         ]),
-        c.label('Matéria'),
-        Wrap(
-          spacing: 6,
-          children: [
-            for (final id in subjects)
-              ChoiceChip(
-                label: Text(_subject(id)),
-                selected: s.freeSubject == id,
-                onSelected: s.elapsed > 0 || s.freeStart != null
-                    ? null
-                    : (_) => s.change(() => s.freeSubject = id),
-              ),
-          ],
-        ),
-        gap,
+        if (widget.block == null) ...[
+          c.label('Matéria'),
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final id in subjects)
+                ChoiceChip(
+                  label: Text(_subject(id)),
+                  selected: s.freeSubject == id,
+                  onSelected: s.elapsed > 0 || s.freeStart != null
+                      ? null
+                      : (_) => s.change(() => s.freeSubject = id),
+                ),
+            ],
+          ),
+          gap,
+        ],
         c.hint('A duração fica registrada por matéria nas estatísticas.'),
       ]),
     );

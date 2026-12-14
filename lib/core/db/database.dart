@@ -62,7 +62,34 @@ class GoalSubjects extends Table with SyncColumns {
   TextColumn get level => text()();
 }
 
-@DriftDatabase(tables: [Preferences, Subjects, Topics, Goals, GoalSubjects])
+class PracticeQuestions extends Table with SyncColumns {
+  TextColumn get subjectKey => text()();
+  TextColumn get subjectLabel => text()();
+  TextColumn get topic => text()();
+  TextColumn get payload => text()();
+  BoolColumn get bookmarked => boolean().withDefault(const Constant(false))();
+}
+
+@TableIndex(name: 'attempts_question', columns: {#questionId})
+class PracticeAttempts extends Table with SyncColumns {
+  TextColumn get questionId => text().references(PracticeQuestions, #id)();
+  TextColumn get selected => text()();
+  TextColumn get expected => text()();
+  TextColumn get mode => text()();
+  IntColumn get answeredMillis => integer()();
+}
+
+@DriftDatabase(
+  tables: [
+    Preferences,
+    Subjects,
+    Topics,
+    Goals,
+    GoalSubjects,
+    PracticeQuestions,
+    PracticeAttempts,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(
@@ -76,7 +103,7 @@ class AppDatabase extends _$AppDatabase {
             ),
       );
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -109,6 +136,11 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(goals, column);
           }
         }
+      }
+      if (from < 4) {
+        await m.createTable(practiceQuestions);
+        await m.createTable(practiceAttempts);
+        await m.createIndex(attemptsQuestion);
       }
       await _seedCatalog();
     }),

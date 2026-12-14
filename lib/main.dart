@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/providers.dart';
+import 'features/questions/data/practice_store.dart';
+import 'features/planner/data/plan_store.dart';
 import 'features/edital/data/notice_service.dart';
 import 'core/actions/preferences.dart';
 import 'features/study/domain/google_profile.dart';
@@ -64,6 +66,12 @@ class _AppState extends ConsumerState<Efetivei> {
   @override
   void initState() {
     super.initState();
+    PlanStore(ref.read(storageProvider)).register(session.registry);
+    goals.addListener(_loadPlan);
+    PracticeStore(
+      ref.read(storageProvider),
+      session.now,
+    ).register(session.registry);
     noticeActions = NoticeActions(
       ref.read(storageProvider),
       ref.read(serviceProvider),
@@ -74,6 +82,7 @@ class _AppState extends ConsumerState<Efetivei> {
   }
 
   late final NoticeActions noticeActions;
+  void _loadPlan() => unawaited(session.planner.load(goals.goal));
   late final AppLifecycleListener retry;
   void flush() {
     unawaited(goals.registry.run('edital.flush', true));
@@ -132,6 +141,7 @@ class _AppState extends ConsumerState<Efetivei> {
   );
   @override
   void dispose() {
+    goals.removeListener(_loadPlan);
     accountChanges?.cancel();
     retry.dispose();
     noticeActions.dispose();
