@@ -58,6 +58,9 @@ const _sevenDays = Duration(days: 7);
 /// Fatia a partir da qual a matéria não cede o lugar ao piso de contato.
 const _dominant = 0.35;
 
+/// Quanto para trás o tempo de cada matéria conta para escolher a próxima.
+const _recentWindow = Duration(days: 21);
+
 /// Abaixo disso o dia comporta uma matéria só.
 const _shortDayLimit = 50;
 
@@ -93,11 +96,6 @@ final class _Week {
   ) {
     for (final entry in goal.levels.entries) {
       final source = inventory[entry.key];
-      mastery[entry.key] = subjectMastery(
-        entry.value,
-        source?.attempted ?? 0,
-        source?.correct ?? 0,
-      );
       for (final topic in source?.studiedTopics ?? const <String>[]) {
         contacts[(entry.key, _key(topic))] = (
           done: {StudyActivity.questions},
@@ -108,14 +106,26 @@ final class _Week {
         );
       }
     }
-    _weigh();
     final past = history.toList()..sort((a, b) => a.date.compareTo(b.date));
     firstDay = past.isEmpty ? start : past.first.date;
+    final exam = goal.examDate;
+    preparation = exam == null
+        ? null
+        : _civil(exam).difference(firstDay).inDays;
+    regime = regimeFor(preparation);
+    _weigh();
+    final recent = start.subtract(_recentWindow);
     for (final block in past) {
-      record(block.date, [block]);
+      record(block.date, [block], counted: !block.date.isBefore(recent));
     }
     _steady(past);
   }
+
+  /// Dias da primeira semana até a prova; nulo sem data.
+  late final int? preparation;
+  late final StudyRegime regime;
+  late final Map<String, SubjectInfo> info;
+  bool get emergency => regime == StudyRegime.emergency;
 
   final Goal goal;
   final StudyStrategy strategy;
@@ -131,6 +141,9 @@ final class _Week {
 
   /// Atividades escolhidas para o dia em montagem.
   final _draft = <_Item>[];
+
+  /// Contatos de matéria parada: a busca local não os troca.
+  final floored = <(DateTime, _Content)>{};
   late DateTime _today;
 
   final mastery = <String, double>{};
@@ -164,56 +177,20 @@ final class _Week {
   CalendarIssueKind? mockProblem, essayProblem;
   int? mockNeeds;
 
+  /// A camada semanal: peso, domínio e risco viram a fatia de cada matéria.
   void _weigh() {
-    final weights = {
-      for (final key in goal.levels.keys)
-        key: (inventory[key]?.weight ?? 1).toDouble(),
-    };
-    final total = weights.values.fold(0.0, (a, b) => a + b);
-    for (final key in goal.levels.keys) {
-      weight[key] = weights[key]! / total;
-      priority[key] = subjectPriority(weight[key]!, mastery[key]!);
+    info = subjectInfo(goal, inventory);
+    for (final MapEntry(:key, value: subject) in info.entries) {
+      weight[key] = subject.weight;
+      mastery[key] = subject.mastery;
+      priority[key] = subject.value;
     }
-    final required = [
-      for (final key in goal.levels.keys)
-        if (inventory[key]?.minimumCorrect != null) key,
-    ];
-    // Matéria eliminatória não fica abaixo da média. Quando todas são, o piso
-    // apagaria a diferença de peso; o contato periódico já as protege.
-    if (required.isNotEmpty && required.length < priority.length) {
-      final mean = priority.values.fold(0.0, (a, b) => a + b) / priority.length;
-      for (final key in required) {
-        priority[key] = max(priority[key]!, mean);
-      }
-    }
-    // Difícil e eliminatória não fica atrás de quem nunca estudou.
-    final unknown = [
-      for (final key in goal.levels.keys)
-        if (goal.levels[key] == SubjectLevel.never)
-          max(0.85 - mastery[key]!, 0.05),
-    ];
-    if (unknown.isNotEmpty) {
-      final gap = unknown.reduce(max);
-      for (final key in required) {
-        if (goal.levels[key] != SubjectLevel.hard) continue;
-        priority[key] = max(priority[key]!, weight[key]! * gap);
-      }
-    }
-    final objective = goal.levels.keys.fold(
-      0.0,
-      (sum, key) => sum + (inventory[key]?.examShare ?? 0),
-    );
-    target = cappedShares(
-      priority,
-      heavy: {
-        for (final key in goal.levels.keys)
-          if ((inventory[key]?.examShare ?? 0) >= heavyShare) key,
-      },
-      limits: {
-        for (final key in goal.levels.keys)
-          if (inventory[key]?.examShare case final share?)
-            key: maxShareMultiple * share / objective,
-      },
+    final from = _finalStart;
+    target = weeklyShares(
+      info,
+      subjectMinutes(typicalWeek, essay: goal.essay == true),
+      emergency: emergency,
+      closing: from != null && !start.isBefore(from),
     );
   }
 
@@ -237,8 +214,14 @@ final class _Week {
     target = limitShift(target, {
       for (final entry in spent.entries) entry.key: entry.value / total,
     });
-    // O atraso acumulado faria a semana saltar mais do que o limite.
-    minutesBySubject.clear();
+    // O atraso acumulado faria a semana saltar mais do que o limite, então ele
+    // é perdoado; o excesso continua contando.
+    for (final key in goal.levels.keys) {
+      minutesBySubject[key] = max(
+        spent[key] ?? 0,
+        (target[key]! * total).round(),
+      );
+    }
   }
 
   int? _daysToExam(DateTime date) => goal.examDate == null
@@ -247,13 +230,18 @@ final class _Week {
 
   // ---------------------------------------------------------------- memória
 
-  void record(DateTime date, List<StudyCalendarBlock> blocks) {
+  /// [counted] falso guarda só a memória, sem pesar nas fatias recentes.
+  void record(
+    DateTime date,
+    List<StudyCalendarBlock> blocks, {
+    bool counted = true,
+  }) {
     for (final block in blocks) {
       final subject = block.subjectKey;
       uses.update((subject, block.activity), (n) => n + 1, ifAbsent: () => 1);
       if (block.activity == StudyActivity.mockExam) {
         lastMock = _latest(lastMock, date);
-        if (block.topic != diagnosticTopic) {
+        if (block.topic != diagnosticTopic && block.topic != miniMockTopic) {
           lastFullMock = _latest(lastFullMock, date);
         }
       } else if (block.activity == StudyActivity.essay) {
@@ -302,7 +290,8 @@ final class _Week {
           retaken: current?.retaken ?? false,
           spaced: current?.spaced ?? false,
         );
-        if (block.activity == StudyActivity.theory) {
+        if (!counted) {
+        } else if (block.activity == StudyActivity.theory) {
           theoryMinutes += block.minutes;
         } else {
           questionMinutes += block.minutes;
@@ -311,11 +300,13 @@ final class _Week {
         reviewed[(subject, block.activity, key.$2)] = date;
       }
       lastSeen[subject] = date;
-      minutesBySubject.update(
-        subject,
-        (value) => value + block.minutes,
-        ifAbsent: () => block.minutes,
-      );
+      if (counted) {
+        minutesBySubject.update(
+          subject,
+          (value) => value + block.minutes,
+          ifAbsent: () => block.minutes,
+        );
+      }
     }
   }
 
@@ -337,12 +328,20 @@ final class _Week {
         lastEssay != null &&
         lastEssay!.isBefore(weekAgo) &&
         (lastRewrite == null || !lastRewrite!.isAfter(lastEssay!));
+    // No começo do ciclo longo a redação é quinzenal; na emergência, uma só.
+    final slow =
+        regime == StudyRegime.long &&
+        start.difference(firstDay).inDays < slowEssayDays;
+    final since = slow
+        ? end.subtract(Duration(days: regimeRules[regime]!.essaySpacing))
+        : weekAgo;
     final done =
         reserved.any(
           (b) =>
               b.activity == StudyActivity.essay && b.minutes > maxPracticeBlock,
         ) ||
-        (lastEssay != null && !lastEssay!.isBefore(weekAgo));
+        (lastEssay != null && !lastEssay!.isBefore(since)) ||
+        emergency && (lastEssay != null || preparation! < emergencyEssayDays);
     if (done || open.isEmpty) return;
     if (_themes().isEmpty) {
       essayProblem = CalendarIssueKind.missingContent;
@@ -385,7 +384,10 @@ final class _Week {
       return;
     }
     mockId = exam.key;
+    if (emergency) return _planMiniMock(open, full);
     final left = _daysToExam(open.first.$1);
+    final rules = regimeRules[regime]!;
+    final spacing = rules.mockSpacing!;
     final beginning =
         lastMock == null && !firstDay.isBefore(start.subtract(_sevenDays));
     if (beginning && full > maxDiagnosticBlock && (left == null || left > 14)) {
@@ -413,11 +415,12 @@ final class _Week {
     bool eligible(DateTime date) {
       final left = _daysToExam(date);
       // Contando de trás para frente: o último cai de 7 a 13 dias antes.
-      if (left != null && (left < 7 || (left - 7) % mockSpacingDays >= 7)) {
+      if (left != null && (left < 7 || (left - 7) % spacing >= 7)) {
         return false;
       }
-      return (lastFullMock == null ||
-              date.difference(lastFullMock!).inDays >= mockSpacingDays) &&
+      return date.difference(firstDay).inDays >= rules.mockFrom &&
+          (lastFullMock == null ||
+              date.difference(lastFullMock!).inDays >= spacing) &&
           (lastMock == null || date.difference(lastMock!).inDays >= 7);
     }
 
@@ -436,6 +439,21 @@ final class _Week {
     mockMinutes = full;
   }
 
+  /// Um só, curto, e com pelo menos três dias para corrigir e aproveitar.
+  void _planMiniMock(List<(DateTime, int)> open, int full) {
+    if (lastMock != null || preparation! < miniMockMinDays) return;
+    for (final (date, available) in open) {
+      final length = _floor5(
+        min(min(maxMiniMock, full), studyBudget(available)),
+      );
+      if (length >= minMiniMock && (_daysToExam(date) ?? 0) >= 3) {
+        mockDate = date;
+        mockMinutes = length;
+        return;
+      }
+    }
+  }
+
   void _placeSpecials(_DayPlan plan) {
     if (mockProblem case final kind?) {
       plan.issue(kind, activity: StudyActivity.mockExam, minutes: mockNeeds);
@@ -447,7 +465,7 @@ final class _Week {
 
     final date = plan.date;
     final budget = studyBudget(plan.available);
-    final limit = maxActivities(plan.available);
+    final limit = dayRules(plan.available).activities;
     int free() => max(0, min(budget - plan.usedMinutes, plan.largestGap));
 
     if (date == mockDate &&
@@ -457,11 +475,19 @@ final class _Week {
         (
           wholeExamKey,
           StudyActivity.mockExam,
-          diagnostic ? diagnosticTopic : null,
+          diagnostic
+              ? diagnosticTopic
+              : emergency
+              ? miniMockTopic
+              : null,
           mockId,
         ),
         mockMinutes,
-        diagnostic ? diagnosticReason : mockExamReason,
+        diagnostic
+            ? diagnosticReason
+            : emergency
+            ? miniMockReason
+            : mockExamReason,
       );
       if (!placed) {
         plan.issue(
@@ -556,7 +582,7 @@ final class _Week {
           share == null
               ? essayReason
               : 'Redação vale ${shareText(share, estimated: false)}: '
-                    'treine toda semana',
+                    '$essayRubric',
         )) {
       plan.issue(
         CalendarIssueKind.insufficientTime,
@@ -574,7 +600,7 @@ final class _Week {
     final daysToExam = _daysToExam(plan.date);
     final eve = daysToExam != null && daysToExam <= 1;
     final budget = studyBudget(plan.available);
-    final limit = maxActivities(plan.available);
+    final limit = dayRules(plan.available).activities;
 
     for (final subject in order) {
       _reportMissing(plan, subject, max(0, budget - plan.usedMinutes));
@@ -684,22 +710,28 @@ final class _Week {
     final date = plan.date;
     final daysToExam = _daysToExam(date);
     final budget = studyBudget(plan.available);
-    final average = mastery.values.fold(0.0, (a, b) => a + b) / mastery.length;
-    final mix = activityMix(
+    final late = daysToExam != null && daysToExam <= finalStretchDays;
+    final mix = targetMix(
+      regime,
+      closing: _finalStart != null && !date.isBefore(_finalStart!),
       focus: strategy.focus,
-      daysToExam: daysToExam,
-      mastery: average,
     );
-    final late = mix.review >= 30;
     final short = _isShort(budget);
-    final mainLimit = short ? 1 : max(1, (room + 39) ~/ 40);
+    // Em até 45 min cabe uma atividade, além de uma revisão curta.
+    final mainLimit = plan.available <= 45
+        ? 1 - min(1, plan.blocks.length)
+        : short
+        ? 1
+        : max(1, (room + 39) ~/ 40);
     int mains() => _draft.where((item) => !item.recall).length;
 
     final starved = short && _overdue(plan, order, daysToExam) != null;
-    final recallLimit = daysToExam != null && daysToExam <= 14 ? 2 : 1;
+    final recallLimit = daysToExam != null && daysToExam <= 14 || budget >= 150
+        ? 2
+        : 1;
     final later = <_Item>[];
     void retake(_Retake due) {
-      final item = _retakeItem(due, daysToExam);
+      final item = _retakeItem(plan, due, daysToExam);
       if (item == null || (!item.recall && mains() >= mainLimit)) return;
       if (maxSubjectPerDay - _minutesToday(plan, due.subject) < item.low) {
         return;
@@ -708,10 +740,24 @@ final class _Week {
       if (short && _draft.any((other) => other.subject != item.subject)) {
         return;
       }
+      // A última vaga não vai para uma revisão curta se ainda cabe estudo. A
+      // segunda revisão, ou a de um dia que um bloco especial já ocupa, também
+      // espera quando as vagas restantes não dariam para usar o tempo.
+      final crowding =
+          _draft.length == slots - 1 &&
+              mains() == 0 &&
+              room - _draftLow() - item.low >= minPracticeBlock ||
+          (plan.blocks.isNotEmpty ||
+                  !emergency && _draft.any((other) => other.recall)) &&
+              _draftHigh() +
+                      item.high +
+                      (slots - _draft.length - 1) * maxPracticeBlock <
+                  room * .75;
       // Nas duas últimas semanas revisar vale mais que preencher o dia.
       if (!short &&
           item.recall &&
-          _draft.where((other) => other.recall).length >= recallLimit) {
+          (crowding ||
+              _draft.where((other) => other.recall).length >= recallLimit)) {
         later.add(item);
         return;
       }
@@ -735,16 +781,16 @@ final class _Week {
       }
       final low = mastery[found.subject]! < lowMastery;
       // Em dia curto, voltar no dia seguinte repetiria a matéria sem folga.
+      // Na matéria que decide a nota a segunda volta vale desde o quinto dia.
       final due = found.stage == 1
           ? !short || low || found.age >= 2 || !found.deadline.isAfter(date)
-          : !found.deadline.isAfter(date.add(const Duration(days: 1))) &&
-                !_ahead(plan, found.subject) &&
-                // Na matéria que decide a nota, abrir vem antes de repetir.
-                !(_core(found.subject) && _hasUnseen(found.subject));
+          : _core(found.subject) ||
+                !found.deadline.isAfter(date.add(const Duration(days: 1))) &&
+                    !_ahead(plan, found.subject);
       if (!due) continue;
       if (short ||
-          _core(found.subject) ||
-          found.stage == 1 && _lastChance(date, found.deadline)) {
+          found.stage == 1 &&
+              (_core(found.subject) || _lastChance(date, found.deadline))) {
         retake(found);
       } else {
         waiting.add(found);
@@ -752,9 +798,23 @@ final class _Week {
     }
     if (!short) {
       for (final subject in order) {
-        if (!_core(subject) || _ahead(plan, subject)) continue;
-        if (_draft.any((item) => item.subject == subject)) continue;
-        final pick = _pick(plan, subject, daysToExam, mix);
+        if (!_core(subject) || _ahead(plan, subject) && !_behind(subject)) {
+          continue;
+        }
+        // Atrasada, uma revisão curta dela não ocupa a vez do tópico novo.
+        if (_draft.any(
+          (item) =>
+              item.subject == subject && (!item.recall || !_behind(subject)),
+        )) {
+          continue;
+        }
+        final pick = _pick(
+          plan,
+          subject,
+          daysToExam,
+          mix,
+          long: _needsReading(slots, room),
+        );
         final item = pick == null
             ? null
             : _mainItem(
@@ -795,7 +855,7 @@ final class _Week {
       return true;
     }
 
-    var floored = false;
+    var hasFloor = false, repeating = false;
     var extra = 0;
     final skipped = <String>{};
     while (_draft.length < slots && mains() < mainLimit) {
@@ -821,6 +881,12 @@ final class _Week {
             subject,
       ];
       if (candidates.isEmpty) {
+        // Antes de deixar o dia vazio, vale voltar a um tópico já visto.
+        if (!short && !repeating && _draftHigh() < room) {
+          repeating = true;
+          skipped.clear();
+          continue;
+        }
         // Dia longo com poucas matérias abertas: mais uma volta em cada uma.
         if (short || extra >= 2 || _draftHigh() >= room) break;
         extra++;
@@ -829,7 +895,7 @@ final class _Week {
       }
       // O piso de contato não toma a vez da matéria pesada: ela vem primeiro.
       var subject = _neediest(plan, candidates);
-      final waiting = floored ? null : _overdue(plan, candidates, daysToExam);
+      final waiting = hasFloor ? null : _overdue(plan, candidates, daysToExam);
       final floor =
           waiting != null && (mains() > 0 || target[subject]! < _dominant);
       if (floor) subject = waiting;
@@ -843,9 +909,9 @@ final class _Week {
         subject,
         daysToExam,
         mix,
-        long:
-            _draftHigh() + (slots - _draft.length) * maxPracticeBlock <
-            min(room, _longDayFill),
+        // Matéria parada precisa do contato, mesmo que repita um tópico.
+        repeat: floor || repeating,
+        long: _needsReading(slots, room),
       );
       final keep =
           short && _draft.isEmpty && _reviewItems(plan, subject).isNotEmpty;
@@ -865,7 +931,10 @@ final class _Week {
         skipped.add(subject);
         continue;
       }
-      if (floor) floored = true;
+      if (floor) {
+        hasFloor = true;
+        floored.add((date, item.content));
+      }
     }
 
     if (short) {
@@ -885,6 +954,11 @@ final class _Week {
     }
   }
 
+  /// Só com questões o dia não enche.
+  bool _needsReading(int slots, int room) =>
+      _draftHigh() + (slots - _draft.length) * maxPracticeBlock <
+      min(room, _longDayFill);
+
   bool _started(String subject) =>
       _topicsOf(subject).any((topic) => contacts[(subject, topic.key)] != null);
 
@@ -898,8 +972,28 @@ final class _Week {
     return true;
   }
 
-  bool _hasUnseen(String subject) =>
-      _topicsOf(subject).any((topic) => contacts[(subject, topic.key)] == null);
+  bool _hasUnseen(String subject) => _topicsOf(subject).any(
+    (topic) => topic.key.isNotEmpty && contacts[(subject, topic.key)] == null,
+  );
+
+  /// Matéria que decide a nota com tópicos demais para os dias de estudo que
+  /// restam até a reta final dela.
+  bool _behind(String subject) {
+    final from = _finalStart;
+    if (from == null || !_core(subject) || !_today.isBefore(from)) return false;
+    final unseen = _topicsOf(subject)
+        .where((t) => t.key.isNotEmpty && contacts[(subject, t.key)] == null)
+        .length;
+    var days = 0;
+    for (
+      var day = _today;
+      day.isBefore(from);
+      day = day.add(const Duration(days: 1))
+    ) {
+      if (availableOn(day) > 0) days++;
+    }
+    return unseen * 2 >= days;
+  }
 
   /// Se a matéria já passou da própria fatia.
   bool _ahead(_DayPlan plan, String subject) {
@@ -913,6 +1007,15 @@ final class _Week {
   }
 
   // -------------------------------------------------------------- retomadas
+
+  bool _retakeDue(_Contact contact, DateTime date) {
+    final first = contact.first;
+    if (first == null) return true;
+    final age = date.difference(first).inDays;
+    return age < spacedRetakeStart
+        ? !contact.retaken
+        : age <= spacedRetakeDeadline && !contact.spaced;
+  }
 
   /// Retomadas que podem ser feitas hoje, da mais urgente para a menos.
   List<_Retake> _retakes(_DayPlan plan, List<String> order) {
@@ -932,7 +1035,9 @@ final class _Week {
             !contact!.spaced) {
           (stage, deadline) = (
             2,
-            low ? lowSpacedRetakeDeadline : spacedRetakeDeadline,
+            low || _core(subject)
+                ? coreSpacedRetakeDeadline
+                : spacedRetakeDeadline,
           );
         } else {
           continue;
@@ -958,25 +1063,37 @@ final class _Week {
     return [for (final entry in indexed) entry.$2];
   }
 
-  /// Questões do tópico; sem questões, cartões ou revisão.
-  _Content? _retakeContent(_Retake retake) {
+  /// A primeira volta é com questões (sem elas, cartões ou revisão). A segunda
+  /// é de memória, assim como a primeira de quem já passou da fatia
+  /// ([brief]); sem revisões ligadas, só a matéria de peso repete questões.
+  _Content? _retakeContent(_Retake retake, {bool brief = false}) {
     final subject = retake.subject, topic = retake.topic;
     final source = inventory[subject];
     if (source == null) return null;
     final practice = source.topics[StudyActivity.questions] ?? const [];
+    final hasPractice = practice.any((value) => _key(value) == topic.key);
     final StudyActivity activity;
     final String? name;
-    if (practice.any((value) => _key(value) == topic.key)) {
-      (activity, name) = (StudyActivity.questions, topic.practice);
-    } else {
-      if (!strategy.spacedReview) return null;
+    if (strategy.spacedReview && (retake.stage == 2 || brief || !hasPractice)) {
       final cards = source.topics[StudyActivity.flashcards] ?? const [];
       final card = cards.indexWhere((value) => _key(value) == topic.key);
       (activity, name) = card < 0
           ? (StudyActivity.review, topic.reading ?? topic.practice)
           : (StudyActivity.flashcards, cards[card]);
+    } else if (hasPractice && (retake.stage == 1 || _core(subject))) {
+      (activity, name) = (StudyActivity.questions, topic.practice);
+    } else {
+      return null;
     }
-    return (subject, activity, name, source.contentKeys[(activity, name)]);
+    return (subject, activity, name, _contentId(subject, activity, name));
+  }
+
+  /// Revisão de um tópico sem erros abre a mesma matéria das questões.
+  String? _contentId(String subject, StudyActivity activity, String? name) {
+    final keys = inventory[subject]?.contentKeys;
+    final own = keys?[(activity, name)];
+    if (own != null || !_isRecall(activity)) return own;
+    return keys?[(StudyActivity.questions, name)];
   }
 
   /// Na véspera a retomada é só de memória: revisão ou cartões.
@@ -995,8 +1112,16 @@ final class _Week {
     return null;
   }
 
-  _Item? _retakeItem(_Retake retake, int? daysToExam) {
-    final content = _retakeContent(retake);
+  _Item? _retakeItem(_DayPlan plan, _Retake retake, int? daysToExam) {
+    final content = _retakeContent(
+      retake,
+      // Só com três vagas livres e uma vez por dia: senão o dia fica vazio.
+      brief:
+          dayRules(plan.available).activities - plan.blocks.length >= 3 &&
+          _core(retake.subject) &&
+          _ahead(plan, retake.subject) &&
+          !_draft.any((item) => item.recall),
+    );
     if (content == null) return null;
     final (subject, activity, _, _) = content;
     if (_isRecall(activity)) {
@@ -1024,7 +1149,7 @@ final class _Week {
       low: minPracticeBlock,
       // Matéria leve retoma em bloco curto e deixa o tempo para quem pesa.
       preferred: _core(subject) ? maxPracticeBlock : minPracticeBlock,
-      high: maxPracticeBlock,
+      high: maxPracticeFor(plan.available),
     );
   }
 
@@ -1038,24 +1163,22 @@ final class _Week {
             false);
     if (!retakable(subject)) return true;
     final date = plan.date;
-    DateTime dueFrom(DateTime first, String subject) => first.add(
-      Duration(
-        days: mastery[subject]! < lowMastery
-            ? lowRetakeDeadline
-            : retakeDeadline,
-      ),
-    );
-    final due = [dueFrom(date, subject)];
+    // O prazo mais curto ordena a fila, mas não impede de abrir o tópico.
+    DateTime dueFrom(DateTime first) =>
+        first.add(const Duration(days: retakeDeadline));
+    final due = [dueFrom(date)];
     for (final MapEntry(key: (other, topic), value: contact)
         in contacts.entries) {
       final first = contact.first;
       if (first == null ||
           contact.retaken ||
           !mastery.containsKey(other) ||
-          !retakable(other)) {
+          !retakable(other) ||
+          // Quem decide a nota retoma primeiro: a fila leve não o trava.
+          _core(subject) && !_core(other)) {
         continue;
       }
-      final deadline = dueFrom(first, other);
+      final deadline = dueFrom(first);
       if (deadline.isAfter(date) &&
           !_usedToday(plan, other, topic) &&
           _topicsOf(other).any((value) => value.key == topic)) {
@@ -1064,7 +1187,7 @@ final class _Week {
     }
     for (final item in _draft) {
       if (contacts[(item.subject, _key(item.topic))] == null) {
-        due.add(dueFrom(date, item.subject));
+        due.add(dueFrom(date));
       }
     }
     due.sort();
@@ -1090,7 +1213,7 @@ final class _Week {
     if (available <= 0 || (_daysToExam(date) ?? 99) <= 0) return 0;
     if (date == mockDate) return 0;
     if (studyBudget(available) < _shortDayLimit) return 1;
-    var slots = maxActivities(available) - 1;
+    var slots = dayRules(available).activities - 1;
     if (date == essayDate) slots--;
     // A primeira sessão depois do simulado é quase toda da correção.
     if (mockDate != null && date.difference(mockDate!).inDays == 2) slots--;
@@ -1138,18 +1261,19 @@ final class _Week {
     final heavy = target[subject]! >= 0.3;
     final times = max(
       heavy ? 2 : 1,
-      (maxActivities(plan.available) / subjects).ceil(),
+      (dayRules(plan.available).activities / subjects).ceil(),
     );
     if (today >= times + extra) return false;
     if (maxSubjectPerDay - _minutesToday(plan, subject) < minPracticeBlock) {
       return false;
     }
     // Na reta final não vale abrir matéria fraca que quase não pontua.
-    return !(daysToExam != null &&
-        daysToExam <= finalStretchDays &&
-        mastery[subject]! < 0.4 &&
-        weight[subject]! < 0.8 / goal.levels.length &&
-        inventory[subject]?.minimumCorrect == null);
+    return !skipped(
+      info[subject]!,
+      subjects,
+      emergency: emergency,
+      closing: daysToExam != null && daysToExam <= finalStretchDays,
+    );
   }
 
   int _idle(DateTime date, String subject) => date
@@ -1160,11 +1284,16 @@ final class _Week {
 
   /// Piso de contato: a matéria parada há mais tempo que o limite.
   String? _overdue(_DayPlan plan, List<String> pool, int? daysToExam) {
-    final floor = max(5, maxIdleDays(daysToExam));
+    final usual = maxIdleDays(daysToExam);
     String? found;
     for (final subject in pool) {
       final idle = _idle(plan.date, subject);
-      if (idle < floor || _minutesToday(plan, subject) > 0) continue;
+      // Quem não enche um bloco por semana pode esperar uma semana.
+      final small = target[subject]! * typicalWeek < maxPracticeBlock;
+      if (idle < max(small ? 7 : 5, usual) ||
+          _minutesToday(plan, subject) > 0) {
+        continue;
+      }
       if (found == null || idle > _idle(plan.date, found)) found = subject;
     }
     return found;
@@ -1255,15 +1384,16 @@ final class _Week {
       plan.blocks.any((b) => b.subjectKey == subject && _key(b.topic) == key) ||
       _draft.any((i) => i.subject == subject && _key(i.topic) == key);
 
-  /// Próximo estudo da matéria: segunda retomada, etapa que falta de um tópico,
-  /// tópico novo ou o visto há mais tempo. A matéria que decide a nota abre os
-  /// tópicos novos antes de repetir.
+  /// Próximo estudo da matéria: tópico novo, etapa que falta de um já visto ou
+  /// o visto há mais tempo. Enquanto há tópico inédito, não se repete: as
+  /// voltas ficam com as retomadas.
   _Pick? _pick(
     _DayPlan plan,
     String subject,
     int? daysToExam,
     ActivityMix mix, {
     bool long = false,
+    bool repeat = false,
   }) {
     final all = _topicsOf(subject);
     final lastDays = daysToExam != null && daysToExam <= 2;
@@ -1298,12 +1428,20 @@ final class _Week {
       );
     }
 
-    final started = all.any((t) => contacts[(subject, t.key)] != null);
-    // Matéria leve que já passou da fatia não abre tópico.
+    final started = _started(subject);
+    // Quem já passou da fatia não abre tópico, salvo a matéria que decide a
+    // nota quando a reta final está chegando.
     final canOpen =
-        (_core(subject) || !_started(subject) || !_ahead(plan, subject)) &&
+        (!started || !_ahead(plan, subject) || _behind(subject)) &&
         _canOpen(plan, subject);
-    _Pick? pending, untouched, practice, spaced;
+    // Falta teoria na mistura: o tópico novo começa por ela.
+    final studyMinutes = theoryMinutes + questionMinutes;
+    final needsTheory =
+        !closing &&
+        (daysToExam == null || daysToExam > 14) &&
+        theoryMinutes * (mix.theory + mix.questions) <
+            studyMinutes * mix.theory;
+    _Pick? pending, untouched, practice;
     DateTime? oldest;
     for (final topic in all) {
       final contact = contacts[(subject, topic.key)];
@@ -1315,12 +1453,15 @@ final class _Week {
         if (steps.isEmpty || lastDays && (hard || started)) continue;
         if (!used && canOpen) {
           // Quem não começa pela teoria abre primeiro o que tem questões.
-          final first = long && steps.contains(StudyActivity.theory)
+          final first =
+              !closing &&
+                  (long || needsTheory) &&
+                  steps.contains(StudyActivity.theory)
               ? StudyActivity.theory
               : steps.first;
           // Em dia longo vale a ordem do acervo, que rende blocos maiores.
           if (!hard &&
-              maxActivities(plan.available) <= 3 &&
+              dayRules(plan.available).activities <= 3 &&
               first == StudyActivity.questions) {
             practice ??= pick(topic, first);
           } else {
@@ -1335,12 +1476,6 @@ final class _Week {
           : plan.date.difference(contact.first!).inDays;
       // Antes da primeira retomada o tópico espera na fila dela.
       if (!contact.retaken && age < spacedRetakeStart) continue;
-      if (!contact.spaced &&
-          age >= spacedRetakeStart &&
-          age <= spacedRetakeDeadline &&
-          steps.contains(StudyActivity.questions)) {
-        spaced ??= pick(topic, StudyActivity.questions);
-      }
       final step = steps.where((s) => !contact.done.contains(s)).firstOrNull;
       if (step == null || closing && step == StudyActivity.theory) continue;
       if (oldest == null || contact.last.isBefore(oldest)) {
@@ -1349,14 +1484,9 @@ final class _Week {
       }
     }
     untouched = practice ?? untouched;
-    if (untouched != null && _core(subject)) return untouched;
-    if (spaced != null) return spaced;
-    // Tópico novo adia a segunda leitura, nunca a prática do que já foi lido.
-    if (pending != null &&
-        (pending.activity != StudyActivity.theory || untouched == null)) {
-      return pending;
-    }
     if (untouched != null) return untouched;
+    if (_hasUnseen(subject) && !lastDays && !repeat) return null;
+    if (pending != null) return pending;
 
     final seen = [
       for (final topic in all)
@@ -1373,13 +1503,7 @@ final class _Week {
         contacts[(subject, b.key)]!.last,
       ),
     );
-    final total = theoryMinutes + questionMinutes;
-    final preferred =
-        !closing &&
-            mix.theory > 0 &&
-            (long ||
-                theoryMinutes * (mix.theory + mix.questions) <
-                    total * mix.theory)
+    final preferred = !closing && mix.theory > 0 && (long || needsTheory)
         ? StudyActivity.theory
         : StudyActivity.questions;
     for (final topic in pool) {
@@ -1438,6 +1562,35 @@ final class _Week {
     }
   }
 
+  /// Avisa o plano de emergência e o conteúdo que não cabe até a prova.
+  void reportLimits(_DayPlan first) {
+    final exam = goal.examDate;
+    if (exam == null || !first.date.isBefore(_civil(exam))) return;
+    if (emergency) first.issue(CalendarIssueKind.emergency);
+    var available = 0;
+    for (
+      var date = start;
+      date.isBefore(_civil(exam));
+      date = date.add(const Duration(days: 1))
+    ) {
+      available += studyBudget(availableOn(date));
+    }
+    var unseen = 0;
+    for (final subject in goal.levels.keys) {
+      unseen += _topicsOf(subject)
+          .where((t) => t.key.isNotEmpty && contacts[(subject, t.key)] == null)
+          .length;
+    }
+    final needed = unseen * minutesPerTopic;
+    if (needed > available) {
+      first.issue(
+        CalendarIssueKind.contentDeficit,
+        minutes: needed,
+        available: available,
+      );
+    }
+  }
+
   /// Faixa de duração pelo tipo de atividade e o motivo do bloco.
   _Item? _mainItem(
     _DayPlan plan,
@@ -1459,10 +1612,15 @@ final class _Week {
     if (available < minPracticeBlock) return null;
     final long = deep && available >= minDeepBlock;
     final low = long ? minDeepBlock : minPracticeBlock;
-    // Perto da prova a teoria continua curta, mas pode esticar para preencher.
-    final high = theory && !short ? maxDeepBlock : maxPracticeBlock;
+    // O bloco curto de teoria pode esticar quando sobra tempo num dia normal.
+    final high = theory && (!short || !_isShort(studyBudget(plan.available)))
+        ? maxDeepBlock
+        : maxPracticeFor(plan.available);
     final source = inventory[subject];
     final lastDays = daysToExam != null && daysToExam <= 2;
+    // Quem decide a nota tem muitos tópicos a abrir: teoria em bloco menor.
+    // Em dia longo sobra tempo, e o bloco inteiro volta.
+    final brief = theory && _core(subject) && plan.available <= 240;
     return _Item(
       (
         subject,
@@ -1487,11 +1645,11 @@ final class _Week {
                   idleDays: idle,
                   daysToExam: daysToExam,
                 )),
-      low: low,
+      low: brief ? minPracticeBlock : low,
       preferred: short
           ? min(minPracticeBlock, available)
-          : min(long ? 50 : maxPracticeBlock, available),
-      high: min(high, available),
+          : min(long && !brief ? 50 : maxPracticeBlock, available),
+      high: min(brief ? min(high, coreTheoryBlock) : high, available),
     );
   }
 
@@ -1513,6 +1671,12 @@ final class _Week {
           // Revisão nunca vem antes do primeiro estudo, nem no mesmo dia.
           final contact = contacts[(subject, key)];
           if (contact == null || !contact.last.isBefore(plan.date)) continue;
+          // Matéria leve com tópico inédito só revisa na retomada programada.
+          if (!_core(subject) &&
+              _hasUnseen(subject) &&
+              !_retakeDue(contact, plan.date)) {
+            continue;
+          }
           final last = reviewed[(subject, activity, key)];
           if (last != null && plan.date.difference(last).inDays < 2) continue;
         }
@@ -1595,15 +1759,8 @@ final class _Week {
 
   bool _putReview(_DayPlan plan, _Review item, int minutes, bool eve) {
     final (subject, activity, topic) = item;
-    final keys = inventory[subject]?.contentKeys;
     return plan.place(
-      (
-        subject,
-        activity,
-        topic,
-        // Revisão de um tópico sem erros abre a mesma matéria das questões.
-        keys?[(activity, topic)] ?? keys?[(StudyActivity.questions, topic)],
-      ),
+      (subject, activity, topic, _contentId(subject, activity, topic)),
       minutes,
       eve
           ? examEveReason

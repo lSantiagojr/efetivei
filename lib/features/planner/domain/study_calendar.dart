@@ -1,12 +1,16 @@
-import 'dart:math' show max, min;
+import 'dart:math' show Random, max, min;
 
 import '../../catalog/domain/exam_catalog.dart' show fold;
 import '../../goal/domain/goal.dart';
+import 'plan_audit.dart';
 import 'study_activity.dart';
+import 'study_allocation.dart';
 import 'study_method.dart';
 import 'study_profile.dart';
+import 'study_regime.dart';
 
 part 'study_scheduler.dart';
+part 'study_search.dart';
 
 /// Chave dos blocos que são da prova toda (simulado, correção e redação) e
 /// não de uma matéria de [Goal.levels].
@@ -14,6 +18,9 @@ const wholeExamKey = 'exam:all';
 
 /// Tópico que distingue o simulado curto de partida do simulado completo.
 const diagnosticTopic = 'Diagnóstico';
+
+/// Tópico do simulado curto da reta de emergência.
+const miniMockTopic = 'Mini-simulado';
 
 /// Tópico que distingue a refação dos erros da primeira correção do simulado.
 const mockRetryTopic = 'Erros e chutes';
@@ -34,6 +41,7 @@ final class StudyInventory {
     this.essayShare,
     Iterable<String> studiedTopics = const [],
     this.minimumCorrect,
+    this.minimumRatio,
     this.attempted = 0,
     this.correct = 0,
   }) : contentKeys = Map.unmodifiable(contentKeys),
@@ -85,6 +93,9 @@ final class StudyInventory {
 
   /// Acertos mínimos eliminatórios. Nulo quando não há ou não se sabe.
   final int? minimumCorrect;
+
+  /// Parte das questões do bloco que [minimumCorrect] exige, quando se sabe.
+  final double? minimumRatio;
 
   /// Respostas registradas na matéria, para estimar o domínio.
   final int attempted, correct;
@@ -159,6 +170,13 @@ enum CalendarIssueKind {
 
   /// Temas de redação de menos: alguns vão se repetir antes da prova.
   fewEssayThemes,
+
+  /// Poucos dias até a prova: plano de reta final. Ver [emergencyMessage].
+  emergency,
+
+  /// O conteúdo não cabe no tempo até a prova. `minutes` é o que falta ver e
+  /// `available`, o tempo que existe. Ver [feasibilityMessage].
+  contentDeficit,
 }
 
 /// Ocorrência no dia. `minutes`, quando informado, mede o tempo afetado.
@@ -170,6 +188,7 @@ typedef StudyCalendarIssue = ({
   int? minutes,
   StudyCalendarBlock? block,
   String? topic,
+  int? available,
 });
 
 /// Um dia do horizonte, com reservas, plano gerado e minutos ainda vagos.
@@ -260,6 +279,7 @@ StudyCalendar generateStudyCalendar({
   var next = cycling
       ? (subjects.isEmpty ? 0 : cursor % subjects.length)
       : cursor;
+  final past = history.where((block) => block.date.isBefore(start)).toList();
   final week = _Week(
     goal,
     profile.strategy,
@@ -268,7 +288,7 @@ StudyCalendar generateStudyCalendar({
     start,
     typicalWeek,
     availableOn,
-    history.where((block) => block.date.isBefore(start)),
+    past,
   );
   if (!reviewOnly) {
     week.planSpecials(
@@ -284,6 +304,8 @@ StudyCalendar generateStudyCalendar({
   }
 
   final plans = <_DayPlan>[];
+  // Matérias que cada dia aceita, para a busca não sair da agenda.
+  final allowed = <DateTime, List<String>>{};
   for (final date in dates) {
     final plan = _DayPlan(
       date,
@@ -317,6 +339,7 @@ StudyCalendar generateStudyCalendar({
       if (order.isEmpty) {
         plan.issue(CalendarIssueKind.noSubjects);
       } else {
+        allowed[date] = order;
         final first = week.schedule(plan, order);
         if (cycling && first != null) {
           next = (subjects.indexOf(first) + 1) % subjects.length;
@@ -325,7 +348,25 @@ StudyCalendar generateStudyCalendar({
     }
     week.record(date, plan.blocks);
   }
-  if (!reviewOnly && plans.isNotEmpty) week.reportCoverage(plans.last, end);
+  if (!reviewOnly && plans.isNotEmpty) {
+    _Search(week, profile, past, plans, allowed, end).run();
+    // A busca pode trocar tópicos: a cobertura sai do plano final.
+    final done = _Week(
+      goal,
+      profile.strategy,
+      inventory,
+      reviewOnly,
+      start,
+      typicalWeek,
+      availableOn,
+      past,
+    );
+    for (final plan in plans) {
+      done.record(plan.date, plan.blocks);
+    }
+    done.reportCoverage(plans.last, end);
+    done.reportLimits(plans.first);
+  }
 
   return StudyCalendar._([
     for (final plan in plans)
@@ -414,6 +455,7 @@ final class _DayPlan {
     int? minutes,
     StudyCalendarBlock? block,
     String? topic,
+    int? available,
   }) {
     issues.add((
       kind: kind,
@@ -422,7 +464,21 @@ final class _DayPlan {
       minutes: minutes,
       block: block,
       topic: topic,
+      available: available,
     ));
+  }
+
+  /// Refaz um dia sem reservas com os blocos da busca local.
+  void replace(List<(_Content, int, String)> items) {
+    blocks.clear();
+    content.clear();
+    usedMinutes = 0;
+    gaps
+      ..clear()
+      ..add((start: 0, end: available));
+    for (final (item, minutes, reason) in items) {
+      place(item, minutes, reason);
+    }
   }
 
   bool place(_Content item, int minutes, String reason) {

@@ -222,6 +222,12 @@ Future<bool> _preview(
           builder: (ctx) => ctx.list([
             ctx.label('${_date(days.first)} a ${_date(days.last)}'),
             if (notice != null) ctx.label(notice),
+            if (issues.any((i) => i.kind == CalendarIssueKind.emergency))
+              ctx.hint(emergencyMessage),
+            for (final issue in issues.where(
+              (i) => i.kind == CalendarIssueKind.contentDeficit,
+            ))
+              ctx.hint(feasibilityMessage(issue.minutes!, issue.available!)),
             if (missing.isNotEmpty)
               ctx.hint('Sem questões no acervo para ${missing.join(", ")}.'),
             if (uncovered.isNotEmpty)

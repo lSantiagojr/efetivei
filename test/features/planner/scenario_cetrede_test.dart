@@ -1,153 +1,18 @@
 // Regressão com um aluno real: Psicopedagogo, Prefeitura de Boa Viagem (CE),
 // CETREDE, prova em 17/01/2027. Cinco semanas seguidas, como no app.
-import 'dart:io';
-
-import 'package:efetivei/features/catalog/domain/exam_catalog.dart';
-import 'package:efetivei/features/goal/domain/goal.dart';
 import 'package:efetivei/features/planner/domain/study_activity.dart';
 import 'package:efetivei/features/planner/domain/study_calendar.dart';
 import 'package:efetivei/features/planner/domain/study_method.dart';
-import 'package:efetivei/features/planner/domain/study_profile.dart';
+import 'package:efetivei/features/planner/domain/study_regime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _names = {
-  'psico': 'Psicopedagogia (específica, peso 3)',
-  'pt': 'Língua Portuguesa',
-  'mat': 'Matemática',
-  'atu': 'Atualidades e Convivência Societária',
-  'edu': 'Conhecimentos Educacionais',
-  'did': 'Didática',
-  wholeExamKey: 'Prova toda',
-};
+import 'personas.dart';
 
-const _topics = {
-  'psico': [
-    'Fundamentos da Psicopedagogia',
-    'Construção do sujeito e da aprendizagem',
-    'Desenvolvimento cognitivo, neurológico e psicomotor',
-    'Piaget: Epistemologia Genética',
-    'Linguagem e pensamento lógico-matemático',
-    'Família, escola e aprendizagem',
-    'Dificuldades e transtornos de aprendizagem',
-    'Diagnóstico e intervenção psicopedagógica',
-    'Psicopedagogia e inclusão',
-    'Ética profissional',
-  ],
-  'pt': ['Interpretação de texto', 'Concordância', 'Crase', 'Pontuação'],
-  'mat': ['Porcentagem', 'Razão e proporção', 'Regra de três', 'Problemas'],
-  'atu': [
-    'Atualidades do Ceará',
-    'Política e sociedade',
-    'História, geografia e economia de Boa Viagem',
-    'Temas nacionais e internacionais',
-  ],
-  'edu': [
-    'LDB',
-    'BNCC',
-    'ECA',
-    'Educação inclusiva',
-    'PNE',
-    'Gestão democrática',
-    'Paulo Freire',
-  ],
-  'did': [
-    'Planejamento',
-    'Avaliação da aprendizagem',
-    'Libâneo',
-    'Piaget, Vygotsky e Wallon',
-  ],
-};
-
-const _themes = [
-  'Inclusão escolar',
-  'O papel da escola',
-  'Avaliação formativa',
-  'Família e escola',
-  'Permanência escolar',
-];
-
-/// Edital: P1 com 40 questões de 2,5 pontos, P2 com 20 de 5 pontos e peso 3,
-/// redação de 100 pontos. Nota = (P1 + 3·P2 + Redação) / 5.
-final _exam = ExamCatalog.fromJson({
-  'concursos': [
-    {
-      'id': 'boa-viagem',
-      'orgao': 'Prefeitura de Boa Viagem (CE)',
-      'cargo': 'Psicopedagogo',
-      'area': 'educacao',
-      'blocos': [
-        {
-          'materias': ['pt', 'mat', 'atu', 'edu', 'did'],
-          'questoes': 40,
-          'pontosPorQuestao': 2.5,
-          'peso': 1,
-          'minimoAcertos': 20,
-        },
-        {
-          'materias': ['psico'],
-          'questoes': 20,
-          'pontosPorQuestao': 5,
-          'peso': 3,
-          'minimoAcertos': 10,
-        },
-      ],
-      'redacao': {'peso': 1, 'pontos': 100, 'minimo': 50},
-      'duracaoMin': 240,
-    },
-  ],
-}).exam('boa-viagem')!;
-
-Map<String, StudyInventory> _inventory() {
-  final grade = _exam.gradeShares;
-  return {
-    for (final MapEntry(:key, value: topics) in _topics.entries)
-      key: StudyInventory(
-        weight: grade.subjects[key]!,
-        examShare: grade.subjects[key],
-        shareEstimated: grade.estimated.contains(key),
-        essayShare: grade.essay,
-        minimumCorrect: _exam.blocks
-            .firstWhere((block) => block.subjects.contains(key))
-            .minimumCorrect,
-        topics: {
-          StudyActivity.theory: topics,
-          StudyActivity.questions: topics,
-          StudyActivity.flashcards: topics.take(3).toList(),
-          StudyActivity.essay: _themes,
-        },
-        spacedReviewTopics: topics.take(2).toList(),
-        mockExams: key == 'psico'
-            ? const {'Simulado completo CETREDE': 240}
-            : const {},
-      ),
-  };
-}
-
-const _levels = {
-  'psico': SubjectLevel.medium,
-  'pt': SubjectLevel.easy,
-  'mat': SubjectLevel.hard,
-  'atu': SubjectLevel.never,
-  'edu': SubjectLevel.medium,
-  'did': SubjectLevel.medium,
-};
-
-final _examDate = DateTime.utc(2027, 1, 17);
-
-String _label(DateTime d) =>
-    '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
-
-bool _isFullMock(StudyCalendarBlock b) =>
-    b.activity == StudyActivity.mockExam && b.topic != diagnosticTopic;
-bool _isCorrection(StudyCalendarBlock b) =>
-    b.activity == StudyActivity.review && b.subjectKey == wholeExamKey;
-bool _isRecall(StudyCalendarBlock b) =>
-    !_isCorrection(b) &&
-    (b.activity == StudyActivity.review ||
-        b.activity == StudyActivity.flashcards);
-
-int _sum(Iterable<StudyCalendarBlock> blocks) =>
-    blocks.fold(0, (total, block) => total + block.minutes);
+const _topics = cetredeTopics;
+const _themes = cetredeThemes;
+const _levels = cetredeLevels;
+final _exam = cetredeExam;
+final _examDate = cetredeExamDate;
 
 void main() {
   late final List<StudyCalendar> weeks;
@@ -155,38 +20,16 @@ void main() {
   late final List<StudyCalendarBlock> blocks;
 
   setUpAll(() {
-    final goal = Goal(
-      exam: 'Prefeitura de Boa Viagem (CE) · Psicopedagogo · CETREDE',
-      essay: true,
-      durationMinutes: _exam.durationMinutes,
-      examDate: _examDate,
-      levels: _levels,
-    );
-    final inventory = _inventory();
-    final profile = StudyProfile(
-      dailyMinutes: const [120, 120, 120, 120, 120, 240, 0],
-    );
-    final history = <StudyCalendarBlock>[];
-    var cursor = 0;
-    weeks = [
-      for (var w = 0; w < 5; w++)
-        () {
-          final week = generateStudyCalendar(
-            startDate: DateTime.utc(2026, 12, 14 + 7 * w),
-            goal: goal,
-            profile: profile,
-            inventory: inventory,
-            cursor: cursor,
-            history: history,
-          );
-          cursor = week.nextCursor;
-          history.addAll(week.days.expand((day) => day.blocks));
-          return week;
-        }(),
-    ];
+    final result = run(cetrede());
+    weeks = result.weeks;
     days = [for (final week in weeks) ...week.days];
-    blocks = history;
-    _write(weeks, blocks);
+    blocks = result.blocks;
+    writePlan('build/cenario_cetrede.md', 'Cenário CETREDE', result);
+    writePlan(
+      'build/cenario_cetrede_7dias.md',
+      'Cenário CETREDE a 7 dias',
+      run(cetrede(start: DateTime.utc(2027, 1, 10), weeks: 1)),
+    );
   });
 
   test('o peso na nota vem dos blocos do edital', () {
@@ -199,10 +42,10 @@ void main() {
 
   test('Psicopedagogia recebe a maior fatia do estudo regular', () {
     final regular = blocks.where(
-      (b) => b.activity != StudyActivity.mockExam && !_isCorrection(b),
+      (b) => b.activity != StudyActivity.mockExam && !isCorrection(b),
     );
-    int of(String key) => _sum(regular.where((b) => b.subjectKey == key));
-    expect(of('psico'), greaterThanOrEqualTo(_sum(regular) * .35));
+    int of(String key) => sumMinutes(regular.where((b) => b.subjectKey == key));
+    expect(of('psico'), greaterThanOrEqualTo(sumMinutes(regular) * .35));
     for (final key in _levels.keys.where((key) => key != 'psico')) {
       expect(of('psico'), greaterThan(of(key)), reason: key);
       expect(of(key), greaterThan(0), reason: key);
@@ -241,10 +84,10 @@ void main() {
   });
 
   test('simulados: poucos, longe da prova e sempre corrigidos', () {
-    final full = blocks.where(_isFullMock).toList();
+    final full = blocks.where(isFullMock).toList();
     expect(full, isNotEmpty);
     expect(full.length, lessThanOrEqualTo(3));
-    expect(_sum(full), lessThanOrEqualTo(_sum(blocks) * .2));
+    expect(sumMinutes(full), lessThanOrEqualTo(sumMinutes(blocks) * .2));
     for (var i = 1; i < full.length; i++) {
       expect(
         full[i].date.difference(full[i - 1].date).inDays,
@@ -266,7 +109,7 @@ void main() {
       final next = days.firstWhere(
         (day) => day.date.isAfter(mock.date) && day.blocks.isNotEmpty,
       );
-      final correction = next.blocks.where(_isCorrection).single;
+      final correction = next.blocks.where(isCorrection).single;
       expect(correction.minutes, inInclusiveRange(30, 45));
       expect(
         correction.reason,
@@ -278,11 +121,11 @@ void main() {
   test('revisão e cartões só depois do primeiro estudo do tópico', () {
     final studied = <(String, String?)>{};
     for (final day in days) {
-      for (final b in day.blocks.where(_isRecall)) {
+      for (final b in day.blocks.where(isRecall)) {
         expect(
           studied,
           contains((b.subjectKey, b.topic)),
-          reason: '${_label(day.date)} ${b.subjectKey} ${b.topic}',
+          reason: '${dayLabel(day.date)} ${b.subjectKey} ${b.topic}',
         );
       }
       for (final b in day.blocks) {
@@ -292,7 +135,7 @@ void main() {
         }
       }
     }
-    expect(blocks.where(_isRecall), isNotEmpty);
+    expect(blocks.where(isRecall), isNotEmpty);
   });
 
   test('matéria difícil ou nova começa pela teoria', () {
@@ -310,14 +153,14 @@ void main() {
       expect(
         day.blocks.length,
         lessThanOrEqualTo(day.availableMinutes <= 120 ? 3 : 5),
-        reason: _label(day.date),
+        reason: dayLabel(day.date),
       );
       for (final b in day.blocks) {
-        final reason = '${_label(day.date)} ${b.subjectKey} ${b.activity}';
+        final reason = '${dayLabel(day.date)} ${b.subjectKey} ${b.activity}';
         expect(b.minutes % 5, 0, reason: reason);
         expect(b.reason, isNotEmpty, reason: reason);
         final range = switch (b.activity) {
-          _ when _isCorrection(b) => (20, 45),
+          _ when isCorrection(b) => (20, 45),
           StudyActivity.mockExam => (90, 240),
           StudyActivity.essay => (20, 60),
           StudyActivity.review || StudyActivity.flashcards => (10, 15),
@@ -334,7 +177,7 @@ void main() {
       b.activity == StudyActivity.questions;
   bool active(StudyCalendarBlock b) =>
       b.subjectKey != wholeExamKey &&
-      (b.activity == StudyActivity.questions || _isRecall(b));
+      (b.activity == StudyActivity.questions || isRecall(b));
 
   test('cada tópico novo é retomado de memória em 1 a 3 dias', () {
     final first = <(String, String?), DateTime>{};
@@ -355,7 +198,7 @@ void main() {
               b.date.difference(date).inDays <= 3,
         ),
         isNotEmpty,
-        reason: '${_label(date)} $subject $topic',
+        reason: '${dayLabel(date)} $subject $topic',
       );
     }
   });
@@ -382,7 +225,7 @@ void main() {
     final closing = blocks.where(
       (b) =>
           b.subjectKey == 'psico' &&
-          !_isRecall(b) &&
+          !isRecall(b) &&
           !b.date.isBefore(from) &&
           _examDate.difference(b.date).inDays > 2,
     );
@@ -415,7 +258,11 @@ void main() {
         continue;
       }
       if (used.toSet().length < _themes.length) {
-        expect(used, isNot(contains(essay.topic)), reason: _label(essay.date));
+        expect(
+          used,
+          isNot(contains(essay.topic)),
+          reason: dayLabel(essay.date),
+        );
       }
       used.add(essay.topic);
     }
@@ -427,11 +274,11 @@ void main() {
   });
 
   test('cada simulado completo é corrigido e depois refeito', () {
-    for (final mock in blocks.where(_isFullMock)) {
+    for (final mock in blocks.where(isFullMock)) {
       final next = days.firstWhere(
         (day) => day.date.isAfter(mock.date) && day.blocks.isNotEmpty,
       );
-      final correction = next.blocks.where(_isCorrection).single;
+      final correction = next.blocks.where(isCorrection).single;
       expect(correction.minutes, 45);
       final retry = blocks.where((b) {
         final after = b.date.difference(mock.date).inDays;
@@ -447,23 +294,108 @@ void main() {
     final eve = _examDate.subtract(const Duration(days: 1));
     final counted = days.where((day) => day.date.isBefore(eve));
     final available = counted.fold(0, (n, day) => n + day.availableMinutes);
-    final planned = _sum(counted.expand((day) => day.blocks));
+    final planned = sumMinutes(counted.expand((day) => day.blocks));
     expect(planned, greaterThanOrEqualTo(available * .85));
 
     final regular = blocks
-        .where((b) => b.activity != StudyActivity.mockExam && !_isCorrection(b))
+        .where((b) => b.activity != StudyActivity.mockExam && !isCorrection(b))
         .toList();
     double share(String key) =>
-        _sum(regular.where((b) => b.subjectKey == key)) / _sum(regular);
+        sumMinutes(regular.where((b) => b.subjectKey == key)) /
+        sumMinutes(regular);
     expect(share('atu'), lessThanOrEqualTo(share('mat') + .02));
     expect(share('psico'), greaterThanOrEqualTo(.38));
+  });
+
+  test('fatias do v4: específica, teoria e revisão de memória', () {
+    final regular = blocks.where(
+      (b) => b.activity != StudyActivity.mockExam && !isCorrection(b),
+    );
+    final psico = sumMinutes(regular.where((b) => b.subjectKey == 'psico'));
+    expect(psico / sumMinutes(regular), inInclusiveRange(.38, .45));
+    final theory = blocks.where((b) => b.activity == StudyActivity.theory);
+    expect(sumMinutes(theory), greaterThanOrEqualTo(sumMinutes(blocks) * .15));
+    expect(
+      sumMinutes(blocks.where(isRecall)),
+      greaterThanOrEqualTo(sumMinutes(blocks) * .08),
+    );
+  });
+
+  test(
+    'matéria leve só repete tópico fora da retomada depois de ver todos',
+    () {
+      final closing = _examDate.subtract(
+        Duration(
+          days: finalStretchFor(_examDate.difference(days.first.date).inDays),
+        ),
+      );
+      for (final key in _levels.keys.where((key) => key != 'psico')) {
+        final first = <String?, DateTime>{};
+        for (final b in blocks) {
+          if (b.subjectKey != key || !b.date.isBefore(closing)) continue;
+          final seen = first[b.topic];
+          if (seen == null) {
+            first[b.topic] = b.date;
+          } else if (first.length < _topics[key]!.length) {
+            expect(
+              b.date.difference(seen).inDays,
+              lessThanOrEqualTo(spacedRetakeDeadline),
+              reason: '${dayLabel(b.date)} $key ${b.topic}',
+            );
+          }
+        }
+      }
+    },
+  );
+
+  test('diagnóstico ruim em Matemática muda a semana seguinte', () {
+    Run plan(double math) =>
+        run(cetrede(weeks: 3, results: true, skill: {'mat': math}));
+    final bad = plan(.05), good = plan(.95);
+    List<String> second(Run result) => [
+      for (final day in result.weeks[1].days)
+        for (final b in day.blocks)
+          '${b.date.day} ${b.subjectKey} ${b.activity.name} ${b.minutes}',
+    ];
+    int math(Run result) => sumMinutes(
+      result.weeks
+          .skip(1)
+          .expand((week) => week.days)
+          .expand((day) => day.blocks)
+          .where((b) => b.subjectKey == 'mat'),
+    );
+    expect(second(bad), isNot(second(good)));
+    // As retomadas da primeira semana seguram parte da segunda: o tempo a
+    // mais aparece somando as duas semanas seguintes.
+    expect(math(bad), greaterThan(math(good)));
+  });
+
+  test('a 7 dias da prova o plano é de emergência', () {
+    final result = run(cetrede(start: DateTime.utc(2027, 1, 10), weeks: 1));
+    final week = result.weeks.single;
+    expect(result.blocks.where(isFullMock), isEmpty);
+    final mini = result.blocks.where((b) => b.topic == miniMockTopic);
+    expect(mini.length, lessThanOrEqualTo(1));
+    for (final b in mini) {
+      expect(b.minutes, inInclusiveRange(minMiniMock, maxMiniMock));
+    }
+    expect(
+      result.blocks.where(
+        (b) => b.activity == StudyActivity.essay && b.minutes >= minEssayBlock,
+      ),
+      hasLength(1),
+    );
+    expect(
+      week.days.expand((day) => day.issues).map((i) => i.kind),
+      contains(CalendarIssueKind.emergency),
+    );
   });
 
   test('a véspera só tem revisão leve', () {
     final eve = days.firstWhere((day) => day.date == DateTime.utc(2027, 1, 16));
     expect(eve.blocks, isNotEmpty);
-    expect(eve.blocks.every(_isRecall), isTrue);
-    expect(_sum(eve.blocks), lessThanOrEqualTo(60));
+    expect(eve.blocks.every(isRecall), isTrue);
+    expect(sumMinutes(eve.blocks), lessThanOrEqualTo(60));
     final exam = days.firstWhere((day) => day.date == _examDate);
     expect(exam.blocks, isEmpty);
   });
@@ -476,74 +408,4 @@ void main() {
     expect(reasons('psico'), contains('Vale cerca de 60% da sua nota e'));
     expect(reasons('mat'), contains('4% da sua nota (estimado)'));
   });
-}
-
-/// Plano legível para inspeção.
-void _write(List<StudyCalendar> weeks, List<StudyCalendarBlock> blocks) {
-  final out = StringBuffer('# Cenário CETREDE\n\n## Resumo\n');
-  final bySubject = <String, int>{}, byActivity = <String, int>{};
-  for (final b in blocks) {
-    final subject = _isCorrection(b)
-        ? 'Correção de simulado'
-        : b.activity == StudyActivity.mockExam
-        ? 'Simulado'
-        : b.activity == StudyActivity.essay
-        ? 'Redação'
-        : _names[b.subjectKey]!;
-    bySubject[subject] = (bySubject[subject] ?? 0) + b.minutes;
-    final activity = _isCorrection(b) ? 'correction' : b.activity.name;
-    byActivity[activity] = (byActivity[activity] ?? 0) + b.minutes;
-  }
-  final total = _sum(blocks);
-  final regular = _sum(
-    blocks.where(
-      (b) => b.activity != StudyActivity.mockExam && !_isCorrection(b),
-    ),
-  );
-  out.writeln('- Total: $total min (regular: $regular min)');
-  for (final entry in bySubject.entries) {
-    out.writeln(
-      '- ${entry.key}: ${entry.value} min '
-      '(${(entry.value * 100 / total).toStringAsFixed(1)}% do total, '
-      '${(entry.value * 100 / regular).toStringAsFixed(1)}% do regular)',
-    );
-  }
-  for (final entry in byActivity.entries) {
-    out.writeln('- [${entry.key}]: ${entry.value} min');
-  }
-  String dates(bool Function(StudyCalendarBlock) test) => blocks
-      .where(test)
-      .map((b) => '${_label(b.date)} (${b.minutes})')
-      .join(', ');
-  out
-    ..writeln(
-      '- Diagnóstico: ${dates((b) => b.topic == diagnosticTopic)}; '
-      'completos: ${dates(_isFullMock)}',
-    )
-    ..writeln('- Redações: ${dates((b) => b.activity == StudyActivity.essay)}');
-  for (final (w, week) in weeks.indexed) {
-    out.writeln('\n## Semana ${w + 1}');
-    for (final day in week.days) {
-      if (day.date.isAfter(_examDate)) continue;
-      final label = _label(day.date);
-      if (day.blocks.isEmpty) {
-        out.writeln('- $label: (sem estudo)');
-      }
-      for (final b in day.blocks) {
-        out.writeln(
-          '- $label · ${b.minutes} min · ${_names[b.subjectKey]} · '
-          '${b.activity.name}${b.topic == null ? '' : ' (${b.topic})'} — '
-          '${b.reason}',
-        );
-      }
-      for (final issue in day.issues) {
-        out.writeln(
-          '  - aviso: ${issue.kind.name}'
-          '${issue.topic == null ? '' : ' (${issue.topic})'}',
-        );
-      }
-    }
-  }
-  Directory('build').createSync(recursive: true);
-  File('build/cenario_cetrede.md').writeAsStringSync(out.toString());
 }

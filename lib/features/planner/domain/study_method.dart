@@ -5,14 +5,13 @@ library;
 import 'dart:math' show max, min;
 
 import '../../goal/domain/goal.dart';
-import 'study_profile.dart';
+import 'study_regime.dart';
 
 const maxDailyStudy = 360;
 const maxSubjectPerDay = 120;
 const finalStretchDays = 28;
 
-/// Matéria que sozinha vale metade da nota pode ocupar mais da semana.
-const heavyShare = 0.5;
+/// Matéria que sozinha decide a nota pode ocupar mais da semana, até esta parte.
 const heavyCap = 0.5;
 
 /// A partir desta parte da nota, a matéria precisa abrir todos os tópicos antes
@@ -32,9 +31,14 @@ const lowMastery = 0.45;
 // Retomadas depois do primeiro contato com um tópico, em dias.
 const retakeDeadline = 3;
 const lowRetakeDeadline = 2;
-const spacedRetakeStart = 7;
+const spacedRetakeStart = 5;
 const spacedRetakeDeadline = 10;
-const lowSpacedRetakeDeadline = 8;
+
+/// Matéria que decide a nota (e domínio baixo) volta mais cedo.
+const coreSpacedRetakeDeadline = 8;
+
+/// Minutos por tópico para o primeiro contato e as voltas dele.
+const minutesPerTopic = 80;
 
 /// Dias de reta final: um terço da preparação, entre duas e quatro semanas.
 int finalStretchFor(int preparationDays) =>
@@ -45,8 +49,16 @@ const minReviewBlock = 10;
 const maxReviewBlock = 15;
 const minPracticeBlock = 25;
 const maxPracticeBlock = 35;
+
+/// Em dias de mais de 4 h as questões vão até 60 min: com cinco atividades,
+/// blocos curtos deixariam o tempo sobrando.
+int maxPracticeFor(int available) =>
+    available > 240 ? maxDeepBlock : maxPracticeBlock;
 const minDeepBlock = 40;
 const maxDeepBlock = 60;
+
+/// Teto da teoria na matéria que decide a nota.
+const coreTheoryBlock = 45;
 const minEssayBlock = 50;
 const maxEssayBlock = 60;
 const rewriteBlock = 25;
@@ -55,8 +67,6 @@ const maxCorrectionBlock = 45;
 const minRetryBlock = 30;
 const maxExamEveStudy = 60;
 
-/// Simulado completo no máximo a cada duas semanas.
-const mockSpacingDays = 14;
 const maxDiagnosticBlock = 120;
 
 const dailyCapMessage =
@@ -73,7 +83,7 @@ int studyBudget(int available) {
 }
 
 /// Máximo de atividades num dia: menos trocas em dias curtos.
-int maxActivities(int available) => available <= 120 ? 3 : 5;
+int maxActivities(int available) => dayRules(available).activities;
 
 /// Domínio estimado: os acertos pesam mais conforme as respostas acumulam.
 /// O nível declarado vale como 20 respostas de partida.
@@ -87,51 +97,10 @@ double subjectMastery(SubjectLevel level, int attempted, int correct) {
   return (correct + 20 * start) / (attempted + 20);
 }
 
-double subjectPriority(double weight, double mastery) =>
-    weight * max(0.85 - mastery, 0.05);
-
 /// Teto de uma matéria na semana. Com menos de quatro matérias, 30% deixaria
 /// tempo sem dono, então o teto sobe.
 double weeklyCap(int subjects) =>
     subjects == 0 ? 1 : min(1, max(0.30, 1.2 / subjects));
-
-/// Fatias proporcionais à prioridade; o que passa do teto vai para as demais.
-/// As matérias em [heavy] podem chegar a [heavyCap]. [limits] baixa o teto de
-/// uma matéria; é ignorado quando deixaria tempo sem dono.
-Map<String, double> cappedShares(
-  Map<String, double> priorities, {
-  Set<String> heavy = const {},
-  Map<String, double> limits = const {},
-}) {
-  final cap = weeklyCap(priorities.length);
-  double base(String key) => heavy.contains(key) ? max(cap, heavyCap) : cap;
-  double limited(String key) => min(base(key), limits[key] ?? 1);
-  final useLimits =
-      priorities.keys.fold(0.0, (sum, key) => sum + limited(key)) >= 1;
-  double capOf(String key) => useLimits ? limited(key) : base(key);
-  final shares = <String, double>{};
-  final open = {...priorities};
-  var left = 1.0;
-  while (open.isNotEmpty) {
-    final total = open.values.fold(0.0, (a, b) => a + b);
-    final over = [
-      for (final entry in open.entries)
-        if (left * entry.value / total > capOf(entry.key)) entry.key,
-    ];
-    if (over.isEmpty) {
-      for (final entry in open.entries) {
-        shares[entry.key] = left * entry.value / total;
-      }
-      break;
-    }
-    for (final key in over) {
-      shares[key] = capOf(key);
-      left -= capOf(key);
-      open.remove(key);
-    }
-  }
-  return shares;
-}
 
 /// Segura as fatias a [maxWeeklyShift] das da semana anterior, mantendo o total.
 Map<String, double> limitShift(
@@ -164,29 +133,6 @@ Map<String, double> limitShift(
 int maxIdleDays(int? daysToExam) =>
     daysToExam == null ? 7 : (daysToExam * 0.15).round().clamp(2, 14);
 
-/// Proporção da semana, em percentuais.
-typedef ActivityMix = ({int theory, int questions, int review});
-
-ActivityMix activityMix({
-  required StudyFocus focus,
-  required int? daysToExam,
-  required double mastery,
-}) {
-  if (focus == StudyFocus.finalReview) {
-    return (theory: 0, questions: 65, review: 35);
-  }
-  if (daysToExam != null && daysToExam <= finalStretchDays) {
-    return (theory: 10, questions: 60, review: 30);
-  }
-  if (focus == StudyFocus.questions) {
-    return (theory: 10, questions: 70, review: 20);
-  }
-  if ((daysToExam != null && daysToExam <= 42) || mastery >= 0.5) {
-    return (theory: 30, questions: 50, review: 20);
-  }
-  return (theory: 50, questions: 35, review: 15);
-}
-
 const mockExamReason = 'Simulado: mede seu ritmo na prova inteira';
 const diagnosticReason = 'Diagnóstico: mostra de onde você parte';
 const mockReviewReason =
@@ -194,8 +140,20 @@ const mockReviewReason =
 const mockRetryReason =
     'Refazer sem olhar a solução os erros e chutes do simulado';
 const workedExampleReason = 'Exemplo resolvido e depois você tenta sozinho';
-const essayReason = 'Redação: treinar antes evita travar na prova';
-const rewriteReason = 'Reescrever a redação: corrigir é o que sobe a nota';
+const essayRubric =
+    'corrija pela grade da banca e escolha 2 erros para não repetir';
+const essayReason = 'Redação: $essayRubric';
+const rewriteReason =
+    'Reescrever a redação sem os 2 erros que você escolheu: '
+    'é o que sobe a nota';
+const miniMockReason = 'Mini-simulado: ajusta o ritmo sem gastar a reta final';
+const emergencyMessage =
+    'Faltam poucos dias: plano de reta final, focado no que mais rende.';
+
+/// Saldo de viabilidade, em horas arredondadas para cima e para baixo.
+String feasibilityMessage(int needed, int available) =>
+    'Faltam ~${(needed / 60).ceil()} h de conteúdo; até a prova você tem '
+    '~${available ~/ 60} h.';
 const reviewReason = 'Revisão: rever agora evita esquecer';
 const flashcardReason = 'Cartões: lembrar de cabeça fixa o conteúdo';
 const examEveReason = 'Véspera da prova: só uma revisão leve';

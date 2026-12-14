@@ -36,6 +36,10 @@ StudyInsights localStudyInsights({
   return analyzeStudySessions(observations(), referenceLocal: referenceLocal);
 }
 
+/// O desempenho que pesa na alocação é o das últimas quatro semanas
+/// praticadas de cada matéria.
+const _performanceWindow = Duration(days: 28);
+
 // Só vínculos explícitos ou equivalências de nome, nunca busca por fragmentos.
 List<String> _catalogIds(String name, ExamCatalog catalog) {
   final normalized = fold(name).replaceFirst(RegExp(r'^nocoes de '), '');
@@ -122,14 +126,23 @@ Map<String, StudyInventory> localInventory({
     final found = [for (final id in ids) ?grade?.subjects[id]];
     if (found.isNotEmpty) shares[key] = found.fold(0.0, (a, b) => a + b);
   }
-  // Mínimo da matéria ou, sem ele, o do bloco em que ela cai.
-  int? minimumOf(List<String> ids) =>
-      summed(exam?.minimums, ids) ??
-      exam?.blocks
-          .where((block) => block.subjects.any(ids.contains))
-          .map((block) => block.minimumCorrect)
-          .nonNulls
-          .firstOrNull;
+  // Mínimo da matéria ou, sem ele, o do bloco em que ela cai; a proporção é
+  // sobre as questões de onde o mínimo veio.
+  (int?, double?) minimumOf(List<String> ids) {
+    double? ratio(int minimum, int? questions) =>
+        questions == null || questions == 0 ? null : minimum / questions;
+    if (summed(exam?.minimums, ids) case final minimum?) {
+      return (minimum, ratio(minimum, summed(exam?.questions, ids)));
+    }
+    for (final block in exam?.blocks ?? const <ExamBlock>[]) {
+      final minimum = block.minimumCorrect;
+      if (minimum != null && block.subjects.any(ids.contains)) {
+        return (minimum, ratio(minimum, block.questions));
+      }
+    }
+    return (null, null);
+  }
+
   // Matéria sem número informado entra com a média das demais.
   final neutral = shares.isEmpty
       ? 1.0
@@ -146,7 +159,7 @@ Map<String, StudyInventory> localInventory({
         allowed.isEmpty || allowed.contains(_canonicalTopic(value));
     final keys = <(StudyActivity, String?), String>{};
     final questions = <String>{}, reviews = <String>{}, cards = <String>{};
-    var attempted = 0, correct = 0;
+    final answered = <(int, bool)>[];
     final studied = <String>{};
     for (final attempt in bank.attempts) {
       final q = bank.byId[attempt.questionId];
@@ -157,10 +170,17 @@ Map<String, StudyInventory> localInventory({
           !accepts(q.topic)) {
         continue;
       }
-      attempted++;
       studied.add(q.topic);
-      if (attempt.expected == attempt.selected) correct++;
+      answered.add((
+        attempt.answeredMillis,
+        attempt.expected == attempt.selected,
+      ));
     }
+    final since =
+        answered.fold(0, (latest, a) => a.$1 > latest ? a.$1 : latest) -
+        _performanceWindow.inMilliseconds;
+    final recent = answered.where((a) => a.$1 >= since).toList();
+    final (minimum, ratio) = minimumOf(ids);
     for (final source in ids) {
       for (final topic in (topics[source] ?? const <String>{}).where(accepts)) {
         questions.add(topic);
@@ -188,9 +208,10 @@ Map<String, StudyInventory> localInventory({
       shareEstimated: ids.any((id) => grade?.estimated.contains(id) ?? false),
       essayShare: goal.essay == true ? grade?.essay : null,
       studiedTopics: studied,
-      minimumCorrect: minimumOf(ids),
-      attempted: attempted,
-      correct: correct,
+      minimumCorrect: minimum,
+      minimumRatio: ratio,
+      attempted: recent.length,
+      correct: recent.where((a) => a.$2).length,
       contentKeys: keys,
       topics: {
         StudyActivity.theory: reading.isEmpty ? [null] : reading,

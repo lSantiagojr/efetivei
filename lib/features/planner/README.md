@@ -15,66 +15,61 @@ um cronograma completo.
 
 ## Como a semana é montada
 
-As regras puras ficam em `study_method.dart`; o calendário, em
-`study_calendar.dart` (tipos e API) e `study_scheduler.dart` (distribuição).
+Cada arquivo de `domain/` faz uma coisa:
 
-- **Tempo do dia:** cerca de 15% ficam de folga (passos de 5 min). O teto é de
-  6 h; acima disso o plano avisa. Até 120 min disponíveis entram no máximo 3
-  atividades, acima disso 5. As durações esticam dentro da faixa do tipo para
-  preencher o dia.
+| Arquivo | Papel |
+| --- | --- |
+| `study_regime.dart` | Regimes por prazo e por tempo diário, numa tabela |
+| `study_allocation.dart` | Minutos de cada matéria na semana (programação dinâmica) |
+| `study_scheduler.dart` | Encaixe guloso dos blocos em cada dia: a solução inicial |
+| `study_search.dart` | Busca local determinística que só aceita trocas melhores |
+| `plan_audit.dart` | Regras duras e nota de 0 a 100, usada pela busca e pelos testes |
+| `study_method.dart` | Durações, limites, retomadas e textos dos motivos |
+
+- **Prazo até a prova:** emergência (até 10 dias: foca no que mais rende, sem
+  simulado completo, com aviso), curto (até 42: simulado a cada 14 dias),
+  padrão (até 120: simulado a cada 14 dias a partir do 29º) e longo ou sem data
+  (simulado mensal, redação quinzenal nas 8 primeiras semanas). Cada regime tem
+  um alvo de teoria, questões, correção, memória, redação e prova cronometrada.
+- **Tempo do dia:** até 45 min, um bloco e uma revisão curta; até 150 min, três
+  atividades; acima, cinco. Teto de 6 h por dia e 120 min por matéria.
 - **Peso na nota:** `CatalogExam.gradeShares` usa `blocos` (questões × pontos ×
-  peso) e `redacao` (peso × pontos). Sem blocos, usa a proporção de `questoes`,
-  marcada como estimada.
-- **Domínio:** `(acertos + 20·p0) / (respostas + 20)`, com p0 de 0,35 (nunca
-  estudei), 0,45 (difícil), 0,55 (médio) ou 0,75 (fácil).
-- **Fatia de cada matéria:** proporcional a `peso × max(0,85 − domínio; 0,05)`,
-  com teto de 30% (maior com menos de quatro matérias) ou 50% se ela vale metade
-  da nota, e nunca acima de 2,5× a parte dela entre as objetivas. Difícil com
-  mínimo eliminatório não fica atrás de matéria nunca estudada. Matéria parada
-  há N dias (15% dos dias até a prova, entre 5 e 14; 7 sem data) ganha um contato.
-- **Semana a semana:** com respostas registradas, a fatia fica a até 5 pontos da
-  que a matéria teve nos 7 dias anteriores, sem cobrar atraso antigo. O limite
-  vale para a fatia calculada; blocos inteiros podem passar um pouco dele. O
-  modelo não guarda resultado de simulado, então ele não entra na conta.
-- **Tópicos:** seguem a ordem do acervo. Difícil ou nunca estudada começa pela
-  teoria (exemplo resolvido e prática); média começa pelas questões; fácil fica
-  nas questões. Revisão e cartões só depois de um estudo em dia anterior. Revisão
-  manual e **somente revisar** são pedidos do aluno e não passam por essa trava.
-- **Retomadas:** todo tópico novo volta em 1 a 3 dias (1 a 2 com domínio abaixo
-  de 45%), com questões ou, sem elas, cartões ou revisão. Um tópico só é aberto
-  se houver vaga para essa volta. A segunda volta, de 7 a 10 dias, entra quando
-  cabe; na matéria que decide a nota, abrir tópico vem antes.
-- **Matéria que decide a nota** (30% ou mais e acima da média): abre todos os tópicos antes da reta
-  final dela (um terço da preparação, entre 14 e 28 dias) e, nela, só tem casos
-  inéditos sem consulta e revisão da teoria dos erros. O que não couber vira o
-  aviso `uncoveredTopic`.
+  peso) e `redacao`. Sem blocos, usa a proporção de `questoes`, marcada como
+  estimada.
+- **Domínio:** `(acertos + 20·p0) / (respostas + 20)`, com p0 pelo nível
+  declarado. No app, contam as respostas das últimas quatro semanas praticadas.
+- **Fatia da matéria:** maximiza `Σ valor·(1 − e^(−x/τ))`, em que o valor é o
+  peso vezes o que falta dominar, mais o risco de ficar abaixo do mínimo
+  eliminatório. A fatia muda no máximo 5 pontos de uma semana para a outra.
+- **Tópicos:** matéria difícil ou nova começa pela teoria. Matéria leve abre os
+  tópicos antes de repetir. Todo tópico novo volta em 1 a 3 dias; o de matéria
+  que vale 30% ou mais volta de novo em 5 a 8 dias.
+- **Reta final:** quem decide a nota vira treino sem consulta. Nos dois últimos
+  dias não há teoria e a véspera só tem revisão leve.
+- **Viabilidade:** se o conteúdo não visto não cabe até a prova, o plano avisa
+  quantas horas faltam (`contentDeficit`).
 
 | Atividade | Minutos |
 | --- | --- |
 | Revisão e cartões | 10 a 15 |
-| Questões | 25 a 35 |
-| Teoria | 25 a 60 (nova ou difícil, a mais de 14 dias da prova: 40 a 60) |
+| Questões | 25 a 35 (até 60 em dias de mais de 4 h) |
+| Teoria | 25 a 60 |
 | Redação / reescrita | 50 a 60 (40 se nenhum dia comporta) / 20 a 25 |
 | Correção do simulado / refação | 20 a 45 / 30 a 45 |
-
-A proporção de teoria, questões e revisão da fase (`activityMix`) decide a
-revisão extra da reta final e o que fazer quando os tópicos já foram vistos. A
-28 dias da prova, matéria fraca e de peso pequeno não é aberta; nos dois últimos
-dias não há teoria, e na véspera só revisão leve de até 60 min. Cada bloco guarda
-um motivo (`reason`), mostrado ao aluno.
+| Mini-simulado (emergência) | 60 a 90 |
 
 Desativar `spacedReview` desliga revisões por erros e cartões; a revisão manual
 continua. No pedido de **somente revisar**, sem material o tempo fica livre.
 
+Os testes rodam um banco de alunos sintéticos e gravam as notas em
+`build/personas.md`.
+
 ### Simulados e redação
 
-Usam a chave `wholeExamKey`, pois são da prova toda. Há um diagnóstico de até
-120 min no começo (quando a prova completa passa disso). Os completos vêm a cada
-duas semanas, contando de trás para frente até a janela de 7 a 13 dias antes da
-prova, e só entram se couberem em 40% de uma semana normal. A sessão seguinte é
-para pontuar e separar erros e chutes; de 2 a 4 dias depois do simulado completo,
-eles são refeitos sem olhar a solução. Há uma redação por semana, no dia de mais
-tempo, e a reescrita na semana seguinte. Os temas não se repetem enquanto houver
+Usam a chave `wholeExamKey`, pois são da prova toda. Há um diagnóstico no começo
+quando a prova completa passa de 120 min. Os completos são corrigidos na sessão
+seguinte e refeitos de 2 a 4 dias depois. A reescrita da redação vem com dois
+erros escolhidos para corrigir, e os temas não se repetem enquanto houver
 inédito; se não derem até a prova, o plano avisa (`fewEssayThemes`).
 
 ## Evidências e escolhas de produto

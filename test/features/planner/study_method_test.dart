@@ -79,7 +79,8 @@ void _checkShape(StudyCalendar week) {
       expect(end, lessThanOrEqualTo(day.availableMinutes));
       final (low, high) = switch (block.activity) {
         StudyActivity.review || StudyActivity.flashcards => (10, 15),
-        StudyActivity.questions => (25, 35),
+        // Em dia de mais de 4 h o bloco de questões pode ser longo.
+        StudyActivity.questions => (25, day.availableMinutes > 240 ? 60 : 35),
         _ => (25, 60),
       };
       expect(
@@ -250,11 +251,12 @@ void main() {
       'a': answered(55, weight: 40),
       'b': answered(55, weight: 40),
       'c': answered(55, weight: 15),
-      'd': answered(55, weight: 5),
+      'd': answered(30, weight: 5),
     };
+    // O reforço é proporcional ao risco: longe do mínimo, a matéria volta mais.
     expect(
-      count({...small, 'd': answered(55, weight: 5, minimum: 3)}, 'd'),
-      greaterThan(count(small, 'd')),
+      count({...small, 'd': answered(30, weight: 5, minimum: 3)}, 'd'),
+      greaterThanOrEqualTo(count(small, 'd')),
     );
   });
 

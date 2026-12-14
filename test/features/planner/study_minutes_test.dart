@@ -1,6 +1,9 @@
 import 'package:efetivei/features/goal/domain/goal.dart';
+import 'package:efetivei/features/planner/domain/study_allocation.dart';
+import 'package:efetivei/features/planner/domain/study_calendar.dart';
 import 'package:efetivei/features/planner/domain/study_method.dart';
 import 'package:efetivei/features/planner/domain/study_profile.dart';
+import 'package:efetivei/features/planner/domain/study_regime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -19,46 +22,96 @@ void main() {
   });
 
   test('dias curtos têm menos atividades', () {
-    expect(maxActivities(40), 3);
-    expect(maxActivities(120), 3);
-    expect(maxActivities(121), 5);
+    // Até 45 min: uma atividade e uma revisão curta.
+    expect(maxActivities(40), 2);
+    expect(maxActivities(46), 3);
+    expect(maxActivities(150), 3);
+    expect(maxActivities(151), 5);
     expect(maxActivities(1440), 5);
   });
 
   test('os acertos corrigem o nível declarado aos poucos', () {
     expect(subjectMastery(SubjectLevel.never, 0, 0), .35);
     expect(subjectMastery(SubjectLevel.never, 20, 20), closeTo(.675, 1e-9));
-    expect(
-      subjectPriority(1, subjectMastery(SubjectLevel.easy, 200, 200)),
-      closeTo(.05, 1e-9),
-    );
   });
 
-  test('o teto semanal só sobe quando há poucas matérias', () {
-    expect(cappedShares({'a': 9, 'b': 1, 'c': 1, 'd': 1, 'e': 1})['a'], .3);
-    final two = cappedShares({'a': 9, 'b': 1});
-    expect(two['a'], closeTo(.6, 1e-9));
-    expect(two['b'], closeTo(.4, 1e-9));
-    // Quem vale metade da nota pode passar do teto comum.
-    final heavy = cappedShares(
-      {'a': 9, 'b': 1, 'c': 1, 'd': 1, 'e': 1},
-      heavy: {'a'},
+  test('a semana dá zero ou pelo menos um bloco, dentro do teto', () {
+    SubjectInfo subject(double value, {double cap = .3}) => (
+      weight: .2,
+      mastery: .55,
+      deficit: 0,
+      value: value,
+      topics: 6,
+      core: false,
+      eliminatory: false,
+      cap: cap,
     );
-    expect(heavy['a'], .5);
-    expect(heavy['b'], closeTo(.125, 1e-9));
+    final info = {
+      'a': subject(.3, cap: .5),
+      for (final key in ['b', 'c', 'd', 'e']) key: subject(.03),
+    };
+    final full = allocateMinutes(info, 600);
+    expect(full.values.reduce((a, b) => a + b), 600);
+    expect(full['a'], inInclusiveRange(250, 300));
+    expect(full.values, everyElement(greaterThanOrEqualTo(minPracticeBlock)));
+    // Sem tempo para todas, quem vale menos fica com zero, nunca com pedaço.
+    final short = allocateMinutes(info, 60);
+    expect(short['a'], greaterThanOrEqualTo(25));
+    expect(short.values.where((m) => m > 0), everyElement(greaterThan(20)));
+    expect(short.values, contains(0));
   });
 
-  test('a proporção muda com a fase e com o foco', () {
-    ActivityMix mix(int? days, double mastery, [StudyFocus? focus]) =>
-        activityMix(
-          focus: focus ?? StudyFocus.adaptive,
-          daysToExam: days,
-          mastery: mastery,
+  test('o mínimo ameaçado aumenta a parte da matéria', () {
+    Map<String, int> week(int correct) => allocateMinutes(
+      subjectInfo(
+        const Goal(
+          exam: 'Teste',
+          levels: {'a': SubjectLevel.medium, 'b': SubjectLevel.medium},
+        ),
+        {
+          'a': StudyInventory(weight: 3),
+          'b': StudyInventory(
+            minimumCorrect: 5,
+            correct: correct,
+            attempted: 100,
+          ),
+        },
+      ),
+      300,
+    );
+    expect(week(20)['b'], greaterThan(week(90)['b']!));
+  });
+
+  test('o alvo por atividade muda com o regime, a fase e o foco', () {
+    expect(regimeFor(10), StudyRegime.emergency);
+    expect(regimeFor(42), StudyRegime.short);
+    expect(regimeFor(120), StudyRegime.standard);
+    expect(regimeFor(121), StudyRegime.long);
+    expect(regimeFor(null), StudyRegime.long);
+    for (final rules in regimeRules.values) {
+      for (final mix in [rules.mix, rules.closing]) {
+        expect(
+          mix.theory +
+              mix.questions +
+              mix.correction +
+              mix.recall +
+              mix.essay +
+              mix.timed,
+          100,
         );
-    expect(mix(null, .35), (theory: 50, questions: 35, review: 15));
-    expect(mix(200, .55), (theory: 30, questions: 50, review: 20));
-    expect(mix(28, .35), (theory: 10, questions: 60, review: 30));
-    expect(mix(null, .35, StudyFocus.finalReview).theory, 0);
+      }
+    }
+    final closing = targetMix(StudyRegime.short, closing: true);
+    final base = targetMix(StudyRegime.short, closing: false);
+    expect(closing.theory, lessThan(base.theory));
+    expect(
+      targetMix(
+        StudyRegime.long,
+        closing: false,
+        focus: StudyFocus.finalReview,
+      ).theory,
+      0,
+    );
     expect(maxIdleDays(null), 7);
     expect(maxIdleDays(5), 2);
     expect(maxIdleDays(60), 9);
