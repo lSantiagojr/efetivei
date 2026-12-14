@@ -18,24 +18,11 @@ void main() {
     }
   });
 
-  test('as matérias por dia seguem o tempo disponível', () {
-    expect(subjectsPerDay(40, 25), 1);
-    expect(subjectsPerDay(100, 70), 2);
-    expect(subjectsPerDay(101, 70), 3);
-    expect(subjectsPerDay(240, 200), 3);
-    expect(subjectsPerDay(241, 200), 4);
-    expect(subjectsPerDay(1440, 360), 6);
-  });
-
-  test('a repartição começa no mínimo, segue a prioridade e o teto', () {
-    expect(splitMinutes(100, {'a': 3, 'b': 1}, {'a': 120, 'b': 120}), {
-      'a': 75,
-      'b': 25,
-    });
-    expect(splitMinutes(200, {'a': 3, 'b': 1}, {'a': 90, 'b': 90}), {
-      'a': 90,
-      'b': 90,
-    });
+  test('dias curtos têm menos atividades', () {
+    expect(maxActivities(40), 3);
+    expect(maxActivities(120), 3);
+    expect(maxActivities(121), 5);
+    expect(maxActivities(1440), 5);
   });
 
   test('os acertos corrigem o nível declarado aos poucos', () {
@@ -52,6 +39,13 @@ void main() {
     final two = cappedShares({'a': 9, 'b': 1});
     expect(two['a'], closeTo(.6, 1e-9));
     expect(two['b'], closeTo(.4, 1e-9));
+    // Quem vale metade da nota pode passar do teto comum.
+    final heavy = cappedShares(
+      {'a': 9, 'b': 1, 'c': 1, 'd': 1, 'e': 1},
+      heavy: {'a'},
+    );
+    expect(heavy['a'], .45);
+    expect(heavy['b'], closeTo(.1375, 1e-9));
   });
 
   test('a proporção muda com a fase e com o foco', () {

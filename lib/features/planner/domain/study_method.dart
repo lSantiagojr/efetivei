@@ -8,12 +8,30 @@ import '../../goal/domain/goal.dart';
 import 'study_profile.dart';
 
 const maxDailyStudy = 360;
-const minSubjectBlock = 25;
-const minReviewBlock = 10;
-const maxReviewBlock = 25;
-const maxBlock = 90;
 const maxSubjectPerDay = 120;
 const finalStretchDays = 28;
+
+/// Matéria que sozinha vale metade da nota pode ocupar mais da semana.
+const heavyShare = 0.5;
+const heavyCap = 0.45;
+
+// Duração por tipo de atividade, em minutos múltiplos de 5.
+const minReviewBlock = 10;
+const maxReviewBlock = 15;
+const minPracticeBlock = 25;
+const maxPracticeBlock = 35;
+const minDeepBlock = 40;
+const maxDeepBlock = 60;
+const minEssayBlock = 50;
+const maxEssayBlock = 60;
+const rewriteBlock = 25;
+const minCorrectionBlock = 20;
+const maxCorrectionBlock = 45;
+const maxExamEveStudy = 60;
+
+/// Simulado completo no máximo a cada duas semanas.
+const mockSpacingDays = 14;
+const maxDiagnosticBlock = 120;
 
 const dailyCapMessage =
     'Mais de 6 h por dia rende pouco e cansa; montamos no máximo 6 h.';
@@ -24,20 +42,12 @@ int studyBudget(int available) {
   final withSlack = (available * 17 + 99) ~/ 100 * 5;
   return min(
     maxDailyStudy,
-    min(available, max(min(available, minSubjectBlock), withSlack)),
+    min(available, max(min(available, minPracticeBlock), withSlack)),
   );
 }
 
-/// Quantas matérias cabem num dia. [minutes] é o tempo para matérias, sem
-/// revisões, e decide a posição dentro das faixas maiores.
-int subjectsPerDay(int available, int minutes) {
-  final day = min(available, maxDailyStudy);
-  final byTime = (minutes / 60).round();
-  if (day <= 40) return 1;
-  if (day <= 100) return 2;
-  if (day <= 240) return byTime.clamp(3, 4);
-  return byTime.clamp(4, 6);
-}
+/// Máximo de atividades num dia: menos trocas em dias curtos.
+int maxActivities(int available) => available <= 120 ? 3 : 5;
 
 /// Domínio estimado: os acertos pesam mais conforme as respostas acumulam.
 /// O nível declarado vale como 20 respostas de partida.
@@ -60,8 +70,13 @@ double weeklyCap(int subjects) =>
     subjects == 0 ? 1 : min(1, max(0.30, 1.2 / subjects));
 
 /// Fatias proporcionais à prioridade; o que passa do teto vai para as demais.
-Map<String, double> cappedShares(Map<String, double> priorities) {
+/// As matérias em [heavy] podem chegar a [heavyCap].
+Map<String, double> cappedShares(
+  Map<String, double> priorities, {
+  Set<String> heavy = const {},
+}) {
   final cap = weeklyCap(priorities.length);
+  double capOf(String key) => heavy.contains(key) ? max(cap, heavyCap) : cap;
   final shares = <String, double>{};
   final open = {...priorities};
   var left = 1.0;
@@ -69,7 +84,7 @@ Map<String, double> cappedShares(Map<String, double> priorities) {
     final total = open.values.fold(0.0, (a, b) => a + b);
     final over = [
       for (final entry in open.entries)
-        if (left * entry.value / total > cap) entry.key,
+        if (left * entry.value / total > capOf(entry.key)) entry.key,
     ];
     if (over.isEmpty) {
       for (final entry in open.entries) {
@@ -78,8 +93,8 @@ Map<String, double> cappedShares(Map<String, double> priorities) {
       break;
     }
     for (final key in over) {
-      shares[key] = cap;
-      left -= cap;
+      shares[key] = capOf(key);
+      left -= capOf(key);
       open.remove(key);
     }
   }
@@ -113,61 +128,41 @@ ActivityMix activityMix({
   return (theory: 50, questions: 35, review: 15);
 }
 
-/// Reparte [minutes] entre matérias: cada uma começa no bloco mínimo e recebe
-/// passos de 5 minutos conforme a prioridade, sem passar do próprio teto.
-Map<String, int> splitMinutes(
-  int minutes,
-  Map<String, double> priorities,
-  Map<String, int> caps,
-) {
-  final result = {for (final key in priorities.keys) key: minSubjectBlock};
-  var left = minutes - minSubjectBlock * result.length;
-  while (left > 0) {
-    String? next;
-    var best = 0.0;
-    for (final entry in result.entries) {
-      if (entry.value >= caps[entry.key]!) continue;
-      final claim = priorities[entry.key]! / entry.value;
-      if (next == null || claim > best) {
-        next = entry.key;
-        best = claim;
-      }
-    }
-    if (next == null) break;
-    final step = min(min(5, left), caps[next]! - result[next]!);
-    result[next] = result[next]! + step;
-    left -= step;
-  }
-  return result;
-}
-
-const mockExamReason = 'Simulado: mede seu ritmo';
+const mockExamReason = 'Simulado: mede seu ritmo na prova inteira';
+const diagnosticReason = 'Diagnóstico: mostra de onde você parte';
+const mockReviewReason = 'Corrigir o simulado: cada erro vira o próximo alvo';
 const essayReason = 'Redação: treinar antes evita travar na prova';
+const rewriteReason = 'Reescrever a redação: corrigir é o que sobe a nota';
 const reviewReason = 'Revisão: rever agora evita esquecer';
 const flashcardReason = 'Cartões: lembrar de cabeça fixa o conteúdo';
+const examEveReason = 'Véspera da prova: só uma revisão leve';
+
+/// Texto do peso na nota; "estimado" quando o edital não separa por matéria.
+String shareText(double share, {required bool estimated}) =>
+    'cerca de ${max(1, (share * 100).round())}% da sua nota'
+    '${estimated ? ' (estimado)' : ''}';
 
 /// Por que esta matéria entrou no dia, com dado do aluno quando houver.
-/// [idleDays] é nulo quando a matéria ainda não apareceu em nenhum plano.
+/// [idleDays] vem preenchido quando a matéria entrou por estar parada.
 String subjectReason({
   required SubjectLevel level,
   required double mastery,
   required int attempted,
   required int correct,
   required double? examShare,
+  bool estimated = false,
   required bool eliminatory,
   required int? idleDays,
   required int? daysToExam,
 }) {
   if (daysToExam != null && daysToExam <= 2) {
-    return 'Véspera da prova: treine o que você já viu';
+    return 'Prova chegando: treine o que você já viu';
   }
-  if (idleDays != null && idleDays >= maxIdleDays(daysToExam)) {
+  if (idleDays != null) {
     return 'Faz $idleDays dias que esta matéria não aparece';
   }
-  if (eliminatory) return 'Tem mínimo de acertos: não pode ficar de fora';
   final accuracy = attempted >= 10 ? (correct * 100 / attempted).round() : null;
   if (examShare != null) {
-    final share = max(1, (examShare * 100).round());
     final stage = mastery < 0.45
         ? 'você ainda está começando'
         : accuracy != null
@@ -175,8 +170,9 @@ String subjectReason({
         : mastery < 0.65
         ? 'ainda dá para ganhar pontos'
         : 'vale manter o que você sabe';
-    return 'Vale $share% da prova e $stage';
+    return 'Vale ${shareText(examShare, estimated: estimated)} e $stage';
   }
+  if (eliminatory) return 'Tem mínimo de acertos: não pode ficar de fora';
   if (daysToExam != null && daysToExam <= finalStretchDays) {
     return 'Reta final: praticar rende mais agora';
   }

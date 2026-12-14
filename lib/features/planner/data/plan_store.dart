@@ -103,6 +103,7 @@ class PlanStore {
                 p.plan.blocks.any(
                   (b) =>
                       b.state == CalendarBlockState.planned &&
+                      b.subjectKey != wholeExamKey &&
                       !p.goal.levels.containsKey(b.subjectKey),
                 )
             ? invalid

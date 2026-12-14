@@ -111,16 +111,25 @@ Map<String, StudyInventory> localInventory({
   final exam = goal.catalogExamId == null
       ? null
       : catalog.exam(goal.catalogExamId!);
-  final total = exam?.questions.values.fold<int>(0, (a, b) => a + b) ?? 0;
+  final grade = exam?.gradeShares;
   int? summed(Map<String, int>? counts, List<String> ids) {
     final found = [for (final id in ids) ?counts?[id]];
     return found.isEmpty ? null : found.fold<int>(0, (a, b) => a + b);
   }
 
-  final shares = <String, double>{
-    for (final MapEntry(:key, value: ids) in links.entries)
-      if (summed(exam?.questions, ids) case final count?) key: count / total,
-  };
+  final shares = <String, double>{};
+  for (final MapEntry(:key, value: ids) in links.entries) {
+    final found = [for (final id in ids) ?grade?.subjects[id]];
+    if (found.isNotEmpty) shares[key] = found.fold(0.0, (a, b) => a + b);
+  }
+  // Mínimo da matéria ou, sem ele, o do bloco em que ela cai.
+  int? minimumOf(List<String> ids) =>
+      summed(exam?.minimums, ids) ??
+      exam?.blocks
+          .where((block) => block.subjects.any(ids.contains))
+          .map((block) => block.minimumCorrect)
+          .nonNulls
+          .firstOrNull;
   // Matéria sem número informado entra com a média das demais.
   final neutral = shares.isEmpty
       ? 1.0
@@ -138,6 +147,7 @@ Map<String, StudyInventory> localInventory({
     final keys = <(StudyActivity, String?), String>{};
     final questions = <String>{}, reviews = <String>{}, cards = <String>{};
     var attempted = 0, correct = 0;
+    final studied = <String>{};
     for (final attempt in bank.attempts) {
       final q = bank.byId[attempt.questionId];
       if (q == null ||
@@ -148,6 +158,7 @@ Map<String, StudyInventory> localInventory({
         continue;
       }
       attempted++;
+      studied.add(q.topic);
       if (attempt.expected == attempt.selected) correct++;
     }
     for (final source in ids) {
@@ -174,7 +185,10 @@ Map<String, StudyInventory> localInventory({
     result[key] = StudyInventory(
       weight: weights[key] ?? shares[key] ?? neutral,
       examShare: weights.containsKey(key) ? null : shares[key],
-      minimumCorrect: summed(exam?.minimums, ids),
+      shareEstimated: ids.any((id) => grade?.estimated.contains(id) ?? false),
+      essayShare: goal.essay == true ? grade?.essay : null,
+      studiedTopics: studied,
+      minimumCorrect: minimumOf(ids),
       attempted: attempted,
       correct: correct,
       contentKeys: keys,

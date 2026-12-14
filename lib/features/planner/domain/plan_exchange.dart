@@ -2,7 +2,11 @@ import 'dart:convert';
 
 import 'plan_edits.dart';
 import 'study_activity.dart';
+import 'study_calendar.dart' show wholeExamKey;
 import 'study_profile.dart';
+
+/// Nome, no modelo, dos blocos que são da prova toda.
+const wholeExamLabel = 'Prova toda';
 
 const _version = 1;
 const _maxBytes = 256 * 1024;
@@ -120,7 +124,7 @@ final class TemplateBlock {
 String encodeTemplate(SavedPlan plan, Map<String, String> subjectNames) {
   final keyByLabel = <String, String>{};
   String label(String key) {
-    final name = subjectNames[key];
+    final name = key == wholeExamKey ? wholeExamLabel : subjectNames[key];
     if (name == null) {
       throw const FormatException('Há uma matéria do plano sem nome.');
     }

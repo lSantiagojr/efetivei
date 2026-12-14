@@ -78,8 +78,10 @@ PlanEditResult previewPostponePlanBlock(
 
   int capacity(DateTime day, StudyCalendarBlock block) {
     if (routine.profile.strategy.schedule == ScheduleMode.fixed &&
-        !(routine.fixedWeekdays[day.weekday]?.contains(block.subjectKey) ??
-            false)) {
+        !(block.subjectKey == wholeExamKey
+            ? routine.fixedWeekdays[day.weekday]?.isNotEmpty ?? false
+            : routine.fixedWeekdays[day.weekday]?.contains(block.subjectKey) ??
+                  false)) {
       return 0;
     }
     return routine.profile.availableOn(day, examDate: examDate);

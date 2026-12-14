@@ -113,8 +113,17 @@ ImportPreview importWeek({
       return day != 0 ? day : a.startMinute.compareTo(b.startMinute);
     });
   for (final item in sorted) {
-    final id = match(item.subject);
     final activity = StudyActivity.values.byName(item.activity);
+    // Só redação e correção de simulado são da prova toda.
+    final whole =
+        item.subject == wholeExamLabel &&
+        (activity == StudyActivity.essay || activity == StudyActivity.review);
+    if (activity == StudyActivity.mockExam) {
+      throw const FormatException(
+        'Remova o simulado do modelo. A prova completa não está vinculada a este aparelho.',
+      );
+    }
+    final id = whole ? wholeExamKey : match(item.subject);
     if (routine.reviewOnly &&
         activity != StudyActivity.review &&
         activity != StudyActivity.flashcards) {
@@ -127,17 +136,15 @@ ImportPreview importWeek({
       skipped++;
       continue;
     }
-    if (activity == StudyActivity.mockExam) {
-      throw const FormatException(
-        'Remova o simulado do modelo. A prova completa não está vinculada a este aparelho.',
-      );
-    }
     if (activity == StudyActivity.essay && goal.essay != true) {
       throw const FormatException('O objetivo atual não inclui redação.');
     }
     if (activity != StudyActivity.theory &&
-        activity != StudyActivity.freeStudy) {
-      final options = activity == StudyActivity.review
+        activity != StudyActivity.freeStudy &&
+        !(whole && activity == StudyActivity.review)) {
+      final options = whole
+          ? [for (final entry in inventory.values) ...?entry.topics[activity]]
+          : activity == StudyActivity.review
           ? source?.spacedReviewTopics
           : source?.topics[activity];
       final requested = topic;
@@ -173,7 +180,9 @@ ImportPreview importWeek({
       final limit = routine.profile.availableOn(date, examDate: goal.examDate);
       if (limit == 0) continue;
       if (routine.profile.strategy.schedule == ScheduleMode.fixed &&
-          !(routine.fixedWeekdays[date.weekday]?.contains(id) ?? false)) {
+          !(whole
+              ? routine.fixedWeekdays[date.weekday]?.isNotEmpty ?? false
+              : routine.fixedWeekdays[date.weekday]?.contains(id) ?? false)) {
         continue;
       }
       final onDay = blocks.where((b) => b.date == date).toList()

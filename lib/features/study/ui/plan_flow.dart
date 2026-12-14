@@ -11,6 +11,13 @@ String _kind(StudyActivity a) => switch (a) {
 };
 
 String _blockTitle(BuildContext c, StudyCalendarBlock b) {
+  if (b.subjectKey == wholeExamKey) {
+    return switch (b.activity) {
+      StudyActivity.review => 'Correção do simulado',
+      StudyActivity.mockExam => 'Simulado · prova toda',
+      _ => _kind(b.activity),
+    };
+  }
   final subject = GoalScope.of(c).subjectName(b.subjectKey);
   return b.activity == StudyActivity.essay
       ? 'Redação'
@@ -157,6 +164,7 @@ class _PlanControl extends StatelessWidget {
             now: c.s.now(),
             inventory: inventory,
             previous: old,
+            history: planner.allBlocks,
           );
           if (await _preview(
                 c,
@@ -197,6 +205,10 @@ Future<bool> _preview(
           issue.subjectKey != null)
         GoalScope.of(c).subjectName(issue.subjectKey!),
   };
+  final uncovered = <String>{
+    for (final issue in issues)
+      if (issue.kind == CalendarIssueKind.uncoveredTopic) ?issue.topic,
+  };
   final conflict = issues.any(
     (i) =>
         i.kind == CalendarIssueKind.outsideAvailability ||
@@ -212,6 +224,10 @@ Future<bool> _preview(
             if (notice != null) ctx.label(notice),
             if (missing.isNotEmpty)
               ctx.hint('Sem questões no acervo para ${missing.join(", ")}.'),
+            if (uncovered.isNotEmpty)
+              ctx.hint(
+                'Podem não caber antes da reta final: ${uncovered.join(", ")}.',
+              ),
             if (issues.any((i) => i.kind == CalendarIssueKind.dailyCap))
               ctx.hint(dailyCapMessage),
             if (conflict)
@@ -293,6 +309,11 @@ Future<void> _startBlock(BuildContext c, StudyCalendarBlock b) async {
   final s = c.s;
   final subject =
       b.contentId ?? b.subjectKey.replaceFirst(RegExp('^catalog:'), '');
+  // A correção do simulado abre o caderno de erros de todas as matérias.
+  if (b.subjectKey == wholeExamKey && b.activity == StudyActivity.review) {
+    await c.push(const BankPracticeScreen(mode: 'errors'));
+    return;
+  }
   switch (b.activity) {
     case StudyActivity.questions:
     case StudyActivity.review:

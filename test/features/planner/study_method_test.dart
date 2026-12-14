@@ -25,9 +25,10 @@ StudyInventory _source(int weight, {int? minimum, double? share}) =>
       topics: {
         StudyActivity.theory: ['T1', 'T2', 'T3'],
         StudyActivity.questions: ['Q1', 'Q2', 'Q3'],
-        StudyActivity.flashcards: ['C1'],
+        StudyActivity.flashcards: ['T1', 'Q1'],
       },
-      spacedReviewTopics: ['Erro'],
+      // Só depois de estudado um tópico pode ser revisado.
+      spacedReviewTopics: ['T2', 'Q2'],
     );
 
 final _inventory = {
@@ -68,16 +69,25 @@ void _checkShape(StudyCalendar week) {
   for (final day in week.days) {
     var end = 0;
     final perSubject = <String, int>{};
+    expect(
+      day.blocks.length,
+      lessThanOrEqualTo(day.availableMinutes <= 120 ? 3 : 5),
+    );
     for (final block in day.blocks) {
       expect(block.startMinute, greaterThanOrEqualTo(end));
       end = block.endMinute;
       expect(end, lessThanOrEqualTo(day.availableMinutes));
+      final (low, high) = switch (block.activity) {
+        StudyActivity.review || StudyActivity.flashcards => (10, 15),
+        StudyActivity.questions => (25, 35),
+        _ => (25, 60),
+      };
       expect(
         block.minutes,
-        greaterThanOrEqualTo(_isReview(block) ? 10 : 25),
+        inInclusiveRange(low, high),
         reason: '${day.date} ${block.subjectKey} ${block.activity}',
       );
-      expect(block.minutes, lessThanOrEqualTo(_isReview(block) ? 25 : 90));
+      expect(block.minutes % 5, 0);
       expect(block.reason, isNotEmpty);
       perSubject.update(
         block.subjectKey,
@@ -114,21 +124,28 @@ void main() {
     }
   });
 
-  test('90 min por dia: duas matérias', () {
+  test('90 min por dia: duas matérias novas, no máximo três', () {
     final week = _week(List.filled(7, 90));
     _checkShape(week);
     for (final day in week.days) {
-      expect(day.blocks.map((b) => b.subjectKey).toSet(), hasLength(2));
+      expect(
+        day.blocks.where((b) => !_isReview(b)).map((b) => b.subjectKey).toSet(),
+        hasLength(inInclusiveRange(1, 2)),
+      );
+      expect(
+        day.blocks.map((b) => b.subjectKey).toSet(),
+        hasLength(inInclusiveRange(2, 3)),
+      );
     }
   });
 
-  test('6 h por dia: de quatro a seis matérias, sem passar dos limites', () {
+  test('6 h por dia: até cinco atividades, sem passar dos limites', () {
     final week = _week(List.filled(7, 360));
     _checkShape(week);
     for (final day in week.days) {
       expect(
         day.blocks.map((b) => b.subjectKey).toSet().length,
-        inInclusiveRange(4, 6),
+        inInclusiveRange(3, 5),
       );
       expect(day.issues.map((i) => i.kind), isNot(contains(_cap)));
     }
@@ -138,30 +155,12 @@ void main() {
     final week = _week(List.filled(7, 1440));
     _checkShape(week);
     for (final day in week.days) {
-      expect(_sum(day.blocks), inInclusiveRange(300, 360));
+      // Cinco atividades com duração por tipo; o que sobra vira folga.
+      expect(_sum(day.blocks), inInclusiveRange(200, 360));
       final warning = day.issues.singleWhere((i) => i.kind == _cap);
       expect(warning.minutes, 1440 - 360);
     }
     expect(dailyCapMessage, contains('6 h'));
-  });
-
-  test('bloco longo vira duas partes separadas por outra atividade', () {
-    // Sem revisões, cada matéria pode chegar aos 120 min.
-    final week = _week(
-      List.filled(7, 360),
-      levels: const {'pt': SubjectLevel.medium, 'mat': SubjectLevel.medium},
-      strategy: const StudyStrategy(spacedReview: false),
-    );
-    _checkShape(week);
-    final day = week.days.first;
-    for (final subject in ['pt', 'mat']) {
-      final parts = day.blocks
-          .where((b) => b.subjectKey == subject && !_isReview(b))
-          .toList();
-      expect(parts, hasLength(2));
-      expect(parts.first.endMinute, lessThan(parts.last.startMinute));
-      expect(_sum(parts), greaterThan(90));
-    }
   });
 
   test('nenhuma matéria fica mais de sete dias sem aparecer', () {
@@ -249,7 +248,7 @@ void main() {
     );
   });
 
-  test('reta final: mais questões e revisão, sem teoria na véspera', () {
+  test('reta final: menos teoria, mais revisão, nada novo na véspera', () {
     int theory(StudyCalendar week) =>
         _sum(_blocks(week).where((b) => b.activity == StudyActivity.theory));
     const beginner = {
@@ -267,7 +266,8 @@ void main() {
       exam: _monday.add(const Duration(days: 10)),
     );
     _checkShape(late);
-    expect(theory(late) * 2, lessThan(theory(early)));
+    // Quem nunca estudou ainda começa pela teoria, em blocos mais curtos.
+    expect(theory(late), lessThan(theory(early)));
     expect(
       _sum(_blocks(late).where(_isReview)),
       greaterThan(_sum(_blocks(early).where(_isReview))),
@@ -279,7 +279,7 @@ void main() {
     expect(_blocks(eve), isNotEmpty);
     expect(theory(eve), 0);
     for (final block in _blocks(eve).where((b) => !_isReview(b))) {
-      expect(block.reason, startsWith('Véspera'));
+      expect(block.reason, startsWith('Prova chegando'));
     }
   });
 
@@ -304,10 +304,10 @@ void main() {
     );
     expect(
       week.days.first.blocks.firstWhere((b) => !_isReview(b)).reason,
-      'Vale 30% da prova e você ainda está começando',
+      'Vale cerca de 30% da sua nota e você ainda está começando',
     );
     expect(
-      week.days.first.blocks.firstWhere(_isReview).reason,
+      _blocks(week).firstWhere(_isReview).reason,
       anyOf(reviewReason, flashcardReason),
     );
   });
@@ -338,6 +338,95 @@ void main() {
       (block as Map).remove('reason');
     }
     expect(SavedPlan.fromJson(json).blocks.first.reason, isNull);
+  });
+
+  test('blocos do edital dão o peso na nota e o mínimo de cada matéria', () {
+    ExamCatalog catalog({Object? essay, num points = 5}) =>
+        ExamCatalog.fromJson({
+          'materias': [
+            {'id': 'pt', 'nome': 'Português'},
+            {'id': 'mat', 'nome': 'Matemática'},
+            {'id': 'esp', 'nome': 'Específica'},
+          ],
+          'concursos': [
+            {
+              'id': 'x',
+              'orgao': 'Órgão',
+              'cargo': 'Cargo',
+              'area': 'a',
+              'questoes': {'pt': 30, 'mat': 10},
+              'redacao': essay,
+              'blocos': [
+                {
+                  'materias': ['pt', 'mat'],
+                  'questoes': 40,
+                  'pontosPorQuestao': 2.5,
+                  'peso': 1,
+                  'minimoAcertos': 20,
+                },
+                {
+                  'materias': ['esp'],
+                  'questoes': 20,
+                  'pontosPorQuestao': points,
+                  'peso': 3,
+                },
+              ],
+            },
+          ],
+        });
+
+    final detailed = catalog(essay: {'peso': 1, 'pontos': 100});
+    final exam = detailed.exam('x')!;
+    expect(exam.essay, isTrue);
+    // Com questões por matéria, a divisão do bloco não é estimativa.
+    expect(exam.gradeShares.subjects, {
+      'pt': closeTo(.15, 1e-9),
+      'mat': closeTo(.05, 1e-9),
+      'esp': closeTo(.6, 1e-9),
+    });
+    expect(exam.gradeShares.estimated, isEmpty);
+    expect(exam.gradeShares.essay, closeTo(.2, 1e-9));
+
+    final pool = localInventory(
+      goal: const Goal(
+        exam: 'Teste',
+        catalogExamId: 'x',
+        essay: true,
+        levels: {'pt': SubjectLevel.medium, 'esp': SubjectLevel.medium},
+      ),
+      bank: PracticeSnapshot([], []),
+      catalog: detailed,
+    );
+    expect(pool['pt']!.examShare, closeTo(.15, 1e-9));
+    expect(pool['pt']!.minimumCorrect, 20);
+    expect(pool['esp']!.weight, closeTo(.6, 1e-9));
+    expect(pool['esp']!.essayShare, closeTo(.2, 1e-9));
+    expect(pool['esp']!.shareEstimated, isFalse);
+
+    // `redacao` continua aceitando só sim ou não.
+    expect(catalog(essay: false).exam('x')!.essayScore, isNull);
+    // Um bloco inválido descarta todos: volta a proporção simples, estimada.
+    final broken = catalog(points: 0).exam('x')!;
+    expect(broken.blocks, isEmpty);
+    expect(broken.gradeShares.subjects, {'pt': .75, 'mat': .25});
+    expect(broken.gradeShares.estimated, {'pt', 'mat'});
+  });
+
+  test('tópico errado no banco conta como já estudado', () {
+    final week = _week(
+      List.filled(7, 90),
+      levels: const {'pt': SubjectLevel.medium},
+      inventory: {
+        'pt': StudyInventory(
+          studiedTopics: const ['Crase'],
+          spacedReviewTopics: const ['Crase', 'Concordância'],
+          topics: const {
+            StudyActivity.theory: ['Pontuação'],
+          },
+        ),
+      },
+    );
+    expect(week.days.first.blocks.where(_isReview).single.topic, 'Crase');
   });
 
   test('pesos, mínimos e acertos vêm do concurso e do histórico', () {

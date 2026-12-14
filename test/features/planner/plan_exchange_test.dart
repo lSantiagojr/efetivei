@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:efetivei/features/goal/domain/goal.dart';
+import 'package:efetivei/features/planner/domain/import_week.dart';
 import 'package:efetivei/features/planner/domain/plan_edits.dart';
 import 'package:efetivei/features/planner/domain/plan_exchange.dart';
 import 'package:efetivei/features/planner/domain/study_activity.dart';
@@ -85,6 +87,53 @@ void _expectRejects(String text) =>
     expect(() => decodeTemplate(text), throwsFormatException);
 
 void main() {
+  test('blocos da prova toda exportam como "Prova toda" e voltam', () {
+    final text = encodeTemplate(
+      _plan(
+        blocks: [
+          _block(
+            _wed,
+            0,
+            subjectKey: wholeExamKey,
+            activity: StudyActivity.review,
+          ),
+          _block(
+            DateTime.utc(2026, 12, 18),
+            0,
+            minutes: 55,
+            subjectKey: wholeExamKey,
+            activity: StudyActivity.essay,
+            topic: 'Tema',
+          ),
+        ],
+      ),
+      _names,
+    );
+    expect(text, contains(wholeExamLabel));
+    final imported = importWeek(
+      template: decodeTemplate(text),
+      goal: const Goal(
+        id: 'g',
+        exam: 'Teste',
+        essay: true,
+        levels: {'mat': SubjectLevel.medium},
+      ),
+      names: const {'mat': 'Matemática'},
+      inventory: {
+        'mat': StudyInventory(
+          topics: const {
+            StudyActivity.essay: ['Tema'],
+          },
+        ),
+      },
+      now: _wed,
+    );
+    expect(imported.plan.blocks.map((b) => b.subjectKey), [
+      wholeExamKey,
+      wholeExamKey,
+    ]);
+  });
+
   group('encodeTemplate', () {
     test('round-trips a mid-week plan with accents and hides private data', () {
       final plan = _plan(

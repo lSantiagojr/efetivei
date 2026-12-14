@@ -20,6 +20,7 @@ PlanPreview buildPlan({
   required DateTime now,
   required Map<String, StudyInventory> inventory,
   SavedPlan? previous,
+  Iterable<StudyCalendarBlock>? history,
 }) {
   final today = planDay(now);
   final current = previous != null && covers(previous, today) ? previous : null;
@@ -36,7 +37,8 @@ PlanPreview buildPlan({
     fixedWeekdays: routine.fixedWeekdays,
     reviewOnly: routine.reviewOnly,
     reservations: old.where((b) => b.state != CalendarBlockState.planned),
-    history: previous?.blocks.where((b) => b.date.isBefore(today)) ?? const [],
+    history: (history ?? previous?.blocks ?? const <StudyCalendarBlock>[])
+        .where((b) => b.date.isBefore(today)),
   );
   final blocks = [
     for (final b in old)
@@ -65,6 +67,11 @@ class PlanController {
   PlanHistory _history = (windows: const [], revision: 0);
   int get revision => _history.revision;
   SavedPlan? get latest => _history.windows.lastOrNull;
+
+  /// Blocos de todas as semanas salvas, a memória do gerador.
+  List<StudyCalendarBlock> get allBlocks => [
+    for (final plan in _history.windows) ...plan.blocks,
+  ];
   List<StudyCalendarBlock> onDay(DateTime date) {
     final day = planDay(date);
     for (final plan in _history.windows.reversed) {

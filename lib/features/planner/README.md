@@ -16,36 +16,53 @@ um cronograma completo.
 ## Como a semana é montada
 
 As regras puras ficam em `study_method.dart`; o calendário, em
-`study_calendar.dart`.
+`study_calendar.dart` (tipos e API) e `study_scheduler.dart` (distribuição).
 
 - **Tempo do dia:** cerca de 15% ficam de folga (passos de 5 min). O teto é de
-  6 h; acima disso o plano avisa.
-- **Matérias por dia:** 1 até 40 min, 2 até 100, 3 ou 4 até 240 e 4 a 6 acima.
-- **Blocos:** um por matéria, de 25 a 90 min. Até 120 min por matéria no dia;
-  acima de 90 vira duas partes separadas. Revisões e cartões têm de 10 a 25 min
-  e ocupam até 30% do dia.
+  6 h; acima disso o plano avisa. Até 120 min disponíveis entram no máximo 3
+  atividades, acima disso 5. O que sobra vira folga.
+- **Peso na nota:** `CatalogExam.gradeShares` usa `blocos` (questões × pontos ×
+  peso) e `redacao` (peso × pontos). Sem blocos, usa a proporção de `questoes`,
+  marcada como estimada.
 - **Domínio:** `(acertos + 20·p0) / (respostas + 20)`, com p0 de 0,35 (nunca
   estudei), 0,45 (difícil), 0,55 (médio) ou 0,75 (fácil).
-- **Prioridade:** `peso × max(0,85 − domínio; 0,05)`. O peso é a parte das
-  questões da prova, quando o catálogo informa. Matéria com mínimo eliminatório
-  não fica abaixo da média.
-- **Rodízio:** frequência proporcional à prioridade, teto semanal de 30% (maior
-  com menos de quatro matérias), evitando repetir o dia anterior. Matéria parada
-  há N dias passa na frente (N = 15% dos dias até a prova, entre 2 e 14; 7 sem
-  data). É o melhor possível: com muitas matérias e pouco tempo, N pode estourar.
+- **Fatia de cada matéria:** proporcional a `peso × max(0,85 − domínio; 0,05)`,
+  com teto de 30% (maior com menos de quatro matérias) ou 45% se ela vale metade
+  da nota. Quando só algumas têm mínimo eliminatório, essas não ficam abaixo da
+  média. Matéria parada há N dias (15% dos dias até a prova, entre 5 e 14; 7 sem
+  data) ganha um contato, sem tirar a vez da matéria dominante.
+- **Tópicos:** seguem a ordem do acervo. Difícil ou nunca estudada começa pela
+  teoria e depois pratica; média começa pelas questões; fácil fica nas questões.
+  Revisão e cartões só depois de um estudo em dia anterior. Revisão manual e
+  **somente revisar** são pedidos do aluno e não passam por essa trava.
+- **Cobertura:** matéria de peso adia a segunda leitura para abrir tópicos novos
+  antes da reta final (28 dias). O que não couber vira o aviso `uncoveredTopic`.
 
-| Fase (teoria/questões/revisão) | Quando |
+| Atividade | Minutos |
 | --- | --- |
-| 50/35/15 | domínio médio abaixo de 0,5 e prova a mais de 42 dias ou sem data |
-| 30/50/20 | domínio médio a partir de 0,5 ou prova em até 42 dias |
-| 10/60/30 | reta final, até 28 dias |
+| Revisão e cartões | 10 a 15 |
+| Questões e teoria curta | 25 a 35 |
+| Teoria nova ou de matéria difícil (a mais de 14 dias da prova) | 40 a 60 |
+| Redação / reescrita | 50 a 60 (40 se nenhum dia comporta) / 20 a 25 |
+| Correção de simulado | 20 a 45 |
 
-O foco em questões usa 10/70/20 e o foco reta final, 0/65/35. Na reta final,
-matéria fraca e de peso pequeno não é aberta; nos dois últimos dias não há
-teoria. Cada bloco guarda um motivo (`reason`), mostrado ao aluno.
+A proporção de teoria, questões e revisão da fase (`activityMix`) decide a
+revisão extra da reta final e o que fazer quando os tópicos já foram vistos. Na
+reta final, matéria fraca e de peso pequeno não é aberta; nos dois últimos dias
+não há teoria, e na véspera só revisão leve de até 60 min. Cada bloco guarda um
+motivo (`reason`), mostrado ao aluno.
 
 Desativar `spacedReview` desliga revisões por erros e cartões; a revisão manual
 continua. No pedido de **somente revisar**, sem material o tempo fica livre.
+
+### Simulados e redação
+
+Usam a chave `wholeExamKey`, pois são da prova toda. Há um diagnóstico de até
+120 min no começo (quando a prova completa passa disso). Os completos vêm a cada
+duas semanas, contando de trás para frente até a janela de 7 a 13 dias antes da
+prova, e só entram se couberem em 40% de uma semana normal. Todo simulado gera
+uma correção na sessão seguinte. Há uma redação por semana, no dia de mais tempo,
+e a reescrita na semana seguinte.
 
 ## Evidências e escolhas de produto
 
@@ -78,12 +95,12 @@ diretamente. O início de cada bloco é relativo à janela diária de estudo.
 Para recalcular, envie as reservas concluídas e fixadas. O gerador preserva
 essas reservas, informa conflitos e não transfere pendências automaticamente.
 No ciclo, passe o cursor devolvido para desempatar a ordem das matérias, e em
-`history` os blocos anteriores para alternar matérias e assuntos.
+`history` os blocos de **todas** as semanas salvas: é dele que saem os tópicos
+vistos, o último simulado e a redação a reescrever.
 
-Cada janela aceita até um simulado e uma redação. Simulados dependem de uma
-prova completa com duração conhecida. O adaptador local ainda não fornece
-provas completas. Uma redação só entra se o objetivo indicar essa etapa e
-houver tema e tempo. O padrão inicial de 30 minutos pode ser ajustado.
+Simulados dependem de uma prova completa com duração conhecida. O adaptador
+local ainda não fornece provas completas, então no app eles não aparecem. A
+redação só entra se o objetivo indicar essa etapa e houver tema e tempo.
 
 ## Sugestões locais
 

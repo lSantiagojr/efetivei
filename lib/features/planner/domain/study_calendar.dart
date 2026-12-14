@@ -1,9 +1,19 @@
 import 'dart:math' show max, min;
 
+import '../../catalog/domain/exam_catalog.dart' show fold;
 import '../../goal/domain/goal.dart';
 import 'study_activity.dart';
 import 'study_method.dart';
 import 'study_profile.dart';
+
+part 'study_scheduler.dart';
+
+/// Chave dos blocos que são da prova toda (simulado, correção e redação) e
+/// não de uma matéria de [Goal.levels].
+const wholeExamKey = 'exam:all';
+
+/// Tópico que distingue o simulado curto de partida do simulado completo.
+const diagnosticTopic = 'Diagnóstico';
 
 /// Acervo elegível de uma matéria, identificado pela chave exata de [Goal.levels].
 /// A ordem das listas indica preferência. Tópico nulo indica acervo da matéria
@@ -15,8 +25,11 @@ final class StudyInventory {
     Map<StudyActivity, List<String?>> topics = const {},
     Iterable<String?> spacedReviewTopics = const [],
     Map<String, int?> mockExams = const {},
-    this.essayMinutes = 30,
+    this.essayMinutes = maxEssayBlock,
     this.examShare,
+    this.shareEstimated = false,
+    this.essayShare,
+    Iterable<String> studiedTopics = const [],
     this.minimumCorrect,
     this.attempted = 0,
     this.correct = 0,
@@ -28,13 +41,16 @@ final class StudyInventory {
          ),
        ),
        spacedReviewTopics = List.unmodifiable(spacedReviewTopics),
+       studiedTopics = List.unmodifiable(studiedTopics),
        mockExams = Map.unmodifiable(mockExams) {
     if (!weight.isFinite || weight <= 0) {
       throw ArgumentError.value(weight, 'weight');
     }
     RangeError.checkValueInInterval(essayMinutes, 1, 1440, 'essayMinutes');
-    if (examShare != null && !(examShare! > 0 && examShare! <= 1)) {
-      throw ArgumentError.value(examShare, 'examShare');
+    for (final share in [examShare, essayShare]) {
+      if (share != null && !(share > 0 && share <= 1)) {
+        throw ArgumentError.value(share, 'share');
+      }
     }
     if ((minimumCorrect ?? 1) <= 0 || correct < 0 || correct > attempted) {
       throw ArgumentError('Dados da matéria inválidos.');
@@ -52,8 +68,17 @@ final class StudyInventory {
   /// Peso relativo da matéria entre as demais.
   final num weight;
 
-  /// Parte das questões da prova, quando o concurso informa. Só para exibir.
+  /// Parte da matéria na nota, quando o concurso informa.
   final double? examShare;
+
+  /// Se [examShare] é aproximado (o edital não separa por matéria).
+  final bool shareEstimated;
+
+  /// Parte da redação na nota; igual em todas as matérias do mesmo objetivo.
+  final double? essayShare;
+
+  /// Tópicos que o aluno já praticou fora do cronograma (respostas no banco).
+  final List<String> studiedTopics;
 
   /// Acertos mínimos eliminatórios. Nulo quando não há ou não se sabe.
   final int? minimumCorrect;
@@ -125,6 +150,9 @@ enum CalendarIssueKind {
 
   /// O tempo informado passa do teto diário. Ver [dailyCapMessage].
   dailyCap,
+
+  /// Tópico de matéria de peso que não cabe antes da reta final.
+  uncoveredTopic,
 }
 
 /// Ocorrência no dia. `minutes`, quando informado, mede o tempo afetado.
@@ -135,6 +163,7 @@ typedef StudyCalendarIssue = ({
   StudyActivity? activity,
   int? minutes,
   StudyCalendarBlock? block,
+  String? topic,
 });
 
 /// Um dia do horizonte, com reservas, plano gerado e minutos ainda vagos.
@@ -167,14 +196,13 @@ final class StudyCalendar {
 /// Em agenda fixa, [fixedWeekdays] usa DateTime.monday a DateTime.sunday.
 /// No ciclo, [cursor] desempata a ordem das matérias de [Goal.levels].
 ///
-/// Cada dia recebe poucas matérias, conforme o tempo, com um bloco por matéria
-/// e revisões curtas. A frequência segue peso e domínio; [history] traz blocos
-/// de dias anteriores para alternar matérias e assuntos entre semanas.
+/// O tempo de cada matéria segue peso e domínio; um tópico só é revisado depois
+/// de estudado. [history] traz os blocos de todos os dias anteriores: é dele que
+/// saem os tópicos vistos, o último simulado e a redação a reescrever.
 /// Passe apenas blocos concluídos ou fixados em [reservations], incluindo estudo
 /// livre manual. Reservas repetidas no mesmo horário são preservadas uma vez.
 /// [reviewOnly] restringe os novos blocos a revisão e cartões espaçados.
-/// Redação e simulado podem ocupar um bloco cada no horizonte. O simulado
-/// tem prioridade e precisa caber inteiro em um intervalo livre.
+/// Simulados, correções e redação são da prova toda ([wholeExamKey]).
 StudyCalendar generateStudyCalendar({
   required DateTime startDate,
   required Goal goal,
@@ -196,7 +224,6 @@ StudyCalendar generateStudyCalendar({
   final subjects = goal.levels.keys.toList();
   final cycling = profile.strategy.schedule == ScheduleMode.cycle;
   final byDate = <DateTime, Map<_ReservationKey, StudyCalendarBlock>>{};
-  final reservedSpecials = <StudyActivity>{};
   for (final block in reservations) {
     if (block.state == CalendarBlockState.planned) {
       throw ArgumentError.value(block.state, 'reservations');
@@ -212,46 +239,54 @@ StudyCalendar generateStudyCalendar({
         !daily.containsKey(key)) {
       daily[key] = block;
     }
-    reservedSpecials.add(block.activity);
   }
 
   int availableOn(DateTime date) => pauses.contains(date)
       ? 0
       : profile.availableOn(date, examDate: goal.examDate);
-  var weekBudget = 0;
-  for (
-    var date = start;
-    date.isBefore(end);
-    date = date.add(const Duration(days: 1))
-  ) {
-    weekBudget += studyBudget(availableOn(date));
-  }
+  final dates = [for (var i = 0; i < days; i++) start.add(Duration(days: i))];
+  // Semana típica do aluno, mesmo quando a janela é parcial.
+  final typicalWeek = profile.dailyMinutes.fold(
+    0,
+    (sum, minutes) => sum + studyBudget(minutes),
+  );
+
+  var next = cycling
+      ? (subjects.isEmpty ? 0 : cursor % subjects.length)
+      : cursor;
   final week = _Week(
     goal,
     profile.strategy,
     inventory,
     reviewOnly,
     start,
-    weekBudget,
+    typicalWeek,
     history.where((block) => block.date.isBefore(start)),
   );
+  if (!reviewOnly) {
+    week.planSpecials(
+      [
+        for (final date in dates)
+          if (availableOn(date) > 0 &&
+              (cycling || (fixedWeekdays[date.weekday]?.isNotEmpty ?? false)))
+            (date, availableOn(date)),
+      ],
+      [for (final day in byDate.values) ...day.values],
+      end,
+    );
+  }
 
-  var next = cycling
-      ? (subjects.isEmpty ? 0 : cursor % subjects.length)
-      : cursor;
-  final result = <StudyCalendarDay>[];
-  for (
-    var date = start;
-    date.isBefore(end);
-    date = date.add(const Duration(days: 1))
-  ) {
+  final plans = <_DayPlan>[];
+  for (final date in dates) {
     final plan = _DayPlan(
       date,
       availableOn(date),
       byDate[date]?.values ?? const [],
     );
+    plans.add(plan);
     for (final block in plan.blocks) {
-      if (!goal.levels.containsKey(block.subjectKey)) {
+      if (block.subjectKey != wholeExamKey &&
+          !goal.levels.containsKey(block.subjectKey)) {
         plan.issue(CalendarIssueKind.unknownSubject, block: block);
       }
     }
@@ -275,9 +310,6 @@ StudyCalendar generateStudyCalendar({
       if (order.isEmpty) {
         plan.issue(CalendarIssueKind.noSubjects);
       } else {
-        if (!reviewOnly) {
-          _reserveSpecials(plan, order, inventory, goal, reservedSpecials);
-        }
         final first = week.schedule(plan, order);
         if (cycling && first != null) {
           next = (subjects.indexOf(first) + 1) % subjects.length;
@@ -285,22 +317,23 @@ StudyCalendar generateStudyCalendar({
       }
     }
     week.record(date, plan.blocks);
-    final ordered = plan.blocks.indexed.toList()
-      ..sort((a, b) {
-        final start = a.$2.startMinute.compareTo(b.$2.startMinute);
-        return start == 0 ? a.$1.compareTo(b.$1) : start;
-      });
-    result.add(
+  }
+  if (!reviewOnly && plans.isNotEmpty) week.reportCoverage(plans.last, end);
+
+  return StudyCalendar._([
+    for (final plan in plans)
       StudyCalendarDay._(
-        date,
+        plan.date,
         plan.available,
         plan.free,
-        ordered.map((entry) => entry.$2),
+        (plan.blocks.indexed.toList()..sort((a, b) {
+              final start = a.$2.startMinute.compareTo(b.$2.startMinute);
+              return start == 0 ? a.$1.compareTo(b.$1) : start;
+            }))
+            .map((entry) => entry.$2),
         plan.issues,
       ),
-    );
-  }
-  return StudyCalendar._(result, next);
+  ], next);
 }
 
 typedef _Content = (String, StudyActivity, String?, String?);
@@ -373,6 +406,7 @@ final class _DayPlan {
     StudyActivity? activity,
     int? minutes,
     StudyCalendarBlock? block,
+    String? topic,
   }) {
     issues.add((
       kind: kind,
@@ -380,6 +414,7 @@ final class _DayPlan {
       activity: activity ?? block?.activity,
       minutes: minutes,
       block: block,
+      topic: topic,
     ));
   }
 
@@ -426,682 +461,3 @@ int _take(List<_Gap> intervals, int start, int end) {
   }
   return removed;
 }
-
-void _reserveSpecials(
-  _DayPlan plan,
-  List<String> order,
-  Map<String, StudyInventory> inventory,
-  Goal goal,
-  Set<StudyActivity> reserved,
-) {
-  for (final activity in [
-    StudyActivity.mockExam,
-    if (goal.essay == true) StudyActivity.essay,
-  ]) {
-    if (reserved.contains(activity)) continue;
-    var missingDuration = false;
-    int? shortest;
-    for (final subject in order) {
-      final source = inventory[subject];
-      if (source == null) continue;
-      final List<({String? topic, String? id, int minutes})> options =
-          activity == StudyActivity.mockExam
-          ? [
-              for (final exam in source.mockExams.entries)
-                (
-                  topic: null,
-                  id: exam.key,
-                  minutes: exam.value ?? goal.durationMinutes ?? 0,
-                ),
-            ]
-          : [
-              for (final topic in source.topics[activity] ?? const <String?>[])
-                if (topic != null)
-                  (topic: topic, id: null, minutes: source.essayMinutes),
-            ];
-      for (final option in options) {
-        if (option.minutes <= 0) {
-          missingDuration = true;
-          continue;
-        }
-        shortest = min(shortest ?? option.minutes, option.minutes);
-        if (plan.usedMinutes + option.minutes <= maxDailyStudy &&
-            plan.place(
-              (subject, activity, option.topic, option.id),
-              option.minutes,
-              activity == StudyActivity.mockExam ? mockExamReason : essayReason,
-            )) {
-          reserved.add(activity);
-          break;
-        }
-      }
-      if (reserved.contains(activity)) break;
-    }
-    if (!reserved.contains(activity)) {
-      plan.issue(
-        shortest != null
-            ? CalendarIssueKind.insufficientTime
-            : missingDuration
-            ? CalendarIssueKind.missingDuration
-            : CalendarIssueKind.missingContent,
-        activity: activity,
-        minutes: shortest,
-      );
-    }
-  }
-}
-
-typedef _Review = (String subject, StudyActivity activity, String? topic);
-typedef _Main = ({String subject, int minutes, String reason});
-
-/// Memória da semana: o que já apareceu, quanto tempo cada matéria recebeu e
-/// a proporção entre teoria e questões.
-final class _Week {
-  _Week(
-    this.goal,
-    this.strategy,
-    this.inventory,
-    this.reviewOnly,
-    this.start,
-    this.budget,
-    Iterable<StudyCalendarBlock> history,
-  ) {
-    for (final entry in goal.levels.entries) {
-      final source = inventory[entry.key];
-      mastery[entry.key] = subjectMastery(
-        entry.value,
-        source?.attempted ?? 0,
-        source?.correct ?? 0,
-      );
-    }
-    final weights = {
-      for (final key in goal.levels.keys)
-        key: (inventory[key]?.weight ?? 1).toDouble(),
-    };
-    final total = weights.values.fold(0.0, (a, b) => a + b);
-    for (final key in goal.levels.keys) {
-      weight[key] = weights[key]! / total;
-      priority[key] = subjectPriority(weight[key]!, mastery[key]!);
-    }
-    if (priority.isNotEmpty) {
-      // Matéria eliminatória nunca fica abaixo da prioridade média.
-      final mean = priority.values.fold(0.0, (a, b) => a + b) / priority.length;
-      for (final key in goal.levels.keys) {
-        if (inventory[key]?.minimumCorrect != null) {
-          priority[key] = max(priority[key]!, mean);
-        }
-      }
-    }
-    final past = history.toList()..sort((a, b) => a.date.compareTo(b.date));
-    for (final block in past) {
-      _countTopic(block);
-      if (_isSpecial(block.activity)) continue;
-      if (lastSeen[block.subjectKey] != block.date) {
-        lastSeen[block.subjectKey] = block.date;
-      }
-    }
-    if (past.isNotEmpty) {
-      firstDay = past.first.date;
-      recent = {
-        for (final block in past)
-          if (block.date == past.last.date) block.subjectKey,
-      };
-    } else {
-      firstDay = start;
-    }
-  }
-
-  final Goal goal;
-  final StudyStrategy strategy;
-  final Map<String, StudyInventory> inventory;
-  final bool reviewOnly;
-  final DateTime start;
-
-  /// Minutos de estudo previstos para a janela inteira.
-  final int budget;
-
-  final mastery = <String, double>{};
-  final weight = <String, double>{};
-  final priority = <String, double>{};
-  final lastSeen = <String, DateTime>{};
-  final offsets = <(String, StudyActivity), int>{};
-  final credit = <String, double>{};
-  final minutesBySubject = <String, int>{};
-  var recent = <String>{};
-  late final DateTime firstDay;
-  int theoryMinutes = 0, questionMinutes = 0;
-
-  /// Distribui o dia e devolve a primeira matéria escolhida, para o ciclo.
-  String? schedule(_DayPlan plan, List<String> order) {
-    final date = plan.date;
-    final exam = goal.examDate;
-    final daysToExam = exam == null
-        ? null
-        : _civil(exam).difference(date).inDays;
-    final lastDays = daysToExam != null && daysToExam <= 2;
-    final dayBudget = studyBudget(plan.available);
-    final remaining = max(0, dayBudget - plan.usedMinutes);
-
-    for (final subject in order) {
-      _reportMissing(plan, subject, remaining);
-    }
-    if (remaining == 0) return null;
-
-    final reserved = <String, int>{};
-    for (final block in plan.blocks) {
-      if (block.state == CalendarBlockState.planned ||
-          _isSpecial(block.activity)) {
-        continue;
-      }
-      reserved.update(
-        block.subjectKey,
-        (value) => value + block.minutes,
-        ifAbsent: () => block.minutes,
-      );
-    }
-    final studied = [
-      for (final entry in reserved.entries)
-        if (entry.value >= minSubjectBlock) entry.key,
-    ];
-
-    final reviewPool = [
-      for (final subject in order)
-        if (_reviewItems(plan, subject).isNotEmpty) subject,
-    ];
-    if (reviewOnly) {
-      final picked = _rank(
-        reviewPool,
-        date,
-        daysToExam,
-        subjectsPerDay(plan.available, remaining),
-      );
-      final items = _reviews(plan, picked, remaining, remaining);
-      for (final (item, minutes) in items) {
-        _putReview(plan, item, minutes);
-      }
-      return picked.firstOrNull;
-    }
-
-    var mainPool = [
-      for (final subject in order)
-        if (_hasMain(plan, subject, lastDays) &&
-            maxSubjectPerDay - (reserved[subject] ?? 0) >= minSubjectBlock)
-          subject,
-    ];
-    if (daysToExam != null && daysToExam <= finalStretchDays) {
-      // Na reta final não vale abrir matéria fraca que quase não pontua.
-      final kept = [
-        for (final subject in mainPool)
-          if (!(mastery[subject]! < 0.4 &&
-              weight[subject]! < 0.8 / goal.levels.length &&
-              inventory[subject]?.minimumCorrect == null))
-            subject,
-      ];
-      if (kept.isNotEmpty) mainPool = kept;
-    }
-    final fresh = [
-      for (final subject in mainPool)
-        if (!studied.contains(subject)) subject,
-    ];
-    if (fresh.isNotEmpty) mainPool = fresh;
-
-    final average = goal.levels.isEmpty
-        ? 0.0
-        : mastery.values.fold(0.0, (a, b) => a + b) / mastery.length;
-    final mix = activityMix(
-      focus: strategy.focus,
-      daysToExam: daysToExam,
-      mastery: average,
-    );
-    var reviewTarget = 0;
-    final ceiling = dayBudget * 30 ~/ 100;
-    if (remaining < minSubjectBlock) {
-      reviewTarget = remaining;
-    } else if (ceiling >= minReviewBlock &&
-        remaining - minSubjectBlock >= minReviewBlock) {
-      reviewTarget = min(
-        max(minReviewBlock, (dayBudget * mix.review / 100).round()),
-        min(ceiling, remaining - minSubjectBlock),
-      );
-      // A revisão não tira uma matéria do dia quando dá para encolher.
-      final wanted = min(
-        subjectsPerDay(plan.available, remaining) - studied.length,
-        mainPool.length,
-      );
-      final room = remaining - wanted * minSubjectBlock;
-      if (wanted > 0 && room >= minReviewBlock) {
-        reviewTarget = min(reviewTarget, room);
-      }
-    }
-
-    final forMain = remaining - reviewTarget;
-    final count = max(
-      0,
-      min(
-        subjectsPerDay(plan.available, forMain) - studied.length,
-        forMain ~/ minSubjectBlock,
-      ),
-    );
-    final picked = _rank(mainPool, date, daysToExam, count);
-    var daySubjects = [...picked, ...studied.where((s) => !picked.contains(s))];
-    if (daySubjects.isEmpty) {
-      daySubjects = _rank(
-        reviewPool,
-        date,
-        daysToExam,
-        subjectsPerDay(plan.available, forMain),
-      );
-    }
-    final reviews = _reviews(plan, daySubjects, reviewTarget, remaining);
-
-    final mains = _mains(
-      plan,
-      picked,
-      remaining - reviews.fold(0, (sum, review) => sum + review.$2),
-      reviews,
-      reserved,
-      daysToExam,
-    );
-    _place(plan, mains, reviews, mix, lastDays);
-
-    if (plan.blocks.isEmpty && (mainPool.isNotEmpty || reviewPool.isNotEmpty)) {
-      plan.issue(CalendarIssueKind.insufficientTime, minutes: remaining);
-    }
-    return picked.firstOrNull ?? daySubjects.firstOrNull;
-  }
-
-  void record(DateTime date, List<StudyCalendarBlock> blocks) {
-    final today = <String>{};
-    for (final block in blocks) {
-      _countTopic(block);
-      if (_isSpecial(block.activity)) continue;
-      today.add(block.subjectKey);
-      lastSeen[block.subjectKey] = date;
-      minutesBySubject.update(
-        block.subjectKey,
-        (value) => value + block.minutes,
-        ifAbsent: () => block.minutes,
-      );
-      if (block.state != CalendarBlockState.planned) {
-        if (block.activity == StudyActivity.theory) {
-          theoryMinutes += block.minutes;
-        } else if (block.activity == StudyActivity.questions) {
-          questionMinutes += block.minutes;
-        }
-      }
-    }
-    if (today.isNotEmpty) recent = today;
-  }
-
-  void _countTopic(StudyCalendarBlock block) {
-    final key = (block.subjectKey, block.activity);
-    offsets[key] = (offsets[key] ?? 0) + 1;
-  }
-
-  /// Escolhe [count] matérias: as que cabem no teto semanal, as paradas há
-  /// tempo demais, as que não caíram no dia anterior e, então, o rodízio por
-  /// prioridade. Empates seguem a ordem recebida.
-  List<String> _rank(
-    List<String> pool,
-    DateTime date,
-    int? daysToExam,
-    int count,
-  ) {
-    if (count <= 0 || pool.isEmpty) return [];
-    final shares = cappedShares({
-      for (final subject in pool) subject: priority[subject]!,
-    });
-    for (final subject in pool) {
-      credit[subject] = (credit[subject] ?? 0) + shares[subject]! * count;
-    }
-    final cap = weeklyCap(goal.levels.length) * budget;
-    final gap = maxIdleDays(daysToExam);
-    int idle(String subject) => date
-        .difference(
-          lastSeen[subject] ?? firstDay.subtract(const Duration(days: 1)),
-        )
-        .inDays;
-    // Entre as atrasadas, a parada há mais tempo passa na frente.
-    int overdue(String subject) => idle(subject) >= gap ? idle(subject) : 0;
-    int flag(bool value) => value ? 1 : 0;
-    final ranked = pool.indexed.toList()
-      ..sort((a, b) {
-        final x = a.$2, y = b.$2;
-        var order = flag((minutesBySubject[x] ?? 0) >= cap)
-            .compareTo(flag((minutesBySubject[y] ?? 0) >= cap));
-        if (order == 0) order = overdue(y).compareTo(overdue(x));
-        if (order == 0) {
-          order = flag(recent.contains(x)).compareTo(flag(recent.contains(y)));
-        }
-        if (order == 0 && (credit[x]! - credit[y]!).abs() > 1e-9) {
-          order = credit[y]!.compareTo(credit[x]!);
-        }
-        if (order == 0 && (priority[x]! - priority[y]!).abs() > 1e-9) {
-          order = priority[y]!.compareTo(priority[x]!);
-        }
-        return order == 0 ? a.$1.compareTo(b.$1) : order;
-      });
-    final picked = [for (final entry in ranked.take(count)) entry.$2];
-    for (final subject in picked) {
-      credit[subject] = credit[subject]! - 1;
-    }
-    return picked;
-  }
-
-  /// Tópicos ainda não reservados hoje, girando a cada uso.
-  List<String?> _eligible(
-    _DayPlan plan,
-    String subject,
-    StudyActivity activity,
-    Iterable<String?>? topics,
-  ) {
-    final values = (topics ?? const <String?>[]).toSet().toList();
-    if (values.isEmpty) return const [];
-    final from = (offsets[(subject, activity)] ?? 0) % values.length;
-    return [
-      for (final topic in values.skip(from).followedBy(values.take(from)))
-        if (!plan.content.contains((
-          subject,
-          activity,
-          topic,
-          inventory[subject]?.contentKeys[(activity, topic)],
-        )))
-          topic,
-    ];
-  }
-
-  List<String?> _topics(
-    _DayPlan plan,
-    String subject,
-    StudyActivity activity,
-  ) => _eligible(plan, subject, activity, inventory[subject]?.topics[activity]);
-
-  List<String?> _reviewSource(String subject) => [
-    ...?inventory[subject]?.topics[StudyActivity.review],
-    if (strategy.spacedReview) ...?inventory[subject]?.spacedReviewTopics,
-  ];
-
-  List<String?>? _cardSource(String subject) =>
-      strategy.spacedReview || reviewOnly
-      ? inventory[subject]?.topics[StudyActivity.flashcards]
-      : null;
-
-  /// Revisões e cartões disponíveis, começando pelo tipo menos usado.
-  List<_Review> _reviewItems(_DayPlan plan, String subject) {
-    final review = _eligible(
-      plan,
-      subject,
-      StudyActivity.review,
-      _reviewSource(subject),
-    );
-    final cards = _eligible(
-      plan,
-      subject,
-      StudyActivity.flashcards,
-      _cardSource(subject),
-    );
-    final items = <_Review>[
-      if (review.isNotEmpty) (subject, StudyActivity.review, review.first),
-      if (cards.isNotEmpty) (subject, StudyActivity.flashcards, cards.first),
-    ];
-    if (items.length == 2 &&
-        (offsets[(subject, StudyActivity.flashcards)] ?? 0) <
-            (offsets[(subject, StudyActivity.review)] ?? 0)) {
-      return items.reversed.toList();
-    }
-    return items;
-  }
-
-  /// Blocos curtos que somam até [target], um por matéria antes de repetir.
-  List<(_Review, int)> _reviews(
-    _DayPlan plan,
-    List<String> subjects,
-    int target,
-    int remaining,
-  ) {
-    if (target < minReviewBlock) return const [];
-    final queues = [for (final s in subjects) _reviewItems(plan, s)];
-    final items = [
-      for (var i = 0; i < 2; i++)
-        for (final queue in queues)
-          if (i < queue.length) queue[i],
-    ];
-    final count = min(
-      min(items.length, (target / maxReviewBlock).ceil()),
-      remaining ~/ minReviewBlock,
-    );
-    if (count == 0) return const [];
-    final minutes = (target ~/ count).clamp(minReviewBlock, maxReviewBlock);
-    return [for (final item in items.take(count)) (item, minutes)];
-  }
-
-  bool _hasMain(_DayPlan plan, String subject, bool lastDays) =>
-      _topics(plan, subject, StudyActivity.questions).isNotEmpty ||
-      !lastDays && _topics(plan, subject, StudyActivity.theory).isNotEmpty;
-
-  /// Um bloco por matéria, do maior para o menor.
-  List<_Main> _mains(
-    _DayPlan plan,
-    List<String> picked,
-    int minutes,
-    List<(_Review, int)> reviews,
-    Map<String, int> reserved,
-    int? daysToExam,
-  ) {
-    if (picked.isEmpty || minutes < minSubjectBlock) return const [];
-    final caps = <String, int>{};
-    for (final subject in picked) {
-      final reviewed = reviews
-          .where((review) => review.$1.$1 == subject)
-          .fold(0, (sum, review) => sum + review.$2);
-      var cap = maxSubjectPerDay - (reserved[subject] ?? 0) - reviewed;
-      // Acima de um bloco contínuo, precisa de outro conteúdo e de algo entre
-      // as duas partes.
-      final splittable =
-          (picked.length > 1 || reviews.isNotEmpty) &&
-          _topics(plan, subject, StudyActivity.theory).length +
-                  _topics(plan, subject, StudyActivity.questions).length >
-              1;
-      if (!splittable) cap = min(cap, maxBlock);
-      if (picked.length >= 4) {
-        cap = min(
-          cap,
-          max(minSubjectBlock, (minutes * weeklyCap(picked.length)).ceil()),
-        );
-      }
-      caps[subject] = max(minSubjectBlock, cap);
-    }
-    final split = splitMinutes(minutes, {
-      for (final subject in picked) subject: priority[subject]!,
-    }, caps);
-    final mains = [
-      for (final subject in picked)
-        (
-          subject: subject,
-          minutes: split[subject]!,
-          reason: subjectReason(
-            level: goal.levels[subject]!,
-            mastery: mastery[subject]!,
-            attempted: inventory[subject]?.attempted ?? 0,
-            correct: inventory[subject]?.correct ?? 0,
-            examShare: inventory[subject]?.examShare,
-            eliminatory: inventory[subject]?.minimumCorrect != null,
-            idleDays: lastSeen[subject] == null
-                ? null
-                : plan.date.difference(lastSeen[subject]!).inDays,
-            daysToExam: daysToExam,
-          ),
-        ),
-    ];
-    return mains..sort((a, b) => b.minutes.compareTo(a.minutes));
-  }
-
-  /// Revisão abre o dia; com intercalação, as demais separam as matérias. A
-  /// segunda parte de um bloco longo fica no fim.
-  void _place(
-    _DayPlan plan,
-    List<_Main> mains,
-    List<(_Review, int)> reviews,
-    ActivityMix mix,
-    bool lastDays,
-  ) {
-    final waiting = [...reviews];
-    void review() {
-      if (waiting.isEmpty) return;
-      final (item, minutes) = waiting.removeAt(0);
-      _putReview(plan, item, minutes);
-    }
-
-    // Guarda uma revisão para separar as partes quando só há uma matéria.
-    final alone = mains.length == 1 && mains.single.minutes > maxBlock;
-    if (!strategy.interleave) {
-      while (waiting.length > (alone ? 1 : 0)) {
-        review();
-      }
-    }
-    final halves = <(_Main, StudyActivity)>[];
-    for (final main in mains) {
-      if (waiting.length > (alone ? 1 : 0)) review();
-      final long = main.minutes > maxBlock;
-      final length = long ? (main.minutes + 1) ~/ 2 : main.minutes;
-      final activity = _putMain(plan, main, length, mix, lastDays);
-      if (long && activity != null) halves.add((main, activity));
-    }
-    if (alone) review();
-    for (final (main, first) in halves) {
-      _putMain(plan, main, main.minutes ~/ 2, mix, lastDays, avoid: first);
-    }
-    while (waiting.isNotEmpty) {
-      review();
-    }
-  }
-
-  void _putReview(_DayPlan plan, _Review item, int minutes) {
-    final (subject, activity, topic) = item;
-    _put(
-      plan,
-      subject,
-      activity,
-      topic,
-      minutes,
-      minReviewBlock,
-      activity == StudyActivity.flashcards ? flashcardReason : reviewReason,
-    );
-  }
-
-  /// Escolhe teoria ou questões para aproximar a proporção da semana.
-  StudyActivity? _putMain(
-    _DayPlan plan,
-    _Main main,
-    int minutes,
-    ActivityMix mix,
-    bool lastDays, {
-    StudyActivity? avoid,
-  }) {
-    final subject = main.subject;
-    final theory = lastDays
-        ? const <String?>[]
-        : _topics(plan, subject, StudyActivity.theory);
-    final questions = _topics(plan, subject, StudyActivity.questions);
-    final StudyActivity activity;
-    if (theory.isEmpty && questions.isEmpty) return null;
-    if (theory.isEmpty) {
-      activity = StudyActivity.questions;
-    } else if (questions.isEmpty) {
-      activity = StudyActivity.theory;
-    } else if (avoid != null) {
-      activity = avoid == StudyActivity.theory
-          ? StudyActivity.questions
-          : StudyActivity.theory;
-    } else if (strategy.focus == StudyFocus.finalReview) {
-      activity = StudyActivity.questions;
-    } else {
-      final share = mix.theory / (mix.theory + mix.questions);
-      final total = theoryMinutes + questionMinutes + minutes;
-      final theoryGap =
-          share * total - theoryMinutes + (0.55 - mastery[subject]!) * minutes;
-      activity = theoryGap > (1 - share) * total - questionMinutes
-          ? StudyActivity.theory
-          : StudyActivity.questions;
-    }
-    final placed = _put(
-      plan,
-      subject,
-      activity,
-      (activity == StudyActivity.theory ? theory : questions).first,
-      minutes,
-      minSubjectBlock,
-      main.reason,
-    );
-    if (placed == null) return null;
-    if (activity == StudyActivity.theory) {
-      theoryMinutes += placed;
-    } else {
-      questionMinutes += placed;
-    }
-    return activity;
-  }
-
-  /// Coloca o bloco, encurtando até [minimum] se as reservas fragmentaram o
-  /// dia. Devolve os minutos usados.
-  int? _put(
-    _DayPlan plan,
-    String subject,
-    StudyActivity activity,
-    String? topic,
-    int minutes,
-    int minimum,
-    String reason,
-  ) {
-    final length = min(minutes, plan.largestGap);
-    if (length < minimum) {
-      plan.issue(
-        CalendarIssueKind.insufficientTime,
-        subject: subject,
-        activity: activity,
-        minutes: minutes,
-      );
-      return null;
-    }
-    final id = inventory[subject]?.contentKeys[(activity, topic)];
-    return plan.place((subject, activity, topic, id), length, reason)
-        ? length
-        : null;
-  }
-
-  void _reportMissing(_DayPlan plan, String subject, int remaining) {
-    final source = inventory[subject];
-    if (!reviewOnly) {
-      if (source?.topics[StudyActivity.questions]?.isEmpty ?? true) {
-        plan.issue(
-          CalendarIssueKind.missingContent,
-          subject: subject,
-          activity: StudyActivity.questions,
-        );
-        if (source?.topics[StudyActivity.theory]?.isEmpty ?? true) {
-          plan.issue(
-            CalendarIssueKind.missingContent,
-            subject: subject,
-            activity: StudyActivity.theory,
-          );
-        }
-      }
-    }
-    if (_reviewItems(plan, subject).isEmpty) {
-      final hasContent =
-          _reviewSource(subject).isNotEmpty ||
-          (_cardSource(subject)?.isNotEmpty ?? false);
-      plan.issue(
-        hasContent
-            ? CalendarIssueKind.alreadyReserved
-            : CalendarIssueKind.missingContent,
-        subject: subject,
-        activity: StudyActivity.review,
-        minutes: reviewOnly ? remaining : null,
-      );
-    }
-  }
-}
-
-bool _isSpecial(StudyActivity activity) =>
-    activity == StudyActivity.mockExam || activity == StudyActivity.essay;
