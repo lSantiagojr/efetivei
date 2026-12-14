@@ -13,27 +13,39 @@ espaçar. Só essas preferências e a versão entram no JSON da estratégia.
 Horários, tentativas e dados da conta ficam de fora. Esse JSON ainda não é
 um cronograma completo.
 
-`allocateStudy` reparte os minutos já reservados para uma matéria. No foco
-adaptativo, usa o nível declarado em `Goal.levels`. Em um bloco de 60 minutos
-com questões e revisão disponíveis, os valores iniciais são os seguintes.
+## Como a semana é montada
 
-| Nível | Teoria | Questões | Revisão |
-| --- | ---: | ---: | ---: |
-| Nunca estudei | 36 | 15 | 9 |
-| Difícil | 27 | 21 | 12 |
-| Médio | 18 | 30 | 12 |
-| Fácil | 6 | 39 | 15 |
+As regras puras ficam em `study_method.dart`; o calendário, em
+`study_calendar.dart`.
 
-O foco em questões reserva 42 desses 60 minutos para prática. A reta final
-divide o tempo entre questões e revisão. Quando só uma delas está disponível
-na reta final, recebe todo o tempo. Sem ambas, sobra teoria. Já no pedido
-explícito de **somente revisar**, a ausência de material deixa o tempo livre.
+- **Tempo do dia:** cerca de 15% ficam de folga (passos de 5 min). O teto é de
+  6 h; acima disso o plano avisa.
+- **Matérias por dia:** 1 até 40 min, 2 até 100, 3 ou 4 até 240 e 4 a 6 acima.
+- **Blocos:** um por matéria, de 25 a 90 min. Até 120 min por matéria no dia;
+  acima de 90 vira duas partes separadas. Revisões e cartões têm de 10 a 25 min
+  e ocupam até 30% do dia.
+- **Domínio:** `(acertos + 20·p0) / (respostas + 20)`, com p0 de 0,35 (nunca
+  estudei), 0,45 (difícil), 0,55 (médio) ou 0,75 (fácil).
+- **Prioridade:** `peso × max(0,85 − domínio; 0,05)`. O peso é a parte das
+  questões da prova, quando o catálogo informa. Matéria com mínimo eliminatório
+  não fica abaixo da média.
+- **Rodízio:** frequência proporcional à prioridade, teto semanal de 30% (maior
+  com menos de quatro matérias), evitando repetir o dia anterior. Matéria parada
+  há N dias passa na frente (N = 15% dos dias até a prova, entre 2 e 14; 7 sem
+  data). É o melhor possível: com muitas matérias e pouco tempo, N pode estourar.
 
-O calendário decide quais revisões entram no bloco antes de chamar
-`allocateStudy`. Desativar `spacedReview` desliga o agendamento automático
-por intervalos. Uma revisão manual continua permitida. `hasReview` indica
-que há material elegível para aquele bloco, seja por agendamento ou por
-escolha do aluno.
+| Fase (teoria/questões/revisão) | Quando |
+| --- | --- |
+| 50/35/15 | domínio médio abaixo de 0,5 e prova a mais de 42 dias ou sem data |
+| 30/50/20 | domínio médio a partir de 0,5 ou prova em até 42 dias |
+| 10/60/30 | reta final, até 28 dias |
+
+O foco em questões usa 10/70/20 e o foco reta final, 0/65/35. Na reta final,
+matéria fraca e de peso pequeno não é aberta; nos dois últimos dias não há
+teoria. Cada bloco guarda um motivo (`reason`), mostrado ao aluno.
+
+Desativar `spacedReview` desliga revisões por erros e cartões; a revisão manual
+continua. No pedido de **somente revisar**, sem material o tempo fica livre.
 
 ## Evidências e escolhas de produto
 
@@ -65,7 +77,8 @@ representa apenas o dia do calendário. Use os componentes ano, mês e dia
 diretamente. O início de cada bloco é relativo à janela diária de estudo.
 Para recalcular, envie as reservas concluídas e fixadas. O gerador preserva
 essas reservas, informa conflitos e não transfere pendências automaticamente.
-No ciclo, passe o cursor devolvido para continuar a ordem das matérias.
+No ciclo, passe o cursor devolvido para desempatar a ordem das matérias, e em
+`history` os blocos anteriores para alternar matérias e assuntos.
 
 Cada janela aceita até um simulado e uma redação. Simulados dependem de uma
 prova completa com duração conhecida. O adaptador local ainda não fornece

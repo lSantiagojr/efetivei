@@ -123,10 +123,10 @@ void main() {
         inventory: resolved,
         profile: StudyProfile(dailyMinutes: List.filled(7, 120)),
       );
-      final practice = linked.days.first.blocks.where(
-        (b) => b.activity == StudyActivity.questions,
-      );
-      expect(practice.map((b) => b.contentId), ['pt', 'mtm']);
+      final practice = linked.days
+          .expand((day) => day.blocks)
+          .where((b) => b.activity == StudyActivity.questions);
+      expect(practice.map((b) => b.contentId), containsAll(['pt', 'mtm']));
       final targeted = localInventory(
         goal: goal,
         bank: snap,

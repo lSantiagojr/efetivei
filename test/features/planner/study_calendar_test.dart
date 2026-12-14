@@ -35,16 +35,19 @@ void main() {
       pausedDates: [DateTime(2026, 12, 15)],
     );
     expect(week.days, hasLength(7));
-    final first = week.days.first.blocks;
-    expect(first.first.subjectKey, 'pt');
-    expect(
-      first
-          .where((b) => b.subjectKey == 'pt')
-          .fold<int>(0, (n, b) => n + b.minutes),
-      60,
-    );
+    int minutes(StudyCalendarDay day, String subject) => day.blocks
+        .where((b) => b.subjectKey == subject)
+        .fold<int>(0, (n, b) => n + b.minutes);
+    final first = week.days.first;
+    expect(first.blocks.first.subjectKey, 'pt');
+    expect(minutes(first, 'pt'), greaterThan(minutes(first, 'dc')));
+    expect(minutes(first, 'dc'), greaterThanOrEqualTo(25));
     expect(week.days[1].blocks, isEmpty);
-    expect(week.days[2].blocks.first.subjectKey, 'dc');
+    expect(week.days[2].blocks, isNotEmpty);
+    expect(
+      week.days[2].blocks.map((b) => b.activity),
+      isNot(contains(StudyActivity.theory)),
+    );
     expect(week.days.skip(3).expand((d) => d.blocks), isEmpty);
     for (final day in week.days) {
       var end = 0;

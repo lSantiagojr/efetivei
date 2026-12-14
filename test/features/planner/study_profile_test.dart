@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:efetivei/features/goal/domain/goal.dart';
 import 'package:efetivei/features/planner/domain/study_profile.dart';
 
 void main() {
@@ -34,16 +33,6 @@ void main() {
           throwsArgumentError,
         );
       }
-      expect(
-        () => allocateStudy(
-          minutes: 1441,
-          level: SubjectLevel.medium,
-          strategy: const StudyStrategy(),
-          hasQuestions: true,
-          hasReview: true,
-        ),
-        throwsRangeError,
-      );
     });
 
     test('supports a full week pause', () {
@@ -122,93 +111,6 @@ void main() {
       expect(
         StudyStrategy.fromJson(valid).toJson().keys,
         unorderedEquals(valid.keys),
-      );
-    });
-  });
-
-  group('allocateStudy', () {
-    test('covers each subject level with conserved minutes', () {
-      const strategy = StudyStrategy();
-      for (final level in SubjectLevel.values) {
-        final result = allocateStudy(
-          minutes: 101,
-          level: level,
-          strategy: strategy,
-          hasQuestions: true,
-          hasReview: true,
-        );
-        expect(result.theory + result.questions + result.review, 101);
-        expect(result.theory, greaterThanOrEqualTo(0));
-        expect(result.questions, greaterThanOrEqualTo(0));
-        expect(result.review, greaterThanOrEqualTo(0));
-      }
-    });
-
-    test('applies each focus and conserves allocated minutes', () {
-      for (final focus in StudyFocus.values) {
-        final result = allocateStudy(
-          minutes: 100,
-          level: SubjectLevel.medium,
-          strategy: StudyStrategy(focus: focus),
-          hasQuestions: true,
-          hasReview: true,
-        );
-        expect([
-          result.theory,
-          result.questions,
-          result.review,
-        ], everyElement(greaterThanOrEqualTo(0)));
-        expect(result.theory + result.questions + result.review, 100);
-      }
-    });
-
-    test('redistributes time when questions or review are unavailable', () {
-      final noQuestions = allocateStudy(
-        minutes: 100,
-        level: SubjectLevel.medium,
-        strategy: const StudyStrategy(),
-        hasQuestions: false,
-        hasReview: true,
-      );
-      expect(noQuestions.questions, 0);
-      expect(noQuestions.theory + noQuestions.review, 100);
-
-      final noReview = allocateStudy(
-        minutes: 100,
-        level: SubjectLevel.medium,
-        strategy: const StudyStrategy(),
-        hasQuestions: true,
-        hasReview: false,
-      );
-      expect(noReview.review, 0);
-      expect(noReview.theory + noReview.questions, 100);
-    });
-
-    test('keeps time free when review only has no review content', () {
-      expect(
-        allocateStudy(
-          minutes: 75,
-          level: SubjectLevel.hard,
-          strategy: const StudyStrategy(),
-          hasQuestions: true,
-          hasReview: false,
-          reviewOnly: true,
-        ),
-        (theory: 0, questions: 0, review: 0),
-      );
-    });
-
-    test('assigns all time to available review in review-only mode', () {
-      expect(
-        allocateStudy(
-          minutes: 75,
-          level: SubjectLevel.easy,
-          strategy: const StudyStrategy(),
-          hasQuestions: false,
-          hasReview: true,
-          reviewOnly: true,
-        ),
-        (theory: 0, questions: 0, review: 75),
       );
     });
   });

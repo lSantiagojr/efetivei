@@ -24,6 +24,15 @@ String _details(StudyCalendarBlock b) => [
   if (b.state == CalendarBlockState.completed) 'Concluído',
 ].join(' · ');
 
+/// Detalhes e, na linha de baixo, por que o bloco entrou no plano.
+String _summary(StudyCalendarBlock b) => [_details(b), ?b.reason].join('\n');
+
+String? _script(StudyActivity a) => switch (a) {
+  StudyActivity.theory => 'Roteiro: teoria curta, questões e correção.',
+  StudyActivity.questions => 'Roteiro: questões, correção e teoria nos erros.',
+  _ => null,
+};
+
 class _TodayPlan extends StatelessWidget {
   const _TodayPlan();
   @override
@@ -62,7 +71,7 @@ class _TodayPlan extends StatelessWidget {
           ),
           if (next != null) ...[
             Text(_blockTitle(c, next), style: c.tt.titleLarge),
-            c.hint(_details(next)),
+            c.hint(_summary(next)),
             gap,
             c.action(
               'Iniciar atividade',
@@ -203,6 +212,8 @@ Future<bool> _preview(
             if (notice != null) ctx.label(notice),
             if (missing.isNotEmpty)
               ctx.hint('Sem questões no acervo para ${missing.join(", ")}.'),
+            if (issues.any((i) => i.kind == CalendarIssueKind.dailyCap))
+              ctx.hint(dailyCapMessage),
             if (conflict)
               ctx.hint(
                 'Há reservas que ultrapassam o tempo disponível. Blocos fixados e concluídos serão preservados.',
@@ -227,7 +238,7 @@ Future<bool> _preview(
                 )) ...[
                   gap,
                   Text(_blockTitle(ctx, block)),
-                  ctx.hint(_details(block)),
+                  ctx.hint(_summary(block)),
                 ],
               ]),
           ]),
@@ -271,7 +282,7 @@ class _BlockTile extends StatelessWidget {
         _ => Icons.schedule,
       },
       _blockTitle(c, b),
-      _details(b),
+      _summary(b),
       i: b.activity.index % 5,
       tap: () => _blockActions(c, b),
     );
@@ -349,7 +360,8 @@ Future<void> _blockActions(BuildContext c, StudyCalendarBlock b) async {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ctx.label(_blockTitle(ctx, b)),
-            ctx.hint(_details(b)),
+            ctx.hint(_summary(b)),
+            if (_script(b.activity) case final script?) ctx.hint(script),
             gap,
             ctx.action('Iniciar atividade', () => Navigator.pop(ctx, 'start')),
             if (canEdit) ...[

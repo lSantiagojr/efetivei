@@ -13,6 +13,7 @@ import '../../planner/domain/plan_controller.dart';
 import '../../planner/domain/plan_edits.dart';
 import '../../planner/domain/plan_routine.dart';
 import '../../planner/domain/study_calendar.dart';
+import '../../planner/domain/study_method.dart' show dailyCapMessage;
 import '../../planner/ui/plan_setup_screen.dart';
 import '../../planner/domain/study_activity.dart';
 import '../../planner/domain/study_insights.dart';

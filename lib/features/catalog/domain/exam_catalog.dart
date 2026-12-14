@@ -43,6 +43,10 @@ class CatalogExam {
     this.lastNotice,
     this.essay,
     this.source,
+    this.questions = const {},
+    this.minimums = const {},
+    this.minimumTotal,
+    this.durationMinutes,
   });
 
   final String id;
@@ -72,6 +76,18 @@ class CatalogExam {
   /// URL oficial usada para conferir os dados.
   final String? source;
 
+  /// Id da matéria → número de questões na prova. Vazio sem dado oficial.
+  final Map<String, int> questions;
+
+  /// Id da matéria → acertos mínimos eliminatórios.
+  final Map<String, int> minimums;
+
+  /// Acertos mínimos eliminatórios no total.
+  final int? minimumTotal;
+
+  /// Duração da prova em minutos.
+  final int? durationMinutes;
+
   String get title => '$agency · $role';
   String? get latestBoard => boards.isEmpty ? null : boards.first;
 }
@@ -99,6 +115,8 @@ class ExamCatalog {
 
   CatalogSubject? subject(String id) => _subjects[id];
 
+  CatalogExam? exam(String id) => exams.where((e) => e.id == id).firstOrNull;
+
   /// Busca por órgão ou cargo, sem diferenciar acentos e maiúsculas.
   /// Todas as palavras da consulta precisam aparecer.
   List<CatalogExam> search(String query, {String? area, int limit = 30}) {
@@ -118,6 +136,13 @@ class ExamCatalog {
         (json[key] as List? ?? const []).cast<Map<String, Object?>>();
     List<String> strings(Object? value) =>
         (value as List? ?? const []).cast<String>();
+    // Dados do edital são opcionais: valor inválido conta como ausente.
+    int? positive(Object? value) => value is int && value > 0 ? value : null;
+    Map<String, int> counts(Object? value) => Map.unmodifiable({
+      if (value is Map)
+        for (final entry in value.entries)
+          if (entry.key case final String id) id: ?positive(entry.value),
+    });
     return ExamCatalog(
       version: json['versao'] as int? ?? 0,
       areas: [
@@ -145,6 +170,10 @@ class ExamCatalog {
             lastNotice: e['ultimoEdital'] as int?,
             essay: e['redacao'] as bool?,
             source: e['fonte'] as String?,
+            questions: counts(e['questoes']),
+            minimums: counts(e['minimos']),
+            minimumTotal: positive(e['minimoTotal']),
+            durationMinutes: positive(e['duracaoMin']),
           ),
       ],
     );

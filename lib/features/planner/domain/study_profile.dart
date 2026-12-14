@@ -1,5 +1,3 @@
-import '../../goal/domain/goal.dart';
-
 enum ScheduleMode { cycle, fixed }
 
 enum StudyFocus { adaptive, questions, finalReview }
@@ -76,43 +74,4 @@ class StudyProfile {
     }
     return dailyMinutes[day.weekday - 1];
   }
-}
-
-typedef StudyMinutes = ({int theory, int questions, int review});
-
-/// Distribuição de tempo por matéria, antes de dividir em atividades.
-/// Percentuais são hipóteses iniciais do produto, não constantes científicas.
-StudyMinutes allocateStudy({
-  required int minutes,
-  required SubjectLevel level,
-  required StudyStrategy strategy,
-  required bool hasQuestions,
-  required bool hasReview,
-  bool reviewOnly = false,
-}) {
-  RangeError.checkValueInInterval(minutes, 0, 1440, 'minutes');
-  if (reviewOnly) {
-    return (theory: 0, questions: 0, review: hasReview ? minutes : 0);
-  }
-  final (practiceShare, reviewShare) = switch (strategy.focus) {
-    StudyFocus.questions => (70, 20),
-    StudyFocus.finalReview => (50, 50),
-    StudyFocus.adaptive => switch (level) {
-      SubjectLevel.never => (25, 15),
-      SubjectLevel.hard => (35, 20),
-      SubjectLevel.medium => (50, 20),
-      SubjectLevel.easy => (65, 25),
-    },
-  };
-  final review = hasReview ? (minutes * reviewShare / 100).round() : 0;
-  final remaining = minutes - review;
-  final practice = !hasQuestions
-      ? 0
-      : strategy.focus == StudyFocus.finalReview
-      ? remaining
-      : (remaining * practiceShare / (100 - reviewShare)).round();
-  if (strategy.focus == StudyFocus.finalReview && hasReview && !hasQuestions) {
-    return (theory: 0, questions: 0, review: minutes);
-  }
-  return (theory: remaining - practice, questions: practice, review: review);
 }

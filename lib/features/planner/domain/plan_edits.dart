@@ -309,6 +309,7 @@ Map<String, Object?> _blockToJson(StudyCalendarBlock block) => {
   'topic': block.topic,
   'contentId': block.contentId,
   'state': block.state.name,
+  'reason': ?block.reason,
 };
 
 StudyCalendarBlock _blockFromJson(Object? input) {
@@ -323,7 +324,9 @@ StudyCalendarBlock _blockFromJson(Object? input) {
         'contentId': String? contentId,
         'state': String state,
       }
-      when input.length == 8) {
+      // Planos antigos não têm o motivo.
+      when input.length == 8 ||
+          input.length == 9 && input['reason'] is String) {
     return StudyCalendarBlock(
       date: _parseDate(date),
       startMinute: startMinute,
@@ -333,6 +336,7 @@ StudyCalendarBlock _blockFromJson(Object? input) {
       topic: topic,
       contentId: contentId,
       state: _enumByName(CalendarBlockState.values, state),
+      reason: input['reason'] as String?,
     );
   }
   throw const FormatException('Bloco do plano inválido.');
@@ -438,6 +442,7 @@ StudyCalendarBlock _copy(
   topic: block.topic,
   contentId: block.contentId,
   state: state ?? block.state,
+  reason: block.reason,
 );
 
 bool _intersects(StudyCalendarBlock block, int start, int minutes) =>

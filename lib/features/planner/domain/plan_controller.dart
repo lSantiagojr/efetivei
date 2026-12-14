@@ -36,6 +36,7 @@ PlanPreview buildPlan({
     fixedWeekdays: routine.fixedWeekdays,
     reviewOnly: routine.reviewOnly,
     reservations: old.where((b) => b.state != CalendarBlockState.planned),
+    history: previous?.blocks.where((b) => b.date.isBefore(today)) ?? const [],
   );
   final blocks = [
     for (final b in old)

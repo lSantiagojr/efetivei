@@ -27,7 +27,7 @@ const _scheduleOptions = {
 const _focusOptions = {
   StudyFocus.adaptive: (
     'Adaptativo',
-    'O tempo de teoria, questões e revisão varia conforme seu nível.',
+    'A mistura de teoria, questões e revisão muda com seu nível e a data da prova.',
   ),
   StudyFocus.questions: ('Questões', 'Dedique mais tempo a resolver questões.'),
   StudyFocus.finalReview: (
@@ -300,7 +300,9 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Intercalar matérias'),
-                    subtitle: const Text('Alterne matérias ao longo do dia.'),
+                    subtitle: const Text(
+                      'Espalhe as revisões entre as matérias do dia.',
+                    ),
                     value: _interleave,
                     onChanged: (value) => setState(() => _interleave = value),
                   ),

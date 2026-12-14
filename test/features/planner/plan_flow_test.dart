@@ -114,7 +114,8 @@ void main() {
       await tap('Ver prévia');
       await tap('Aplicar cronograma');
       expect(writes, 1);
-      expect(s.planner.onDay(s.now()).single.minutes, 37);
+      // 37 min informados: a folga deixa um bloco de 35.
+      expect(s.planner.onDay(s.now()).single.minutes, 35);
       await tap('Leitura · Português');
       await tap('Marcar como concluído');
       expect(writes, 2);

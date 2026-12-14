@@ -1,0 +1,390 @@
+import 'dart:convert';
+
+import 'package:efetivei/features/catalog/domain/exam_catalog.dart';
+import 'package:efetivei/features/goal/domain/goal.dart';
+import 'package:efetivei/features/planner/data/local_planning.dart';
+import 'package:efetivei/features/planner/domain/plan_edits.dart';
+import 'package:efetivei/features/planner/domain/study_activity.dart';
+import 'package:efetivei/features/planner/domain/study_calendar.dart';
+import 'package:efetivei/features/planner/domain/study_method.dart';
+import 'package:efetivei/features/planner/domain/study_profile.dart';
+import 'package:efetivei/features/questions/data/practice_store.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Segunda-feira.
+final _monday = DateTime.utc(2026, 12, 14);
+
+const _weights = {'pt': 30, 'mat': 25, 'inf': 20, 'dir': 15, 'rl': 10};
+final _levels = {for (final key in _weights.keys) key: SubjectLevel.medium};
+
+StudyInventory _source(int weight, {int? minimum, double? share}) =>
+    StudyInventory(
+      weight: weight,
+      examShare: share,
+      minimumCorrect: minimum,
+      topics: {
+        StudyActivity.theory: ['T1', 'T2', 'T3'],
+        StudyActivity.questions: ['Q1', 'Q2', 'Q3'],
+        StudyActivity.flashcards: ['C1'],
+      },
+      spacedReviewTopics: ['Erro'],
+    );
+
+final _inventory = {
+  for (final entry in _weights.entries)
+    entry.key: _source(entry.value, share: entry.value / 100),
+};
+
+StudyCalendar _week(
+  List<int> minutes, {
+  DateTime? exam,
+  Map<String, SubjectLevel>? levels,
+  Map<String, StudyInventory>? inventory,
+  StudyStrategy strategy = const StudyStrategy(),
+  Iterable<StudyCalendarBlock> history = const [],
+  DateTime? start,
+}) => generateStudyCalendar(
+  startDate: start ?? _monday,
+  goal: Goal(exam: 'Teste', levels: levels ?? _levels, examDate: exam),
+  profile: StudyProfile(dailyMinutes: minutes, strategy: strategy),
+  inventory: inventory ?? _inventory,
+  history: history,
+);
+
+const _weekdaysOnly40 = [40, 40, 40, 40, 40, 0, 0];
+
+Iterable<StudyCalendarBlock> _blocks(StudyCalendar week) =>
+    week.days.expand((day) => day.blocks);
+
+bool _isReview(StudyCalendarBlock b) =>
+    b.activity == StudyActivity.review ||
+    b.activity == StudyActivity.flashcards;
+
+int _sum(Iterable<StudyCalendarBlock> blocks) =>
+    blocks.fold(0, (total, block) => total + block.minutes);
+
+/// Regras que valem para qualquer semana gerada.
+void _checkShape(StudyCalendar week) {
+  for (final day in week.days) {
+    var end = 0;
+    final perSubject = <String, int>{};
+    for (final block in day.blocks) {
+      expect(block.startMinute, greaterThanOrEqualTo(end));
+      end = block.endMinute;
+      expect(end, lessThanOrEqualTo(day.availableMinutes));
+      expect(
+        block.minutes,
+        greaterThanOrEqualTo(_isReview(block) ? 10 : 25),
+        reason: '${day.date} ${block.subjectKey} ${block.activity}',
+      );
+      expect(block.minutes, lessThanOrEqualTo(_isReview(block) ? 25 : 90));
+      expect(block.reason, isNotEmpty);
+      perSubject.update(
+        block.subjectKey,
+        (value) => value + block.minutes,
+        ifAbsent: () => block.minutes,
+      );
+    }
+    expect(perSubject.values, everyElement(lessThanOrEqualTo(120)));
+    expect(_sum(day.blocks), lessThanOrEqualTo(360));
+  }
+}
+
+void main() {
+  test('40 min em dias úteis: uma matéria por dia e a de maior peso volta', () {
+    final week = _week(_weekdaysOnly40);
+    _checkShape(week);
+    final appearances = <String, int>{};
+    for (final day in week.days.take(5)) {
+      final subjects = day.blocks.map((b) => b.subjectKey).toSet();
+      expect(subjects, hasLength(1));
+      appearances.update(subjects.single, (n) => n + 1, ifAbsent: () => 1);
+      expect(day.blocks.where((b) => !_isReview(b)), hasLength(1));
+    }
+    for (final entry in appearances.entries) {
+      if (entry.key != 'pt') {
+        expect(appearances['pt'], greaterThan(entry.value));
+      }
+    }
+    for (var i = 1; i < 5; i++) {
+      expect(
+        week.days[i].blocks.first.subjectKey,
+        isNot(week.days[i - 1].blocks.first.subjectKey),
+      );
+    }
+  });
+
+  test('90 min por dia: duas matérias', () {
+    final week = _week(List.filled(7, 90));
+    _checkShape(week);
+    for (final day in week.days) {
+      expect(day.blocks.map((b) => b.subjectKey).toSet(), hasLength(2));
+    }
+  });
+
+  test('6 h por dia: de quatro a seis matérias, sem passar dos limites', () {
+    final week = _week(List.filled(7, 360));
+    _checkShape(week);
+    for (final day in week.days) {
+      expect(
+        day.blocks.map((b) => b.subjectKey).toSet().length,
+        inInclusiveRange(4, 6),
+      );
+      expect(day.issues.map((i) => i.kind), isNot(contains(_cap)));
+    }
+  });
+
+  test('24 h por dia: monta no máximo 6 h e avisa', () {
+    final week = _week(List.filled(7, 1440));
+    _checkShape(week);
+    for (final day in week.days) {
+      expect(_sum(day.blocks), inInclusiveRange(300, 360));
+      final warning = day.issues.singleWhere((i) => i.kind == _cap);
+      expect(warning.minutes, 1440 - 360);
+    }
+    expect(dailyCapMessage, contains('6 h'));
+  });
+
+  test('bloco longo vira duas partes separadas por outra atividade', () {
+    // Sem revisões, cada matéria pode chegar aos 120 min.
+    final week = _week(
+      List.filled(7, 360),
+      levels: const {'pt': SubjectLevel.medium, 'mat': SubjectLevel.medium},
+      strategy: const StudyStrategy(spacedReview: false),
+    );
+    _checkShape(week);
+    final day = week.days.first;
+    for (final subject in ['pt', 'mat']) {
+      final parts = day.blocks
+          .where((b) => b.subjectKey == subject && !_isReview(b))
+          .toList();
+      expect(parts, hasLength(2));
+      expect(parts.first.endMinute, lessThan(parts.last.startMinute));
+      expect(_sum(parts), greaterThan(90));
+    }
+  });
+
+  test('nenhuma matéria fica mais de sete dias sem aparecer', () {
+    final levels = {..._levels, 'atu': SubjectLevel.easy};
+    final inventory = {..._inventory, 'atu': _source(1)};
+    StudyCalendarBlock past(String subject, int daysAgo) => StudyCalendarBlock(
+      date: _monday.subtract(Duration(days: daysAgo)),
+      startMinute: 0,
+      minutes: 30,
+      subjectKey: subject,
+      activity: StudyActivity.questions,
+    );
+    StudyCalendar next(Iterable<StudyCalendarBlock> history) => _week(
+      _weekdaysOnly40,
+      levels: levels,
+      inventory: inventory,
+      history: history,
+    );
+    final fresh = next(const []);
+    expect(_blocks(fresh).map((b) => b.subjectKey), isNot(contains('atu')));
+
+    final late = next([
+      past('atu', 8),
+      for (final subject in _weights.keys) past(subject, 3),
+    ]);
+    final block = late.days.first.blocks.firstWhere((b) => !_isReview(b));
+    expect(block.subjectKey, 'atu');
+    expect(block.reason, 'Faz 8 dias que esta matéria não aparece');
+
+    // Semanas seguidas alcançam até a matéria de menor peso.
+    final second = _week(
+      _weekdaysOnly40,
+      levels: levels,
+      inventory: inventory,
+      start: _monday.add(const Duration(days: 7)),
+      history: _blocks(fresh),
+    );
+    expect(
+      second.days.take(2).expand((d) => d.blocks).map((b) => b.subjectKey),
+      contains('atu'),
+    );
+  });
+
+  test('o domínio e o mínimo eliminatório mudam a frequência', () {
+    int count(Map<String, StudyInventory> inventory, String subject) => _blocks(
+      _week(
+        List.filled(7, 40),
+        levels: const {
+          'a': SubjectLevel.medium,
+          'b': SubjectLevel.medium,
+          'c': SubjectLevel.medium,
+          'd': SubjectLevel.medium,
+        },
+        inventory: inventory,
+      ),
+    ).where((b) => b.subjectKey == subject && !_isReview(b)).length;
+
+    StudyInventory answered(int correct, {int weight = 10, int? minimum}) =>
+        StudyInventory(
+          weight: weight,
+          minimumCorrect: minimum,
+          attempted: 100,
+          correct: correct,
+          topics: {
+            StudyActivity.questions: ['Q'],
+          },
+        );
+
+    final byMastery = {
+      'a': answered(20),
+      'b': answered(95),
+      'c': answered(55),
+      'd': answered(55),
+    };
+    expect(count(byMastery, 'a'), greaterThan(count(byMastery, 'b')));
+    final small = {
+      'a': answered(55, weight: 40),
+      'b': answered(55, weight: 40),
+      'c': answered(55, weight: 15),
+      'd': answered(55, weight: 5),
+    };
+    expect(
+      count({...small, 'd': answered(55, weight: 5, minimum: 3)}, 'd'),
+      greaterThan(count(small, 'd')),
+    );
+  });
+
+  test('reta final: mais questões e revisão, sem teoria na véspera', () {
+    int theory(StudyCalendar week) =>
+        _sum(_blocks(week).where((b) => b.activity == StudyActivity.theory));
+    const beginner = {
+      'pt': SubjectLevel.never,
+      'mat': SubjectLevel.never,
+      'inf': SubjectLevel.never,
+      'dir': SubjectLevel.never,
+      'rl': SubjectLevel.never,
+    };
+    final minutes = List.filled(7, 120);
+    final early = _week(minutes, levels: beginner);
+    final late = _week(
+      minutes,
+      levels: beginner,
+      exam: _monday.add(const Duration(days: 10)),
+    );
+    _checkShape(late);
+    expect(theory(late) * 2, lessThan(theory(early)));
+    expect(
+      _sum(_blocks(late).where(_isReview)),
+      greaterThan(_sum(_blocks(early).where(_isReview))),
+    );
+    // Matéria fraca que quase não pontua não é aberta na reta final.
+    expect(_blocks(late).map((b) => b.subjectKey), isNot(contains('rl')));
+
+    final eve = _week(minutes, exam: _monday.add(const Duration(days: 2)));
+    expect(_blocks(eve), isNotEmpty);
+    expect(theory(eve), 0);
+    for (final block in _blocks(eve).where((b) => !_isReview(b))) {
+      expect(block.reason, startsWith('Véspera'));
+    }
+  });
+
+  test('o começo da preparação tem mais teoria que o meio', () {
+    double share(SubjectLevel level) {
+      final week = _week(
+        List.filled(7, 120),
+        levels: {for (final key in _levels.keys) key: level},
+      );
+      final main = _blocks(week).where((b) => !_isReview(b));
+      return _sum(main.where((b) => b.activity == StudyActivity.theory)) /
+          _sum(main);
+    }
+
+    expect(share(SubjectLevel.never), greaterThan(share(SubjectLevel.medium)));
+  });
+
+  test('o motivo traz o peso e o nível do aluno', () {
+    final week = _week(
+      _weekdaysOnly40,
+      levels: {..._levels, 'pt': SubjectLevel.never},
+    );
+    expect(
+      week.days.first.blocks.firstWhere((b) => !_isReview(b)).reason,
+      'Vale 30% da prova e você ainda está começando',
+    );
+    expect(
+      week.days.first.blocks.firstWhere(_isReview).reason,
+      anyOf(reviewReason, flashcardReason),
+    );
+  });
+
+  test('o motivo é gravado e planos antigos continuam válidos', () {
+    final plan = SavedPlan(
+      goalId: 'g',
+      routine: (
+        profile: StudyProfile(dailyMinutes: _weekdaysOnly40),
+        fixedWeekdays: const {},
+        reviewOnly: false,
+      ),
+      startDate: _monday,
+      blocks: _blocks(_week(_weekdaysOnly40)).toList(),
+      nextCursor: 0,
+    );
+    final json = jsonDecode(jsonEncode(plan)) as Map<String, Object?>;
+    final read = SavedPlan.fromJson(json);
+    expect(read.blocks.first.reason, plan.blocks.first.reason);
+    expect(
+      completePlanBlock(read.blocks, (
+        date: _monday,
+        startMinute: 0,
+      )).blocks.first.reason,
+      plan.blocks.first.reason,
+    );
+    for (final block in json['blocks']! as List) {
+      (block as Map).remove('reason');
+    }
+    expect(SavedPlan.fromJson(json).blocks.first.reason, isNull);
+  });
+
+  test('pesos, mínimos e acertos vêm do concurso e do histórico', () {
+    final catalog = ExamCatalog.fromJson({
+      'areas': <Object>[],
+      'materias': [
+        {'id': 'pt', 'nome': 'Português'},
+        {'id': 'inf', 'nome': 'Informática'},
+        {'id': 'atu', 'nome': 'Atualidades'},
+      ],
+      'concursos': [
+        {
+          'id': 'x',
+          'orgao': 'Órgão',
+          'cargo': 'Cargo',
+          'area': 'a',
+          'materias': ['pt', 'inf', 'atu'],
+          'questoes': {'pt': 30, 'inf': 10},
+          'minimos': {'pt': 12},
+        },
+      ],
+    });
+    const levels = {
+      'pt': SubjectLevel.medium,
+      'inf': SubjectLevel.medium,
+      'atu': SubjectLevel.medium,
+    };
+    Map<String, StudyInventory> pool(String? exam) => localInventory(
+      goal: Goal(exam: 'Teste', catalogExamId: exam, levels: levels),
+      bank: PracticeSnapshot([], []),
+      catalog: catalog,
+    );
+
+    final weighted = pool('x');
+    expect(weighted['pt']!.weight, .75);
+    expect(weighted['pt']!.examShare, .75);
+    expect(weighted['pt']!.minimumCorrect, 12);
+    expect(weighted['inf']!.weight, .25);
+    // Sem número no edital: peso médio e nenhuma porcentagem exibida.
+    expect(weighted['atu']!.weight, .5);
+    expect(weighted['atu']!.examShare, isNull);
+    for (final source in pool(null).values) {
+      expect(source.weight, 1);
+      expect(source.examShare, isNull);
+      expect(source.minimumCorrect, isNull);
+    }
+  });
+}
+
+const _cap = CalendarIssueKind.dailyCap;

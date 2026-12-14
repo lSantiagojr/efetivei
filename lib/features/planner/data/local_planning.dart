@@ -96,19 +96,60 @@ Map<String, StudyInventory> localInventory({
     (topics[q.subjectKey] ??= {}).add(q.topic);
     if (bank.missed(q.id)) (errors[q.subjectKey] ??= {}).add(q.topic);
   }
+  final links = <String, List<String>>{
+    for (final key in goal.levels.keys)
+      key: switch (subjectLinks[key] ??
+          goal.draftSubjects[key]?.catalogId ??
+          localIds[key]) {
+        final id? => [id],
+        null => _catalogIds(
+          customNames[key] ?? goal.draftSubjects[key]?.name ?? '',
+          catalog,
+        ),
+      },
+  };
+  final exam = goal.catalogExamId == null
+      ? null
+      : catalog.exam(goal.catalogExamId!);
+  final total = exam?.questions.values.fold<int>(0, (a, b) => a + b) ?? 0;
+  int? summed(Map<String, int>? counts, List<String> ids) {
+    final found = [for (final id in ids) ?counts?[id]];
+    return found.isEmpty ? null : found.fold<int>(0, (a, b) => a + b);
+  }
+
+  final shares = <String, double>{
+    for (final MapEntry(:key, value: ids) in links.entries)
+      if (summed(exam?.questions, ids) case final count?) key: count / total,
+  };
+  // Matéria sem número informado entra com a média das demais.
+  final neutral = shares.isEmpty
+      ? 1.0
+      : shares.values.fold(0.0, (a, b) => a + b) / shares.length;
+
   final result = <String, StudyInventory>{};
   for (final key in goal.levels.keys) {
     final draft = goal.draftSubjects[key];
-    final id = subjectLinks[key] ?? draft?.catalogId ?? localIds[key];
-    final ids = id != null
-        ? [id]
-        : _catalogIds(customNames[key] ?? draft?.name ?? '', catalog);
+    final ids = links[key]!;
+    final id = ids.length == 1 ? ids.single : null;
     final outline = syllabus[key] ?? draft?.topics ?? const <String>[];
     final allowed = outline.map(_canonicalTopic).toSet();
     bool accepts(String value) =>
         allowed.isEmpty || allowed.contains(_canonicalTopic(value));
     final keys = <(StudyActivity, String?), String>{};
     final questions = <String>{}, reviews = <String>{}, cards = <String>{};
+    var attempted = 0, correct = 0;
+    for (final attempt in bank.attempts) {
+      final q = bank.byId[attempt.questionId];
+      if (q == null ||
+          q.deletedAt != null ||
+          attempt.deletedAt != null ||
+          !ids.contains(q.subjectKey) ||
+          !accepts(q.topic)) {
+        continue;
+      }
+      attempted++;
+      if (attempt.expected == attempt.selected) correct++;
+    }
     for (final source in ids) {
       for (final topic in (topics[source] ?? const <String>{}).where(accepts)) {
         questions.add(topic);
@@ -131,7 +172,11 @@ Map<String, StudyInventory> localInventory({
         ? outline
         : catalog.subject(id ?? '')?.topics ?? const <String>[];
     result[key] = StudyInventory(
-      weight: weights[key] ?? 1,
+      weight: weights[key] ?? shares[key] ?? neutral,
+      examShare: weights.containsKey(key) ? null : shares[key],
+      minimumCorrect: summed(exam?.minimums, ids),
+      attempted: attempted,
+      correct: correct,
       contentKeys: keys,
       topics: {
         StudyActivity.theory: reading.isEmpty ? [null] : reading,
