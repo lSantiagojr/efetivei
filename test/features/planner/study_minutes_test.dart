@@ -44,8 +44,8 @@ void main() {
       {'a': 9, 'b': 1, 'c': 1, 'd': 1, 'e': 1},
       heavy: {'a'},
     );
-    expect(heavy['a'], .45);
-    expect(heavy['b'], closeTo(.1375, 1e-9));
+    expect(heavy['a'], .5);
+    expect(heavy['b'], closeTo(.125, 1e-9));
   });
 
   test('a proporção muda com a fase e com o foco', () {

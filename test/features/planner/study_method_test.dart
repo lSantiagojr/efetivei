@@ -113,7 +113,9 @@ void main() {
     }
     for (final entry in appearances.entries) {
       if (entry.key != 'pt') {
-        expect(appearances['pt'], greaterThan(entry.value));
+        // Cada tópico novo volta em até três dias, então outra matéria pode
+        // empatar, mas não passar a de maior peso.
+        expect(appearances['pt'], greaterThanOrEqualTo(entry.value));
       }
     }
     for (var i = 1; i < 5; i++) {
@@ -198,8 +200,16 @@ void main() {
       start: _monday.add(const Duration(days: 7)),
       history: _blocks(fresh),
     );
+    // As retomadas dividem os dias: a matéria leve entra até a terceira semana.
+    final third = _week(
+      _weekdaysOnly40,
+      levels: levels,
+      inventory: inventory,
+      start: _monday.add(const Duration(days: 14)),
+      history: [..._blocks(fresh), ..._blocks(second)],
+    );
     expect(
-      second.days.take(2).expand((d) => d.blocks).map((b) => b.subjectKey),
+      [..._blocks(second), ..._blocks(third)].map((b) => b.subjectKey),
       contains('atu'),
     );
   });
@@ -304,7 +314,8 @@ void main() {
     );
     expect(
       week.days.first.blocks.firstWhere((b) => !_isReview(b)).reason,
-      'Vale cerca de 30% da sua nota e você ainda está começando',
+      'Exemplo resolvido e depois você tenta sozinho; vale cerca de 30% da sua '
+      'nota',
     );
     expect(
       _blocks(week).firstWhere(_isReview).reason,

@@ -13,7 +13,32 @@ const finalStretchDays = 28;
 
 /// Matéria que sozinha vale metade da nota pode ocupar mais da semana.
 const heavyShare = 0.5;
-const heavyCap = 0.45;
+const heavyCap = 0.5;
+
+/// A partir desta parte da nota, a matéria precisa abrir todos os tópicos antes
+/// da reta final e, nela, vira treino sem consulta.
+const coreShare = 0.3;
+
+/// Uma matéria não passa deste múltiplo da própria parte entre as objetivas,
+/// por maior que seja a lacuna do aluno.
+const maxShareMultiple = 2.5;
+
+/// Quanto a fatia de uma matéria pode mudar de uma semana para a outra.
+const maxWeeklyShift = 0.05;
+
+/// Abaixo deste domínio as retomadas usam o intervalo menor.
+const lowMastery = 0.45;
+
+// Retomadas depois do primeiro contato com um tópico, em dias.
+const retakeDeadline = 3;
+const lowRetakeDeadline = 2;
+const spacedRetakeStart = 7;
+const spacedRetakeDeadline = 10;
+const lowSpacedRetakeDeadline = 8;
+
+/// Dias de reta final: um terço da preparação, entre duas e quatro semanas.
+int finalStretchFor(int preparationDays) =>
+    (preparationDays ~/ 3).clamp(14, finalStretchDays);
 
 // Duração por tipo de atividade, em minutos múltiplos de 5.
 const minReviewBlock = 10;
@@ -27,6 +52,7 @@ const maxEssayBlock = 60;
 const rewriteBlock = 25;
 const minCorrectionBlock = 20;
 const maxCorrectionBlock = 45;
+const minRetryBlock = 30;
 const maxExamEveStudy = 60;
 
 /// Simulado completo no máximo a cada duas semanas.
@@ -70,13 +96,19 @@ double weeklyCap(int subjects) =>
     subjects == 0 ? 1 : min(1, max(0.30, 1.2 / subjects));
 
 /// Fatias proporcionais à prioridade; o que passa do teto vai para as demais.
-/// As matérias em [heavy] podem chegar a [heavyCap].
+/// As matérias em [heavy] podem chegar a [heavyCap]. [limits] baixa o teto de
+/// uma matéria; é ignorado quando deixaria tempo sem dono.
 Map<String, double> cappedShares(
   Map<String, double> priorities, {
   Set<String> heavy = const {},
+  Map<String, double> limits = const {},
 }) {
   final cap = weeklyCap(priorities.length);
-  double capOf(String key) => heavy.contains(key) ? max(cap, heavyCap) : cap;
+  double base(String key) => heavy.contains(key) ? max(cap, heavyCap) : cap;
+  double limited(String key) => min(base(key), limits[key] ?? 1);
+  final useLimits =
+      priorities.keys.fold(0.0, (sum, key) => sum + limited(key)) >= 1;
+  double capOf(String key) => useLimits ? limited(key) : base(key);
   final shares = <String, double>{};
   final open = {...priorities};
   var left = 1.0;
@@ -96,6 +128,33 @@ Map<String, double> cappedShares(
       shares[key] = capOf(key);
       left -= capOf(key);
       open.remove(key);
+    }
+  }
+  return shares;
+}
+
+/// Segura as fatias a [maxWeeklyShift] das da semana anterior, mantendo o total.
+Map<String, double> limitShift(
+  Map<String, double> target,
+  Map<String, double> previous,
+) {
+  double low(String key) => max(0, (previous[key] ?? 0) - maxWeeklyShift);
+  double high(String key) => (previous[key] ?? 0) + maxWeeklyShift;
+  final shares = {
+    for (final key in target.keys)
+      key: target[key]!.clamp(low(key), high(key)).toDouble(),
+  };
+  for (var round = 0; round < target.length; round++) {
+    final left = 1 - shares.values.fold(0.0, (a, b) => a + b);
+    final open = [
+      for (final key in shares.keys)
+        if (left > 0 ? shares[key]! < high(key) : shares[key]! > low(key)) key,
+    ];
+    if (left.abs() < 1e-9 || open.isEmpty) break;
+    for (final key in open) {
+      shares[key] = (shares[key]! + left / open.length)
+          .clamp(low(key), high(key))
+          .toDouble();
     }
   }
   return shares;
@@ -130,17 +189,50 @@ ActivityMix activityMix({
 
 const mockExamReason = 'Simulado: mede seu ritmo na prova inteira';
 const diagnosticReason = 'Diagnóstico: mostra de onde você parte';
-const mockReviewReason = 'Corrigir o simulado: cada erro vira o próximo alvo';
+const mockReviewReason =
+    'Corrigir o simulado: pontuar e separar erros e chutes';
+const mockRetryReason =
+    'Refazer sem olhar a solução os erros e chutes do simulado';
+const workedExampleReason = 'Exemplo resolvido e depois você tenta sozinho';
 const essayReason = 'Redação: treinar antes evita travar na prova';
 const rewriteReason = 'Reescrever a redação: corrigir é o que sobe a nota';
 const reviewReason = 'Revisão: rever agora evita esquecer';
 const flashcardReason = 'Cartões: lembrar de cabeça fixa o conteúdo';
 const examEveReason = 'Véspera da prova: só uma revisão leve';
+const lastDaysReason = 'Prova chegando: treine o que você já viu';
 
 /// Texto do peso na nota; "estimado" quando o edital não separa por matéria.
 String shareText(double share, {required bool estimated}) =>
     'cerca de ${max(1, (share * 100).round())}% da sua nota'
     '${estimated ? ' (estimado)' : ''}';
+
+/// Motivo da volta a um tópico visto há [days] dias.
+String retakeReason({
+  required int days,
+  required double? examShare,
+  bool estimated = false,
+}) {
+  final ago = days == 1 ? 'ontem' : 'há $days dias';
+  final task = 'retome sem consultar o que você viu $ago';
+  return examShare == null
+      ? 'Lembrar sozinho fixa: $task'
+      : 'Vale ${shareText(examShare, estimated: estimated)}: $task';
+}
+
+/// Teoria de matéria difícil: exemplo e prática no mesmo bloco.
+String theoryReason({required double? examShare, bool estimated = false}) =>
+    examShare == null
+    ? workedExampleReason
+    : '$workedExampleReason; vale '
+          '${shareText(examShare, estimated: estimated)}';
+
+/// Reta final da matéria que decide a nota.
+String coreFinalReason({required double? examShare, bool estimated = false}) {
+  const task = 'casos inéditos sem consulta e revisão da teoria dos erros';
+  return examShare == null
+      ? 'Reta final: $task'
+      : 'Vale ${shareText(examShare, estimated: estimated)}: $task';
+}
 
 /// Por que esta matéria entrou no dia, com dado do aluno quando houver.
 /// [idleDays] vem preenchido quando a matéria entrou por estar parada.
@@ -156,7 +248,7 @@ String subjectReason({
   required int? daysToExam,
 }) {
   if (daysToExam != null && daysToExam <= 2) {
-    return 'Prova chegando: treine o que você já viu';
+    return lastDaysReason;
   }
   if (idleDays != null) {
     return 'Faz $idleDays dias que esta matéria não aparece';

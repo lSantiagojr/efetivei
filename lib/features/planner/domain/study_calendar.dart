@@ -15,6 +15,9 @@ const wholeExamKey = 'exam:all';
 /// Tópico que distingue o simulado curto de partida do simulado completo.
 const diagnosticTopic = 'Diagnóstico';
 
+/// Tópico que distingue a refação dos erros da primeira correção do simulado.
+const mockRetryTopic = 'Erros e chutes';
+
 /// Acervo elegível de uma matéria, identificado pela chave exata de [Goal.levels].
 /// A ordem das listas indica preferência. Tópico nulo indica acervo da matéria
 /// sem tópico específico. Revisões espaçadas já devem estar elegíveis no período.
@@ -153,6 +156,9 @@ enum CalendarIssueKind {
 
   /// Tópico de matéria de peso que não cabe antes da reta final.
   uncoveredTopic,
+
+  /// Temas de redação de menos: alguns vão se repetir antes da prova.
+  fewEssayThemes,
 }
 
 /// Ocorrência no dia. `minutes`, quando informado, mede o tempo afetado.
@@ -261,6 +267,7 @@ StudyCalendar generateStudyCalendar({
     reviewOnly,
     start,
     typicalWeek,
+    availableOn,
     history.where((block) => block.date.isBefore(start)),
   );
   if (!reviewOnly) {

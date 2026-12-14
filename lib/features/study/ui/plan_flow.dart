@@ -230,6 +230,10 @@ Future<bool> _preview(
               ),
             if (issues.any((i) => i.kind == CalendarIssueKind.dailyCap))
               ctx.hint(dailyCapMessage),
+            if (issues.any((i) => i.kind == CalendarIssueKind.fewEssayThemes))
+              ctx.hint(
+                'Há poucos temas de redação: alguns vão se repetir antes da prova.',
+              ),
             if (conflict)
               ctx.hint(
                 'Há reservas que ultrapassam o tempo disponível. Blocos fixados e concluídos serão preservados.',
