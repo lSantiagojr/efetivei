@@ -1,8 +1,10 @@
-/// O plano não é o mesmo para todo mundo: o prazo até a prova e o tempo por dia
-/// escolhem o regime. Todos os parâmetros ficam nesta tabela.
+/// O plano depende do prazo até a prova e do tempo de cada dia. Calendário:
+/// feriados e limites por dia.
 library;
 
-import 'study_profile.dart';
+import 'dart:math' show min;
+
+import 'study_method.dart';
 
 /// Regime pelo tamanho da preparação (da primeira semana até a prova).
 enum StudyRegime { emergency, short, standard, long }
@@ -19,169 +21,53 @@ StudyRegime regimeFor(int? preparationDays) => switch (preparationDays) {
   _ => StudyRegime.long,
 };
 
-/// Percentuais por atividade: teoria, questões, correção e refação, revisão de
-/// memória, redação e provas cronometradas. Somam 100.
-typedef ActivityMix = ({
-  int theory,
-  int questions,
-  int correction,
-  int recall,
-  int essay,
-  int timed,
-});
-
-typedef RegimeRules = ({
-  /// Alvo do regime.
-  ActivityMix mix,
-
-  /// Alvo na reta final.
-  ActivityMix closing,
-
-  /// Dias entre simulados completos; nulo quando o regime não faz completo.
-  int? mockSpacing,
-
-  /// Simulado completo só depois de tantos dias de preparação.
-  int mockFrom,
-
-  /// Dias entre redações no começo da preparação.
-  int essaySpacing,
-});
-
-const regimeRules = <StudyRegime, RegimeRules>{
-  StudyRegime.emergency: (
-    mix: (
-      theory: 8,
-      questions: 45,
-      correction: 10,
-      recall: 22,
-      essay: 7,
-      timed: 8,
-    ),
-    closing: (
-      theory: 8,
-      questions: 45,
-      correction: 10,
-      recall: 22,
-      essay: 7,
-      timed: 8,
-    ),
-    mockSpacing: null,
-    mockFrom: 0,
-    essaySpacing: 7,
-  ),
-  StudyRegime.short: (
-    mix: (
-      theory: 22,
-      questions: 31,
-      correction: 15,
-      recall: 10,
-      essay: 10,
-      timed: 12,
-    ),
-    closing: (
-      theory: 14,
-      questions: 36,
-      correction: 15,
-      recall: 15,
-      essay: 10,
-      timed: 10,
-    ),
-    mockSpacing: 14,
-    mockFrom: 0,
-    essaySpacing: 7,
-  ),
-  StudyRegime.standard: (
-    mix: (
-      theory: 23,
-      questions: 36,
-      correction: 11,
-      recall: 12,
-      essay: 10,
-      timed: 8,
-    ),
-    closing: (
-      theory: 10,
-      questions: 40,
-      correction: 15,
-      recall: 16,
-      essay: 9,
-      timed: 10,
-    ),
-    mockSpacing: 14,
-    // A partir do segundo mês.
-    mockFrom: 28,
-    essaySpacing: 7,
-  ),
-  StudyRegime.long: (
-    mix: (
-      theory: 28,
-      questions: 37,
-      correction: 8,
-      recall: 13,
-      essay: 8,
-      timed: 6,
-    ),
-    closing: (
-      theory: 10,
-      questions: 40,
-      correction: 15,
-      recall: 16,
-      essay: 9,
-      timed: 10,
-    ),
-    mockSpacing: 28,
-    mockFrom: 0,
-    essaySpacing: 14,
-  ),
+/// Feriados nacionais de data fixa (mês, dia).
+const nationalHolidays = {
+  (1, 1),
+  (4, 21),
+  (5, 1),
+  (9, 7),
+  (10, 12),
+  (11, 2),
+  (11, 15),
+  (11, 20),
+  (12, 25),
 };
 
-/// Semanas iniciais em que o ciclo longo faz redação quinzenal.
-const slowEssayDays = 56;
+bool isHoliday(DateTime date) =>
+    nationalHolidays.contains((date.month, date.day));
 
-/// Mini-simulado do regime de emergência, a partir desta antecedência.
-const miniMockMinDays = 5;
-const minMiniMock = 60;
-const maxMiniMock = 90;
+/// Parte da capacidade usada num feriado.
+const holidayShare = 0.5;
 
-/// Redação da emergência só com esta antecedência.
-const emergencyEssayDays = 4;
+/// A véspera usa de 40% a 60% do dia, com teto.
+const eveShare = 0.5;
+const maxEveStudy = 150;
 
-/// Alvo da fase. O foco escolhido pelo aluno puxa para questões ou revisão.
-ActivityMix targetMix(
-  StudyRegime regime, {
-  required bool closing,
-  StudyFocus focus = StudyFocus.adaptive,
-}) {
-  final rules = regimeRules[regime]!;
-  final mix = closing ? rules.closing : rules.mix;
-  return switch (focus) {
-    StudyFocus.adaptive => mix,
-    StudyFocus.questions => (
-      theory: mix.theory ~/ 2,
-      questions: mix.questions + mix.theory - mix.theory ~/ 2,
-      correction: mix.correction,
-      recall: mix.recall,
-      essay: mix.essay,
-      timed: mix.timed,
-    ),
-    StudyFocus.finalReview => (
-      theory: 0,
-      questions: mix.questions,
-      correction: mix.correction,
-      recall: mix.recall + mix.theory,
-      essay: mix.essay,
-      timed: mix.timed,
-    ),
-  };
+/// Minutos que viram estudo numa data. [available] já desconta pausas e a
+/// prova; [daysToExam] nulo é plano sem data.
+int dayCapacity(DateTime date, int available, int? daysToExam) {
+  var capacity = studyBudget(available);
+  if (isHoliday(date)) {
+    capacity = min(capacity, (available * holidayShare).floor());
+  }
+  if (daysToExam == 1) {
+    capacity = min(min(capacity, maxEveStudy), (available * eveShare).floor());
+  }
+  return capacity ~/ 5 * 5;
 }
 
-/// Regime pelo tempo do dia: quantas atividades cabem.
+/// Dias finais sem conteúdo novo: a última semana ou, em prazo curto, os
+/// últimos 20%.
+int noNewDays(int preparationDays) => (preparationDays ~/ 5).clamp(1, 7);
+
+/// Regime pelo tempo do dia: blocos e matérias que cabem.
 typedef DayRules = ({int activities, int subjects});
 
-/// Até 45 min, uma atividade (e uma revisão curta); até 150, três; acima, cinco.
-/// [subjects] é o máximo de matérias com estudo novo no dia.
 DayRules dayRules(int available) => switch (available) {
-  <= 45 => (activities: 2, subjects: 1),
-  <= 150 => (activities: 3, subjects: 3),
-  _ => (activities: 5, subjects: 5),
+  <= 45 => (activities: 2, subjects: 2),
+  <= 90 => (activities: 4, subjects: 2),
+  <= 150 => (activities: 6, subjects: 3),
+  <= 300 => (activities: 9, subjects: 5),
+  _ => (activities: 12, subjects: 7),
 };

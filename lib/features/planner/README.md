@@ -19,44 +19,50 @@ Cada arquivo de `domain/` faz uma coisa:
 
 | Arquivo | Papel |
 | --- | --- |
-| `study_regime.dart` | Regimes por prazo e por tempo diário, numa tabela |
-| `study_allocation.dart` | Minutos de cada matéria na semana (programação dinâmica) |
-| `study_scheduler.dart` | Encaixe guloso dos blocos em cada dia: a solução inicial |
-| `study_search.dart` | Busca local determinística que só aceita trocas melhores |
-| `plan_audit.dart` | Regras duras e nota de 0 a 100, usada pela busca e pelos testes |
-| `study_method.dart` | Durações, limites, retomadas e textos dos motivos |
+| `subject_kind.dart` | Tipo da matéria (cálculo, conceito, lei, atualidades, habilidade) e incidência |
+| `study_regime.dart` | Prazo, tempo por dia, feriados, véspera e dias sem conteúdo novo |
+| `study_allocation.dart` | Prioridade dos temas e fatia de cada matéria |
+| `study_scheduler.dart` | Marca simulados e redações e preenche cada dia |
+| `study_search.dart` | Checagem final: refaz o plano com mais peso a quem ficou de fora |
+| `plan_audit.dart` | Regras duras, critérios finais e nota de 0 a 100 |
+| `study_method.dart` | Parâmetros numéricos e textos dos motivos |
 
-- **Prazo até a prova:** emergência (até 10 dias: foca no que mais rende, sem
-  simulado completo, com aviso), curto (até 42: simulado a cada 14 dias),
-  padrão (até 120: simulado a cada 14 dias a partir do 29º) e longo ou sem data
-  (simulado mensal, redação quinzenal nas 8 primeiras semanas). Cada regime tem
-  um alvo de teoria, questões, correção, memória, redação e prova cronometrada.
-- **Tempo do dia:** até 45 min, um bloco e uma revisão curta; até 150 min, três
-  atividades; acima, cinco. Teto de 6 h por dia e 120 min por matéria.
-- **Peso na nota:** `CatalogExam.gradeShares` usa `blocos` (questões × pontos ×
-  peso) e `redacao`. Sem blocos, usa a proporção de `questoes`, marcada como
-  estimada.
-- **Domínio:** `(acertos + 20·p0) / (respostas + 20)`, com p0 pelo nível
-  declarado. No app, contam as respostas das últimas quatro semanas praticadas.
-- **Fatia da matéria:** maximiza `Σ valor·(1 − e^(−x/τ))`, em que o valor é o
-  peso vezes o que falta dominar, mais o risco de ficar abaixo do mínimo
-  eliminatório. A fatia muda no máximo 5 pontos de uma semana para a outra.
-- **Tópicos:** matéria difícil ou nova começa pela teoria. Matéria leve abre os
-  tópicos antes de repetir. Todo tópico novo volta em 1 a 3 dias; o de matéria
-  que vale 30% ou mais volta de novo em 5 a 8 dias.
-- **Reta final:** quem decide a nota vira treino sem consulta. Nos dois últimos
-  dias não há teoria e a véspera só tem revisão leve.
-- **Viabilidade:** se o conteúdo não visto não cabe até a prova, o plano avisa
-  quantas horas faltam (`contentDeficit`).
+Os números são escolhas iniciais e ficam em `study_method.dart` e
+`study_regime.dart`.
+
+- **Prioridade:** valor da questão × questões esperadas × lacuna × facilidade ×
+  incidência. A lacuna parte de 0,7 (fraco), 0,5 (médio) ou 0,25 (bom) e se
+  aproxima do erro medido. Toda matéria tem ao menos 3% do tempo e nenhuma
+  passa de 50%; quem vale metade da nota fica com 40% a 50%.
+- **Mínimo eliminatório:** a parte projetada abaixo do mínimo mais 10 pontos
+  ganha tempo antes e tem dois contatos com questões por semana.
+- **Retomada:** 1 a 2 dias depois do primeiro contato e, então, a cada 10% a 25%
+  dos dias que faltam, com teto de 7 ou 14 dias. Retomar é lembrar: questões,
+  cartões ou escrita de memória.
+- **Método:** segue o tipo da matéria. Base fraca abre com teoria e questões;
+  os demais começam pelas questões e leem só o que errarem. Lei citada no nome
+  do tópico muda o método daquele tópico.
+- **Simulados:** diagnóstico nos 3 primeiros dias, completos a cada 10 a 14 dias
+  (o último 7 a 10 antes), mini-simulado semanal, nenhum nos 2 últimos dias. Se o
+  dia não comporta a prova inteira, entra só a objetiva. A correção leva 40% do
+  tempo da prova e os erros são refeitos depois.
+- **Redação:** uma por semana quando vale 10% ou mais, com estudo da grade antes
+  da primeira, correção até o dia seguinte e reescrita do pior parágrafo.
+- **Emergência (até 10 dias):** diagnóstico curto, um parcial, cinco temas novos
+  da matéria mais pesada antes das retomadas e um bloco opcional na folga.
+- **Checagem final:** critério que continue falhando sai como aviso
+  (`unmetGoal`) na prévia.
 
 | Atividade | Minutos |
 | --- | --- |
-| Revisão e cartões | 10 a 15 |
-| Questões | 25 a 35 (até 60 em dias de mais de 4 h) |
-| Teoria | 25 a 60 |
-| Redação / reescrita | 50 a 60 (40 se nenhum dia comporta) / 20 a 25 |
-| Correção do simulado / refação | 20 a 45 / 30 a 45 |
-| Mini-simulado (emergência) | 60 a 90 |
+| Revisão e cartões | 10 a 15 (caderno de erros até 60) |
+| Questões (cerca de 30% é correção) | 20 a 60 |
+| Teoria | 20 a 45 (lei seca até 30) |
+| Redação | 40 a 60 |
+| Grade (`rubric`) / correção (`grading`) / reescrita (`rewrite`) | 20 a 45 / 20 a 30 / 20 a 30 |
+| Estratégia de prova (`strategy`) | 15 a 20 |
+
+Até 45 min por dia entram dois blocos; o teto é de 6 h, com 120 min por matéria.
 
 Desativar `spacedReview` desliga revisões por erros e cartões; a revisão manual
 continua. No pedido de **somente revisar**, sem material o tempo fica livre.
@@ -64,13 +70,14 @@ continua. No pedido de **somente revisar**, sem material o tempo fica livre.
 Os testes rodam um banco de alunos sintéticos e gravam as notas em
 `build/personas.md`.
 
-### Simulados e redação
+### O que o aplicativo ainda não fornece
 
-Usam a chave `wholeExamKey`, pois são da prova toda. Há um diagnóstico no começo
-quando a prova completa passa de 120 min. Os completos são corrigidos na sessão
-seguinte e refeitos de 2 a 4 dias depois. A reescrita da redação vem com dois
-erros escolhidos para corrigir, e os temas não se repetem enquanto houver
-inédito; se não derem até a prova, o plano avisa (`fewEssayThemes`).
+- Resultado de diagnóstico e de simulado: o plano usa só as respostas do banco.
+  Depois de um simulado, o aluno reorganiza a semana por "Ajustar semana".
+- Tipo do erro (não sabia, confundiu, desatenção): vale só a taxa de acerto.
+- Tema de redação de atualidades marcado no acervo: sem isso não há alternância.
+- Incidência e tipo de matéria no `catalogo.json`: os campos `incidencia` e
+  `tipo` são opcionais; sem eles, incidência igual e tipo inferido pelo nome.
 
 ## Evidências e escolhas de produto
 

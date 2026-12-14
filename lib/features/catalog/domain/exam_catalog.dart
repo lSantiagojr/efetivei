@@ -25,9 +25,22 @@ class CatalogArea {
 }
 
 class CatalogSubject {
-  const CatalogSubject(this.id, this.name, this.topics);
+  const CatalogSubject(
+    this.id,
+    this.name,
+    this.topics, {
+    this.kind,
+    this.incidence = const {},
+  });
   final String id, name;
   final List<String> topics;
+
+  /// Tipo da matéria (`procedure`, `concept`, `law`, `news` ou `skill`).
+  /// Nulo: o planejador infere pelo nome.
+  final String? kind;
+
+  /// Tópico → incidência na banca (`alta`, `media` ou `baixa`).
+  final Map<String, String> incidence;
 }
 
 /// Bloco de questões da prova: o peso vale para o bloco e o mínimo, quando
@@ -39,7 +52,11 @@ class ExamBlock {
     required this.pointsPerQuestion,
     required this.weight,
     this.minimumCorrect,
+    this.name,
   });
+
+  /// Nome da parte no edital, ex.: "Conhecimentos Gerais".
+  final String? name;
 
   final List<String> subjects;
   final int questions;
@@ -244,6 +261,7 @@ class ExamCatalog {
         pointsPerQuestion: points,
         weight: weight,
         minimumCorrect: positive(value['minimoAcertos']),
+        name: value['nome'] is String ? value['nome'] as String : null,
       );
     }
 
@@ -281,6 +299,12 @@ class ExamCatalog {
             s['id']! as String,
             s['nome']! as String,
             strings(s['topicos']),
+            kind: s['tipo'] is String ? s['tipo'] as String : null,
+            incidence: {
+              if (s['incidencia'] case final Map<String, Object?> levels)
+                for (final entry in levels.entries)
+                  if (entry.value case final String level) entry.key: level,
+            },
           ),
       ],
       exams: [

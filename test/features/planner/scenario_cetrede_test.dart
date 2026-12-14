@@ -1,5 +1,6 @@
 // Regressão com um aluno real: Psicopedagogo, Prefeitura de Boa Viagem (CE),
-// CETREDE, prova em 17/01/2027. Cinco semanas seguidas, como no app.
+// CETREDE, prova em 17/01/2027. Cinco semanas seguidas, como no app, e o
+// mesmo aluno começando a sete dias da prova.
 import 'package:efetivei/features/planner/domain/study_activity.dart';
 import 'package:efetivei/features/planner/domain/study_calendar.dart';
 import 'package:efetivei/features/planner/domain/study_method.dart';
@@ -8,27 +9,50 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'personas.dart';
 
-const _topics = cetredeTopics;
-const _themes = cetredeThemes;
-const _levels = cetredeLevels;
 final _exam = cetredeExam;
 final _examDate = cetredeExamDate;
+const _levels = cetredeLevels;
+
+int _daysToExam(DateTime date) => _examDate.difference(date).inDays;
+
+bool _studies(StudyCalendarBlock b) =>
+    b.subjectKey != wholeExamKey &&
+    (b.activity == StudyActivity.theory ||
+        b.activity == StudyActivity.questions);
+
+bool _optional(StudyCalendarBlock b) => b.reason!.startsWith(optionalPrefix);
+
+Map<String?, List<DateTime>> _contacts(
+  Iterable<StudyCalendarBlock> blocks,
+  String subject,
+) {
+  final result = <String?, List<DateTime>>{};
+  for (final b in blocks) {
+    if (b.subjectKey != subject || _optional(b)) continue;
+    final dates = result[b.topic] ??= [];
+    if (!dates.contains(b.date)) dates.add(b.date);
+  }
+  return result;
+}
 
 void main() {
-  late final List<StudyCalendar> weeks;
-  late final List<StudyCalendarDay> days;
+  late final Run long, week;
+  late final List<StudyCalendarDay> days, weekDays;
   late final List<StudyCalendarBlock> blocks;
 
   setUpAll(() {
-    final result = run(cetrede());
-    weeks = result.weeks;
-    days = [for (final week in weeks) ...week.days];
-    blocks = result.blocks;
-    writePlan('build/cenario_cetrede.md', 'Cenário CETREDE', result);
+    long = run(cetrede(diagnosed: true));
+    week = run(
+      cetrede(start: DateTime.utc(2027, 1, 10), weeks: 1, diagnosed: true),
+    );
+    days = [for (final w in long.weeks) ...w.days];
+    weekDays = [for (final w in week.weeks) ...w.days];
+    blocks = long.blocks;
+    writePlan('build/cenario_cetrede.md', 'Cenário CETREDE', long);
     writePlan(
       'build/cenario_cetrede_7dias.md',
       'Cenário CETREDE a 7 dias',
-      run(cetrede(start: DateTime.utc(2027, 1, 10), weeks: 1)),
+      week,
     );
   });
 
@@ -40,82 +64,312 @@ void main() {
     expect(grade.estimated, {'pt', 'mat', 'atu', 'edu', 'did'});
   });
 
-  test('Psicopedagogia recebe a maior fatia do estudo regular', () {
-    final regular = blocks.where(
-      (b) => b.activity != StudyActivity.mockExam && !isCorrection(b),
-    );
-    int of(String key) => sumMinutes(regular.where((b) => b.subjectKey == key));
-    expect(of('psico'), greaterThanOrEqualTo(sumMinutes(regular) * .35));
-    for (final key in _levels.keys.where((key) => key != 'psico')) {
-      expect(of('psico'), greaterThan(of(key)), reason: key);
-      expect(of(key), greaterThan(0), reason: key);
-    }
-  });
-
-  test(
-    'todos os tópicos de Psicopedagogia entram antes das últimas semanas',
-    () {
-      final seen = {
-        for (final b in blocks)
-          if (b.subjectKey == 'psico' &&
-              b.date.isBefore(DateTime.utc(2027, 1, 4)))
-            if (b.activity == StudyActivity.theory ||
-                b.activity == StudyActivity.questions)
-              b.topic,
-      };
-      expect(seen, containsAll(_topics['psico']!));
-    },
-  );
-
-  test('uma redação por semana e a reescrita na semana seguinte', () {
-    for (final (i, week) in weeks.indexed) {
-      final essays = week.days
-          .expand((day) => day.blocks)
-          .where((b) => b.activity == StudyActivity.essay);
-      final full = essays.where((b) => b.minutes >= 50);
-      expect(full, hasLength(1), reason: 'semana ${i + 1}');
-      expect(full.single.minutes, lessThanOrEqualTo(60));
+  test('R13: a checagem final passa nos dois prazos, sem violação', () {
+    for (final plan in [long, week]) {
+      final audit = auditRun(plan);
+      expect(audit.violations, isEmpty, reason: plan.persona.name);
       expect(
-        essays.where((b) => b.minutes <= 30),
-        hasLength(i == 0 ? 0 : 1),
-        reason: 'reescrita da semana ${i + 1}',
+        audit.gaps.map((g) => g.message),
+        isEmpty,
+        reason: plan.persona.name,
       );
     }
   });
 
-  test('simulados: poucos, longe da prova e sempre corrigidos', () {
+  test('R1: a matéria que decide recebe de 40% a 50% e ninguém some', () {
+    final study = blocks.where((b) => b.subjectKey != wholeExamKey).toList();
+    double share(String key) =>
+        sumMinutes(study.where((b) => b.subjectKey == key)) / sumMinutes(study);
+    expect(share('psico'), inInclusiveRange(.4, .52));
+    for (final key in _levels.keys) {
+      expect(share(key), greaterThanOrEqualTo(.03), reason: key);
+    }
+  });
+
+  test('R1: o motivo não afirma peso por matéria quando é estimado', () {
+    for (final b in blocks.where(
+      (b) => b.subjectKey != wholeExamKey && b.subjectKey != 'psico',
+    )) {
+      expect(b.reason, isNot(contains('% da sua nota')), reason: b.subjectKey);
+    }
+    expect(
+      blocks.where((b) => b.subjectKey == 'did').map((b) => b.reason).join(),
+      contains('40 questões, 20% da nota); nº por matéria estimado'),
+    );
+  });
+
+  test('R2: todo tópico da matéria pesada tem dois contatos', () {
+    final contacts = _contacts(blocks, 'psico');
+    for (final topic in cetredeTopics['psico']!) {
+      expect(
+        contacts[topic]?.length ?? 0,
+        greaterThanOrEqualTo(2),
+        reason: topic,
+      );
+    }
+  });
+
+  test('R3: a primeira retomada é curta e os prioritários voltam no fim', () {
+    var opened = 0, soon = 0;
+    for (final key in _levels.keys) {
+      for (final dates in _contacts(blocks, key).values) {
+        if (_daysToExam(dates.first) <= 3) continue;
+        opened++;
+        if (dates.length > 1 && dates[1].difference(dates[0]).inDays <= 3) {
+          soon++;
+        }
+      }
+    }
+    expect(soon / opened, greaterThanOrEqualTo(.8));
+    final contacts = _contacts(blocks, 'psico');
+    for (final topic in [psicoAssessment, psicoDisorders, psicoIntervention]) {
+      expect(
+        _daysToExam(contacts[topic]!.last),
+        lessThanOrEqualTo(3),
+        reason: topic,
+      );
+    }
+  });
+
+  test('R4: cada tipo de matéria tem o seu método', () {
+    Iterable<StudyCalendarBlock> of(String key, [StudyActivity? activity]) =>
+        blocks.where(
+          (b) =>
+              b.subjectKey == key &&
+              (activity == null || b.activity == activity),
+        );
+    expect(
+      of('mat', StudyActivity.theory).map((b) => b.reason),
+      everyElement(startsWith('Exemplo resolvido')),
+    );
+    expect(
+      of('atu', StudyActivity.theory).map((b) => b.reason),
+      everyElement(startsWith('Retrospectiva')),
+    );
+    for (final key in ['psico', 'did', 'atu', 'edu', 'pt']) {
+      expect(
+        of(key).where((b) => b.reason!.contains('xemplo resolvido')),
+        isEmpty,
+        reason: key,
+      );
+    }
+    expect(of('pt').where(isRecall), isEmpty);
+    expect(of('pt', StudyActivity.theory), isEmpty);
+    for (final b in of('mat', StudyActivity.flashcards)) {
+      expect(b.reason, contains('fórmulas'));
+    }
+  });
+
+  test('R5: pouca teoria no fim e nada novo na última semana', () {
+    final late = blocks.where((b) => _daysToExam(b.date) <= 14);
+    expect(
+      sumMinutes(late.where((b) => b.activity == StudyActivity.theory)),
+      lessThan(sumMinutes(late) * .1),
+    );
+    final noNew = noNewDays(_daysToExam(days.first.date));
+    final seen = <(String, String?)>{};
+    for (final b in blocks.where(_studies)) {
+      if (seen.add((b.subjectKey, b.topic))) {
+        expect(
+          _daysToExam(b.date),
+          greaterThan(noNew),
+          reason: '${dayLabel(b.date)} ${b.subjectKey} ${b.topic}',
+        );
+      }
+    }
+  });
+
+  test('R6: o bloco de questões inclui a correção', () {
+    for (final b in blocks.where(
+      (b) => b.activity == StudyActivity.questions,
+    )) {
+      expect(b.reason, contains('min de correção'));
+    }
+  });
+
+  test('R7: diagnóstico, simulados espaçados e sempre corrigidos', () {
+    final diagnostic = blocks.singleWhere((b) => b.topic == diagnosticTopic);
+    expect(diagnostic.date.difference(days.first.date).inDays, lessThan(3));
     final full = blocks.where(isFullMock).toList();
-    expect(full, isNotEmpty);
-    expect(full.length, lessThanOrEqualTo(3));
-    expect(sumMinutes(full), lessThanOrEqualTo(sumMinutes(blocks) * .2));
+    expect(full.length, greaterThanOrEqualTo(2));
     for (var i = 1; i < full.length; i++) {
       expect(
         full[i].date.difference(full[i - 1].date).inDays,
-        greaterThanOrEqualTo(14),
+        inInclusiveRange(10, 14),
       );
     }
-    expect(
-      _examDate.difference(full.last.date).inDays,
-      inInclusiveRange(7, 10),
-    );
-    final diagnostic = blocks.where((b) => b.topic == diagnosticTopic).single;
-    expect(diagnostic.minutes, inInclusiveRange(90, 120));
-    expect(diagnostic.date.isBefore(DateTime.utc(2026, 12, 21)), isTrue);
+    expect(_daysToExam(full.last.date), inInclusiveRange(7, 10));
+    expect(blocks.where((b) => b.topic == miniMockTopic), isNotEmpty);
     for (final mock in blocks.where(
       (b) => b.activity == StudyActivity.mockExam,
     )) {
       expect(mock.subjectKey, wholeExamKey);
-      expect(_examDate.difference(mock.date).inDays, greaterThan(2));
+      expect(_daysToExam(mock.date), greaterThan(2));
       final next = days.firstWhere(
         (day) => day.date.isAfter(mock.date) && day.blocks.isNotEmpty,
       );
-      final correction = next.blocks.where(isCorrection).single;
-      expect(correction.minutes, inInclusiveRange(30, 45));
+      final corrected = [
+        for (final b in blocks.where(isCorrection))
+          if (b.topic == null && (b.date == mock.date || b.date == next.date))
+            b,
+      ];
       expect(
-        correction.reason,
-        'Corrigir o simulado: pontuar e separar erros e chutes',
+        sumMinutes(corrected),
+        greaterThanOrEqualTo(mock.minutes * .4),
+        reason: dayLabel(mock.date),
       );
     }
+    for (final mock in full) {
+      final retry = blocks.where((b) {
+        final after = b.date.difference(mock.date).inDays;
+        return b.topic == mockRetryTopic && after >= 1 && after <= 3;
+      });
+      expect(retry, isNotEmpty, reason: dayLabel(mock.date));
+    }
+  });
+
+  test('R8: o motivo cita o diagnóstico e há um reforço por semana', () {
+    String reasons(String key) => blocks
+        .where((b) => b.subjectKey == key)
+        .map((b) => b.reason)
+        .join('\n');
+    expect(
+      reasons('mat'),
+      contains('Você errou 6 de 10 em Porcentagem no diagnóstico'),
+    );
+    expect(reasons('psico'), contains('Psicopedagogia no diagnóstico'));
+    expect(
+      reasons('psico'),
+      contains('40% de acerto, o mais baixo da matéria'),
+    );
+    expect(reasons('atu'), contains('6 de 10'));
+    expect(blocks.where((b) => b.reason!.startsWith('Reforço')), isNotEmpty);
+  });
+
+  test('R9: uma redação por semana, corrigida e reescrita', () {
+    final essays = blocks.where((b) => b.activity == StudyActivity.essay);
+    for (final (i, plan) in long.weeks.indexed) {
+      expect(
+        plan.days
+            .expand((day) => day.blocks)
+            .where((b) => b.activity == StudyActivity.essay),
+        isNotEmpty,
+        reason: 'semana ${i + 1}',
+      );
+    }
+    final rubric = blocks.firstWhere((b) => b.activity == StudyActivity.rubric);
+    expect(rubric.date.isAfter(essays.first.date), isFalse);
+    final themes = <String?>[];
+    for (final essay in essays) {
+      themes.add(essay.topic);
+      final graded = blocks.singleWhere(
+        (b) => b.activity == StudyActivity.grading && b.topic == essay.topic,
+      );
+      expect(graded.date.difference(essay.date).inDays, inInclusiveRange(0, 1));
+      final rewrite = blocks.singleWhere(
+        (b) => b.activity == StudyActivity.rewrite && b.topic == essay.topic,
+      );
+      expect(
+        rewrite.date.difference(essay.date).inDays,
+        inInclusiveRange(1, 3),
+      );
+    }
+    expect(themes.toSet(), hasLength(themes.length));
+    for (var i = 1; i < themes.length; i++) {
+      expect(
+        cetredeNews.contains(themes[i]),
+        isNot(cetredeNews.contains(themes[i - 1])),
+        reason: '${themes[i - 1]} e ${themes[i]}',
+      );
+    }
+    expect(
+      essays.where((b) => b.reason!.contains('outra pessoa')).length * 3,
+      greaterThanOrEqualTo(essays.length),
+    );
+  });
+
+  test('R10: feriado leve, tempo usado e blocos de tamanho razoável', () {
+    for (final day in days) {
+      if (isHoliday(day.date)) {
+        expect(
+          sumMinutes(day.blocks),
+          lessThanOrEqualTo(day.availableMinutes ~/ 2),
+          reason: dayLabel(day.date),
+        );
+      }
+      for (final b in day.blocks) {
+        final reason = '${dayLabel(day.date)} ${b.subjectKey} ${b.activity}';
+        expect(b.minutes % 5, 0, reason: reason);
+        expect(b.reason, isNotEmpty, reason: reason);
+        if (b.activity == StudyActivity.questions) {
+          expect(b.minutes, inInclusiveRange(20, 60), reason: reason);
+        }
+      }
+    }
+    final counted = days.where(
+      (day) => _daysToExam(day.date) > 1 && !isHoliday(day.date),
+    );
+    expect(
+      sumMinutes(counted.expand((day) => day.blocks)),
+      greaterThanOrEqualTo(
+        counted.fold(0, (n, day) => n + day.availableMinutes) * .9,
+      ),
+    );
+  });
+
+  test('R11: véspera leve e uma estratégia de prova', () {
+    final eve = days.firstWhere((day) => _daysToExam(day.date) == 1);
+    expect(eve.blocks, isNotEmpty);
+    expect(sumMinutes(eve.blocks), lessThanOrEqualTo(maxEveStudy));
+    for (final b in eve.blocks) {
+      expect(_studies(b), isFalse, reason: '${b.subjectKey} ${b.activity}');
+    }
+    expect(
+      blocks.where(
+        (b) =>
+            b.activity == StudyActivity.strategy && b.topic != logisticsTopic,
+      ),
+      hasLength(1),
+    );
+    expect(days.firstWhere((day) => day.date == _examDate).blocks, isEmpty);
+  });
+
+  test('R12: a sete dias, diagnóstico, parcial, cobertura e redações', () {
+    final all = week.blocks;
+    expect(
+      weekDays.expand((day) => day.issues).map((i) => i.kind),
+      contains(CalendarIssueKind.emergency),
+    );
+    final first = weekDays.firstWhere((day) => day.availableMinutes > 0);
+    final diagnostic = all.singleWhere((b) => b.topic == diagnosticTopic);
+    expect(diagnostic.date, first.date);
+    final correction = first.blocks.where(isCorrection);
+    expect(
+      diagnostic.minutes + sumMinutes(correction),
+      lessThanOrEqualTo(sumMinutes(all) * .15),
+    );
+    expect(all.where(isFullMock), isEmpty);
+    final partial = all.singleWhere((b) => b.topic == partialTopic);
+    final sitting = sumMinutes(
+      all.where(
+        (b) =>
+            b.date == partial.date &&
+            (b.activity == StudyActivity.mockExam ||
+                b.activity == StudyActivity.essay),
+      ),
+    );
+    expect(sitting, greaterThanOrEqualTo(_exam.durationMinutes! ~/ 2));
+    final opened = _contacts(all.where(_studies), 'psico');
+    expect(opened.length, greaterThanOrEqualTo(5));
+    expect(
+      opened.keys,
+      containsAll([psicoAssessment, psicoDisorders, psicoIntervention]),
+    );
+    expect(all.where((b) => b.activity == StudyActivity.essay), hasLength(2));
+    expect(all.where((b) => b.activity == StudyActivity.grading), hasLength(2));
+    final rest = weekDays.first;
+    expect(rest.blocks.single.reason, startsWith(optionalPrefix));
+    expect(rest.blocks.single.minutes, inInclusiveRange(30, 45));
   });
 
   test('revisão e cartões só depois do primeiro estudo do tópico', () {
@@ -128,235 +382,16 @@ void main() {
           reason: '${dayLabel(day.date)} ${b.subjectKey} ${b.topic}',
         );
       }
-      for (final b in day.blocks) {
-        if (b.activity == StudyActivity.theory ||
-            b.activity == StudyActivity.questions) {
-          studied.add((b.subjectKey, b.topic));
-        }
+      for (final b in day.blocks.where(_studies)) {
+        studied.add((b.subjectKey, b.topic));
       }
     }
     expect(blocks.where(isRecall), isNotEmpty);
   });
 
-  test('matéria difícil ou nova começa pela teoria', () {
-    for (final key in ['mat', 'atu']) {
-      final first = <String?, StudyActivity>{};
-      for (final b in blocks.where((b) => b.subjectKey == key)) {
-        first.putIfAbsent(b.topic, () => b.activity);
-      }
-      expect(first.values, everyElement(StudyActivity.theory), reason: key);
-    }
-  });
-
-  test('durações em passos de 5 e poucas atividades por dia', () {
-    for (final day in days) {
-      expect(
-        day.blocks.length,
-        lessThanOrEqualTo(day.availableMinutes <= 120 ? 3 : 5),
-        reason: dayLabel(day.date),
-      );
-      for (final b in day.blocks) {
-        final reason = '${dayLabel(day.date)} ${b.subjectKey} ${b.activity}';
-        expect(b.minutes % 5, 0, reason: reason);
-        expect(b.reason, isNotEmpty, reason: reason);
-        final range = switch (b.activity) {
-          _ when isCorrection(b) => (20, 45),
-          StudyActivity.mockExam => (90, 240),
-          StudyActivity.essay => (20, 60),
-          StudyActivity.review || StudyActivity.flashcards => (10, 15),
-          StudyActivity.questions => (25, 35),
-          _ => (25, 60),
-        };
-        expect(b.minutes, inInclusiveRange(range.$1, range.$2), reason: reason);
-      }
-    }
-  });
-
-  bool studies(StudyCalendarBlock b) =>
-      b.activity == StudyActivity.theory ||
-      b.activity == StudyActivity.questions;
-  bool active(StudyCalendarBlock b) =>
-      b.subjectKey != wholeExamKey &&
-      (b.activity == StudyActivity.questions || isRecall(b));
-
-  test('cada tópico novo é retomado de memória em 1 a 3 dias', () {
-    final first = <(String, String?), DateTime>{};
-    for (final b in blocks.where(studies)) {
-      if (b.subjectKey == wholeExamKey) continue;
-      first.putIfAbsent((b.subjectKey, b.topic), () => b.date);
-    }
-    for (final MapEntry(key: (subject, topic), value: date) in first.entries) {
-      // Sem dia de estudo antes da prova não há onde retomar.
-      if (!date.isBefore(_examDate.subtract(const Duration(days: 1)))) continue;
-      expect(
-        blocks.where(
-          (b) =>
-              active(b) &&
-              b.subjectKey == subject &&
-              b.topic == topic &&
-              b.date.difference(date).inDays >= 1 &&
-              b.date.difference(date).inDays <= 3,
-        ),
-        isNotEmpty,
-        reason: '${dayLabel(date)} $subject $topic',
-      );
-    }
-  });
-
-  test('matéria que decide a nota abre tudo antes da reta final', () {
-    final from = _examDate.subtract(
-      Duration(
-        days: finalStretchFor(_examDate.difference(days.first.date).inDays),
-      ),
-    );
-    final seen = {
-      for (final b in blocks.where(studies))
-        if (b.subjectKey == 'psico' && b.date.isBefore(from)) b.topic,
-    };
-    final warned = {
-      for (final day in days)
-        for (final issue in day.issues)
-          if (issue.kind == CalendarIssueKind.uncoveredTopic) issue.topic,
-    };
-    for (final topic in _topics['psico']!) {
-      expect(seen.contains(topic) || warned.contains(topic), isTrue);
-    }
-    // Na reta final ela vira treino sem consulta.
-    final closing = blocks.where(
-      (b) =>
-          b.subjectKey == 'psico' &&
-          !isRecall(b) &&
-          !b.date.isBefore(from) &&
-          _examDate.difference(b.date).inDays > 2,
-    );
-    expect(closing, isNotEmpty);
-    for (final b in closing) {
-      expect(b.activity, StudyActivity.questions);
-      expect(b.reason, contains('sem consulta e revisão da teoria dos erros'));
-    }
-  });
-
-  test('a teoria de matéria difícil alterna exemplo e prática', () {
-    final theory = blocks.where(
-      (b) =>
-          (b.subjectKey == 'mat' || b.subjectKey == 'atu') &&
-          b.activity == StudyActivity.theory,
-    );
-    expect(theory, isNotEmpty);
-    expect(
-      theory.map((b) => b.reason),
-      everyElement(startsWith(workedExampleReason)),
-    );
-  });
-
-  test('redações rodam os temas e a última é inédita', () {
-    final essays = blocks.where((b) => b.activity == StudyActivity.essay);
-    final used = <String?>[];
-    for (final essay in essays) {
-      if (essay.minutes < 40) {
-        expect(essay.topic, used.last, reason: 'reescrita usa o tema anterior');
-        continue;
-      }
-      if (used.toSet().length < _themes.length) {
-        expect(
-          used,
-          isNot(contains(essay.topic)),
-          reason: dayLabel(essay.date),
-        );
-      }
-      used.add(essay.topic);
-    }
-    expect(used.sublist(0, used.length - 1), isNot(contains(used.last)));
-    expect(
-      days.expand((day) => day.issues).map((i) => i.kind),
-      isNot(contains(CalendarIssueKind.fewEssayThemes)),
-    );
-  });
-
-  test('cada simulado completo é corrigido e depois refeito', () {
-    for (final mock in blocks.where(isFullMock)) {
-      final next = days.firstWhere(
-        (day) => day.date.isAfter(mock.date) && day.blocks.isNotEmpty,
-      );
-      final correction = next.blocks.where(isCorrection).single;
-      expect(correction.minutes, 45);
-      final retry = blocks.where((b) {
-        final after = b.date.difference(mock.date).inDays;
-        return b.topic == mockRetryTopic && after >= 2 && after <= 4;
-      }).single;
-      expect(retry.date, isNot(next.date));
-      expect(retry.minutes, inInclusiveRange(30, 45));
-      expect(retry.reason, mockRetryReason);
-    }
-  });
-
-  test('o tempo disponível é usado e segue o peso de cada matéria', () {
-    final eve = _examDate.subtract(const Duration(days: 1));
-    final counted = days.where((day) => day.date.isBefore(eve));
-    final available = counted.fold(0, (n, day) => n + day.availableMinutes);
-    final planned = sumMinutes(counted.expand((day) => day.blocks));
-    expect(planned, greaterThanOrEqualTo(available * .85));
-
-    final regular = blocks
-        .where((b) => b.activity != StudyActivity.mockExam && !isCorrection(b))
-        .toList();
-    double share(String key) =>
-        sumMinutes(regular.where((b) => b.subjectKey == key)) /
-        sumMinutes(regular);
-    expect(share('atu'), lessThanOrEqualTo(share('mat') + .02));
-    expect(share('psico'), greaterThanOrEqualTo(.38));
-  });
-
-  test('fatias do v4: específica, teoria e revisão de memória', () {
-    final regular = blocks.where(
-      (b) => b.activity != StudyActivity.mockExam && !isCorrection(b),
-    );
-    final psico = sumMinutes(regular.where((b) => b.subjectKey == 'psico'));
-    expect(psico / sumMinutes(regular), inInclusiveRange(.38, .45));
-    final theory = blocks.where((b) => b.activity == StudyActivity.theory);
-    expect(sumMinutes(theory), greaterThanOrEqualTo(sumMinutes(blocks) * .15));
-    expect(
-      sumMinutes(blocks.where(isRecall)),
-      greaterThanOrEqualTo(sumMinutes(blocks) * .08),
-    );
-  });
-
-  test(
-    'matéria leve só repete tópico fora da retomada depois de ver todos',
-    () {
-      final closing = _examDate.subtract(
-        Duration(
-          days: finalStretchFor(_examDate.difference(days.first.date).inDays),
-        ),
-      );
-      for (final key in _levels.keys.where((key) => key != 'psico')) {
-        final first = <String?, DateTime>{};
-        for (final b in blocks) {
-          if (b.subjectKey != key || !b.date.isBefore(closing)) continue;
-          final seen = first[b.topic];
-          if (seen == null) {
-            first[b.topic] = b.date;
-          } else if (first.length < _topics[key]!.length) {
-            expect(
-              b.date.difference(seen).inDays,
-              lessThanOrEqualTo(spacedRetakeDeadline),
-              reason: '${dayLabel(b.date)} $key ${b.topic}',
-            );
-          }
-        }
-      }
-    },
-  );
-
-  test('diagnóstico ruim em Matemática muda a semana seguinte', () {
+  test('desempenho ruim em Matemática aumenta o tempo dela', () {
     Run plan(double math) =>
         run(cetrede(weeks: 3, results: true, skill: {'mat': math}));
-    final bad = plan(.05), good = plan(.95);
-    List<String> second(Run result) => [
-      for (final day in result.weeks[1].days)
-        for (final b in day.blocks)
-          '${b.date.day} ${b.subjectKey} ${b.activity.name} ${b.minutes}',
-    ];
     int math(Run result) => sumMinutes(
       result.weeks
           .skip(1)
@@ -364,48 +399,6 @@ void main() {
           .expand((day) => day.blocks)
           .where((b) => b.subjectKey == 'mat'),
     );
-    expect(second(bad), isNot(second(good)));
-    // As retomadas da primeira semana seguram parte da segunda: o tempo a
-    // mais aparece somando as duas semanas seguintes.
-    expect(math(bad), greaterThan(math(good)));
-  });
-
-  test('a 7 dias da prova o plano é de emergência', () {
-    final result = run(cetrede(start: DateTime.utc(2027, 1, 10), weeks: 1));
-    final week = result.weeks.single;
-    expect(result.blocks.where(isFullMock), isEmpty);
-    final mini = result.blocks.where((b) => b.topic == miniMockTopic);
-    expect(mini.length, lessThanOrEqualTo(1));
-    for (final b in mini) {
-      expect(b.minutes, inInclusiveRange(minMiniMock, maxMiniMock));
-    }
-    expect(
-      result.blocks.where(
-        (b) => b.activity == StudyActivity.essay && b.minutes >= minEssayBlock,
-      ),
-      hasLength(1),
-    );
-    expect(
-      week.days.expand((day) => day.issues).map((i) => i.kind),
-      contains(CalendarIssueKind.emergency),
-    );
-  });
-
-  test('a véspera só tem revisão leve', () {
-    final eve = days.firstWhere((day) => day.date == DateTime.utc(2027, 1, 16));
-    expect(eve.blocks, isNotEmpty);
-    expect(eve.blocks.every(isRecall), isTrue);
-    expect(sumMinutes(eve.blocks), lessThanOrEqualTo(60));
-    final exam = days.firstWhere((day) => day.date == _examDate);
-    expect(exam.blocks, isEmpty);
-  });
-
-  test('o motivo mostra o peso real na nota', () {
-    String reasons(String key) => blocks
-        .where((b) => b.subjectKey == key)
-        .map((b) => b.reason)
-        .join('\n');
-    expect(reasons('psico'), contains('Vale cerca de 60% da sua nota e'));
-    expect(reasons('mat'), contains('4% da sua nota (estimado)'));
+    expect(math(plan(.05)), greaterThan(math(plan(.95))));
   });
 }

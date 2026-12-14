@@ -60,6 +60,8 @@ void main() {
     }
     final studied = <(String, String?), DateTime>{};
     for (final block in history) {
+      // Caderno de erros e reforço são da prova toda, sem tópico a estrear.
+      if (block.subjectKey == wholeExamKey) continue;
       final key = (block.subjectKey, block.topic);
       if (_isRecall(block)) {
         expect(studied[key]?.isBefore(block.date), isTrue, reason: '$key');
@@ -155,11 +157,5 @@ void main() {
     final share =
         minutes(blocks.where((b) => b.subjectKey == 'a')) / minutes(blocks);
     expect(share, inInclusiveRange(.35, .55));
-  });
-
-  test('a reta final encolhe em preparações curtas', () {
-    expect(finalStretchFor(34), 14);
-    expect(finalStretchFor(60), 20);
-    expect(finalStretchFor(200), 28);
   });
 }

@@ -114,10 +114,18 @@ ImportPreview importWeek({
     });
   for (final item in sorted) {
     final activity = StudyActivity.values.byName(item.activity);
-    // Só redação e correção de simulado são da prova toda.
+    // Redação e o que a cerca, correção de simulado e estratégia são da prova
+    // toda.
     final whole =
         item.subject == wholeExamLabel &&
-        (activity == StudyActivity.essay || activity == StudyActivity.review);
+        const {
+          StudyActivity.essay,
+          StudyActivity.review,
+          StudyActivity.rubric,
+          StudyActivity.grading,
+          StudyActivity.rewrite,
+          StudyActivity.strategy,
+        }.contains(activity);
     if (activity == StudyActivity.mockExam) {
       throw const FormatException(
         'Remova o simulado do modelo. A prova completa não está vinculada a este aparelho.',
@@ -136,12 +144,18 @@ ImportPreview importWeek({
       skipped++;
       continue;
     }
-    if (activity == StudyActivity.essay && goal.essay != true) {
+    if (const {
+          StudyActivity.essay,
+          StudyActivity.rubric,
+          StudyActivity.grading,
+          StudyActivity.rewrite,
+        }.contains(activity) &&
+        goal.essay != true) {
       throw const FormatException('O objetivo atual não inclui redação.');
     }
     if (activity != StudyActivity.theory &&
         activity != StudyActivity.freeStudy &&
-        !(whole && activity == StudyActivity.review)) {
+        !(whole && activity != StudyActivity.essay)) {
       final options = whole
           ? [for (final entry in inventory.values) ...?entry.topics[activity]]
           : activity == StudyActivity.review

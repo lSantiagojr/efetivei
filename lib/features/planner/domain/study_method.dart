@@ -1,88 +1,150 @@
-/// Regras puras do método de estudo. Os números são escolhas de produto para o
-/// piloto, não constantes científicas.
+/// Regras puras do método de estudo: números e textos num só lugar. São
+/// escolhas de produto para o piloto, não constantes científicas.
 library;
 
 import 'dart:math' show max, min;
 
 import '../../goal/domain/goal.dart';
 import 'study_regime.dart';
+import 'subject_kind.dart';
 
 const maxDailyStudy = 360;
 const maxSubjectPerDay = 120;
-const finalStretchDays = 28;
 
-/// Matéria que sozinha decide a nota pode ocupar mais da semana, até esta parte.
-const heavyCap = 0.5;
+// ------------------------------------------------------------ prioridade (R1)
 
-/// A partir desta parte da nota, a matéria precisa abrir todos os tópicos antes
-/// da reta final e, nela, vira treino sem consulta.
+/// Lacuna antes de haver respostas, pelo nível declarado.
+const weakGap = 0.7, mediumGap = 0.5, strongGap = 0.25;
+
+/// A partir desta lacuna a matéria é tratada como fraca; até [strongThreshold],
+/// como forte.
+const weakThreshold = 0.6, strongThreshold = 0.3;
+
+/// O nível declarado vale como estas respostas na lacuna medida.
+const gapPriorAnswers = 10;
+const sharedTopicBoost = 1.3;
+
+/// Limites da fatia de uma matéria no tempo de matéria.
+const minSubjectShare = 0.03, maxSubjectShare = 0.5;
+const strongShare = 0.05;
+const dominantShare = 0.5, dominantFloor = 0.4;
+
+/// A partir desta parte da nota, a matéria decide a prova.
 const coreShare = 0.3;
 
-/// Uma matéria não passa deste múltiplo da própria parte entre as objetivas,
-/// por maior que seja a lacuna do aluno.
-const maxShareMultiple = 2.5;
+/// Folga sobre o mínimo eliminatório antes de considerar a parte segura.
+const minimumSlack = 0.1;
+const defaultMinimumRatio = 0.5;
+
+/// Contatos semanais com questões de uma parte com mínimo.
+const partWeeklyContacts = 2;
+
+/// Dias de estudo sem questões que uma parte com mínimo aguenta.
+const idlePartDays = 14;
 
 /// Quanto a fatia de uma matéria pode mudar de uma semana para a outra.
 const maxWeeklyShift = 0.05;
 
-/// Abaixo deste domínio as retomadas usam o intervalo menor.
-const lowMastery = 0.45;
+// ------------------------------------------------- cobertura e retomada (R2-3)
 
-// Retomadas depois do primeiro contato com um tópico, em dias.
-const retakeDeadline = 3;
-const lowRetakeDeadline = 2;
-const spacedRetakeStart = 5;
-const spacedRetakeDeadline = 10;
+/// Parte da incidência coberta antes de repetir.
+const paretoShare = 0.75;
 
-/// Matéria que decide a nota (e domínio baixo) volta mais cedo.
-const coreSpacedRetakeDeadline = 8;
+/// A primeira retomada vem 1 ou 2 dias depois.
+const firstRetakeDays = 2;
+const retakeFraction = 0.15;
+const farExamDays = 42, nearRetakeCap = 7, farRetakeCap = 14;
+
+/// Sem data de prova, os intervalos crescem nesta escada.
+const openIntervals = [1, 3, 7, 14];
+
+/// Dias até a próxima retomada de um tópico com [contacts] contatos.
+int retakeInterval(int contacts, int? daysToExam) {
+  if (contacts <= 1) return 1;
+  if (daysToExam == null) {
+    return openIntervals[min(contacts - 1, openIntervals.length - 1)];
+  }
+  final cap = daysToExam < farExamDays ? nearRetakeCap : farRetakeCap;
+  return (daysToExam * retakeFraction).round().clamp(2, cap);
+}
 
 /// Minutos por tópico para o primeiro contato e as voltas dele.
 const minutesPerTopic = 80;
 
-/// Dias de reta final: um terço da preparação, entre duas e quatro semanas.
-int finalStretchFor(int preparationDays) =>
-    (preparationDays ~/ 3).clamp(14, finalStretchDays);
+// ----------------------------------------------------------------- durações
 
 // Duração por tipo de atividade, em minutos múltiplos de 5.
-const minReviewBlock = 10;
-const maxReviewBlock = 15;
-const minPracticeBlock = 25;
-const maxPracticeBlock = 35;
+const minReviewBlock = 10, maxReviewBlock = 15, maxNotebookBlock = 60;
+const minPracticeBlock = 25, shortPracticeBlock = 20, usualPracticeBlock = 35;
+const maxPracticeBlock = 50, maxDeepBlock = 60;
+const minTheoryBlock = 20, usualTheoryBlock = 20, maxTheoryBlock = 45;
+const maxLawTheoryBlock = 30;
 
-/// Em dias de mais de 4 h as questões vão até 60 min: com cinco atividades,
-/// blocos curtos deixariam o tempo sobrando.
-int maxPracticeFor(int available) =>
-    available > 240 ? maxDeepBlock : maxPracticeBlock;
-const minDeepBlock = 40;
-const maxDeepBlock = 60;
+/// Parte do bloco de questões reservada à correção.
+const correctionShare = 0.3;
 
-/// Teto da teoria na matéria que decide a nota.
-const coreTheoryBlock = 45;
-const minEssayBlock = 50;
-const maxEssayBlock = 60;
-const rewriteBlock = 25;
-const minCorrectionBlock = 20;
-const maxCorrectionBlock = 45;
-const minRetryBlock = 30;
-const maxExamEveStudy = 60;
+/// Teoria nas duas últimas semanas, no máximo esta parte do tempo.
+const lateTheoryDays = 14;
+const lateTheoryShare = 0.09;
 
-const maxDiagnosticBlock = 120;
+/// Reta final: só questões, revisão ativa e caderno de erros.
+const lastStretchDays = 5;
+
+// --------------------------------------------------------- simulados (R7, R12)
+
+/// Parte do tempo do simulado que vai para a correção.
+const mockCorrectionShare = 0.4;
+const maxDiagnosticBlock = 90, minDiagnosticBlock = 40;
+
+/// Na emergência, diagnóstico e correção não passam desta parte do tempo.
+const emergencyDiagnosticShare = 0.15;
+
+/// Na emergência, temas novos da matéria mais pesada antes das retomadas.
+const emergencyHeavyTopics = 5;
+const miniMockMinutes = 40;
+const retryBlock = 30;
+const minCorrectionBlock = 20, maxCorrectionBlock = 60;
+
+/// Depois de um feriado o simulado não passa disto.
+const maxMockAfterHoliday = 180;
+
+/// Intervalo entre simulados completos e antecedência do último.
+const mockSpacingMin = 10, mockSpacingMax = 14, longMockSpacing = 28;
+const lastMockMin = 7, lastMockMax = 10;
+
+/// Simulado completo só com este prazo.
+const fullMockPreparation = 14;
+
+/// Primeiro dia útil do parcial da emergência, contado do começo.
+const partialDayIndex = 3;
+
+// ----------------------------------------------------------------- redação (R9)
+
+const minEssayBlock = 45, maxEssayBlock = 60, smallEssayBlock = 40;
+const gradingBlock = 25, minGradingBlock = 20, rewriteBlock = 20;
+const rubricBlock = 30, maxRubricBlock = 45;
+const essayRelevantShare = 0.1;
+
+/// Uma a cada tantas redações pede a correção de outra pessoa.
+const peerEvery = 3;
+
+/// Redações mínimas com prazo de até [shortEssayDays] dias.
+const shortEssayDays = 7, shortEssayCount = 2;
+
+// ------------------------------------------------------------- outros blocos
+
+const strategyBlock = 20, minStrategyBlock = 15;
+const wildcardBlock = 30;
+const notebookBlock = 10;
+const optionalBlock = 35;
 
 const dailyCapMessage =
     'Mais de 6 h por dia rende pouco e cansa; montamos no máximo 6 h.';
 
-/// Minutos do dia que viram estudo: cerca de 15% ficam de folga, em passos de
-/// 5 minutos, até o teto diário. A folga não encolhe um dia abaixo de um bloco.
-int studyBudget(int available) {
-  final withSlack = (available * 17 + 99) ~/ 100 * 5;
-  return min(
-    maxDailyStudy,
-    min(available, max(min(available, minPracticeBlock), withSlack)),
-  );
-}
+/// Minutos do dia que viram estudo, até o teto diário.
+int studyBudget(int available) => max(0, min(maxDailyStudy, available));
 
-/// Máximo de atividades num dia: menos trocas em dias curtos.
+/// Máximo de blocos num dia.
 int maxActivities(int available) => dayRules(available).activities;
 
 /// Domínio estimado: os acertos pesam mais conforme as respostas acumulam.
@@ -96,11 +158,6 @@ double subjectMastery(SubjectLevel level, int attempted, int correct) {
   };
   return (correct + 20 * start) / (attempted + 20);
 }
-
-/// Teto de uma matéria na semana. Com menos de quatro matérias, 30% deixaria
-/// tempo sem dono, então o teto sobe.
-double weeklyCap(int subjects) =>
-    subjects == 0 ? 1 : min(1, max(0.30, 1.2 / subjects));
 
 /// Segura as fatias a [maxWeeklyShift] das da semana anterior, mantendo o total.
 Map<String, double> limitShift(
@@ -129,24 +186,49 @@ Map<String, double> limitShift(
   return shares;
 }
 
-/// Máximo de dias que uma matéria fica sem aparecer.
-int maxIdleDays(int? daysToExam) =>
-    daysToExam == null ? 7 : (daysToExam * 0.15).round().clamp(2, 14);
+// ------------------------------------------------------------------- motivos
 
-const mockExamReason = 'Simulado: mede seu ritmo na prova inteira';
+const mockExamReason =
+    'Simulado completo no horário e na duração da prova, com a redação';
+const shortMockReason =
+    'Simulado da prova objetiva no tempo real; a prova inteira não cabe no dia';
+const holidayMockReason =
+    'Simulado da prova objetiva no tempo real; mais curto por vir de um feriado';
 const diagnosticReason = 'Diagnóstico: mostra de onde você parte';
 const mockReviewReason =
     'Corrigir o simulado: pontuar e separar erros e chutes';
 const mockRetryReason =
     'Refazer sem olhar a solução os erros e chutes do simulado';
-const workedExampleReason = 'Exemplo resolvido e depois você tenta sozinho';
-const essayRubric =
-    'corrija pela grade da banca e escolha 2 erros para não repetir';
-const essayReason = 'Redação: $essayRubric';
+const partialReason = 'Parcial cronometrado: metade da prova, no ritmo do dia';
+const partialWithEssayReason =
+    'Parcial, 2ª parte: objetiva cronometrada logo após a redação; juntas são '
+    'metade da prova';
+const notebookReason =
+    'Caderno de erros: refaça sem olhar os de ontem e os de 3 a 7 dias atrás';
+const wildcardReason =
+    'Reforço: definido pelo resultado do seu último simulado';
+const strategyReason =
+    'Estratégia de prova: divisão do tempo, ordem de resolução, chute e tempo '
+    'para o gabarito';
+const logisticsReason =
+    'Checklist: documento, caneta, local, horário de saída e sono';
+const rubricReason =
+    'Estude a grade da banca e uma redação nota máxima; monte um esqueleto de '
+    'introdução e conclusão';
+const skeletonReason =
+    'Feche o esqueleto de introdução e conclusão e reescreva de memória o seu '
+    'pior parágrafo';
+const essayReason =
+    'Escreva no tempo real, à mão e no limite de linhas da prova';
+const gradingReason =
+    'Corrija a redação pela grade da banca e anote 2 erros para não repetir';
 const rewriteReason =
-    'Reescrever a redação sem os 2 erros que você escolheu: '
-    'é o que sobe a nota';
-const miniMockReason = 'Mini-simulado: ajusta o ritmo sem gastar a reta final';
+    'Reescreva o pior parágrafo sem os 2 erros: é o que sobe a nota';
+const peerHint = '; peça a outra pessoa que corrija também';
+
+/// Marca um bloco fora da disponibilidade, que o aluno faz se quiser.
+const optionalPrefix = '(opcional) ';
+
 const emergencyMessage =
     'Faltam poucos dias: plano de reta final, focado no que mais rende.';
 
@@ -154,87 +236,61 @@ const emergencyMessage =
 String feasibilityMessage(int needed, int available) =>
     'Faltam ~${(needed / 60).ceil()} h de conteúdo; até a prova você tem '
     '~${available ~/ 60} h.';
-const reviewReason = 'Revisão: rever agora evita esquecer';
-const flashcardReason = 'Cartões: lembrar de cabeça fixa o conteúdo';
-const examEveReason = 'Véspera da prova: só uma revisão leve';
-const lastDaysReason = 'Prova chegando: treine o que você já viu';
 
-/// Texto do peso na nota; "estimado" quando o edital não separa por matéria.
-String shareText(double share, {required bool estimated}) =>
-    'cerca de ${max(1, (share * 100).round())}% da sua nota'
-    '${estimated ? ' (estimado)' : ''}';
+const flashcardReason = 'Cartões: responda de cabeça antes de virar';
+const lawCardsReason = 'Cartões dos artigos mais cobrados: responda de cabeça';
+const formulaCardsReason = 'Cartões só das fórmulas: escreva antes de virar';
+const reviewReason =
+    'Recuperação: escreva de memória o que sabe do tema e confira depois';
+const examEveReason = 'Véspera: só lembrar de cabeça, sem conteúdo novo';
 
-/// Motivo da volta a um tópico visto há [days] dias.
-String retakeReason({
-  required int days,
-  required double? examShare,
-  bool estimated = false,
-}) {
-  final ago = days == 1 ? 'ontem' : 'há $days dias';
-  final task = 'retome sem consultar o que você viu $ago';
-  return examShare == null
-      ? 'Lembrar sozinho fixa: $task'
-      : 'Vale ${shareText(examShare, estimated: estimated)}: $task';
+const mixedReason = 'treino misturado: escolha o método antes de calcular';
+
+/// Orientação de teoria pelo tipo de matéria. [authors] pede comparação.
+String theoryReason(SubjectKind kind, {bool authors = false}) => switch (kind) {
+  SubjectKind.procedure =>
+    'Exemplo resolvido, depois um com partes faltando e então sozinho',
+  SubjectKind.concept =>
+    authors
+        ? 'Teoria curta: pergunte por quê e monte a tabela autor × conceito'
+        : 'Teoria curta: a cada ideia, pergunte por quê',
+  SubjectKind.law =>
+    'Lei seca: artigos mais cobrados, marcando prazos e exceções',
+  SubjectKind.news =>
+    'Retrospectiva dos últimos 12 meses: monte uma linha do tempo',
+  SubjectKind.skill => 'Leia um texto e responda por escrito antes de conferir',
+};
+
+/// Orientação de prática pelo tipo de matéria.
+String practiceHint(SubjectKind kind, {bool authors = false}) => switch (kind) {
+  SubjectKind.procedure => 'resolva sozinho antes de ver a solução',
+  SubjectKind.concept =>
+    authors
+        ? 'compare autor × conceito em cada alternativa'
+        : 'justifique por que cada alternativa vale ou não',
+  SubjectKind.law => 'questões da banca, conferindo o artigo na lei seca',
+  SubjectKind.news => 'ligue cada questão ao fato e à data',
+  SubjectKind.skill => 'prática com retorno: confira o raciocínio de cada item',
+};
+
+/// Primeiro contato pelas questões, com o retorno ao conteúdo dos erros.
+String errorsHint(SubjectKind kind, {bool authors = false}) => switch (kind) {
+  SubjectKind.procedure => 'comece resolvendo e reveja o método do que errar',
+  SubjectKind.law => 'comece pelas questões e confira na lei o que errar',
+  SubjectKind.news => 'comece pelas questões e pesquise o fato que errar',
+  SubjectKind.concept when authors =>
+    'comece pelas questões e ponha os erros na tabela autor × conceito',
+  SubjectKind.concept ||
+  SubjectKind.skill => 'comece pelas questões e leia a teoria só do que errar',
+};
+
+/// Questões e correção de um bloco, com o que mais importa sobre ele.
+String questionsReason(int minutes, String detail, {String why = ''}) {
+  final correction = (minutes * correctionShare).round();
+  return '${minutes - correction} min de questões + $correction min de '
+      'correção; $detail${why.isEmpty ? '' : '. $why'}';
 }
 
-/// Teoria de matéria difícil: exemplo e prática no mesmo bloco.
-String theoryReason({required double? examShare, bool estimated = false}) =>
-    examShare == null
-    ? workedExampleReason
-    : '$workedExampleReason; vale '
-          '${shareText(examShare, estimated: estimated)}';
-
-/// Reta final da matéria que decide a nota.
-String coreFinalReason({required double? examShare, bool estimated = false}) {
-  const task = 'casos inéditos sem consulta e revisão da teoria dos erros';
-  return examShare == null
-      ? 'Reta final: $task'
-      : 'Vale ${shareText(examShare, estimated: estimated)}: $task';
-}
-
-/// Por que esta matéria entrou no dia, com dado do aluno quando houver.
-/// [idleDays] vem preenchido quando a matéria entrou por estar parada.
-String subjectReason({
-  required SubjectLevel level,
-  required double mastery,
-  required int attempted,
-  required int correct,
-  required double? examShare,
-  bool estimated = false,
-  required bool eliminatory,
-  required int? idleDays,
-  required int? daysToExam,
-}) {
-  if (daysToExam != null && daysToExam <= 2) {
-    return lastDaysReason;
-  }
-  if (idleDays != null) {
-    return 'Faz $idleDays dias que esta matéria não aparece';
-  }
-  final accuracy = attempted >= 10 ? (correct * 100 / attempted).round() : null;
-  if (examShare != null) {
-    final stage = mastery < 0.45
-        ? 'você ainda está começando'
-        : accuracy != null
-        ? 'você acerta $accuracy% aqui'
-        : mastery < 0.65
-        ? 'ainda dá para ganhar pontos'
-        : 'vale manter o que você sabe';
-    return 'Vale ${shareText(examShare, estimated: estimated)} e $stage';
-  }
-  if (eliminatory) return 'Tem mínimo de acertos: não pode ficar de fora';
-  if (daysToExam != null && daysToExam <= finalStretchDays) {
-    return 'Reta final: praticar rende mais agora';
-  }
-  if (accuracy != null) {
-    return mastery < 0.65
-        ? 'Você acerta $accuracy% aqui: dá para subir'
-        : 'Você acerta $accuracy% aqui: vale manter';
-  }
-  return switch (level) {
-    SubjectLevel.never => 'Você ainda está começando nesta matéria',
-    SubjectLevel.hard => 'Matéria difícil para você: contato frequente ajuda',
-    SubjectLevel.medium => 'Praticar agora ajuda a subir seu nível',
-    SubjectLevel.easy => 'Você vai bem aqui: um contato mantém o nível',
-  };
-}
+/// Texto do peso na nota.
+String shareText(double share) =>
+    'cerca de ${max(1, (share * 100).round())}% da sua nota';

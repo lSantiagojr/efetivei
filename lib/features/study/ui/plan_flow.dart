@@ -8,12 +8,21 @@ String _kind(StudyActivity a) => switch (a) {
   StudyActivity.mockExam => 'Simulado',
   StudyActivity.essay => 'Redação',
   StudyActivity.freeStudy => 'Estudo livre',
+  StudyActivity.rubric => 'Grade da redação',
+  StudyActivity.grading => 'Correção da redação',
+  StudyActivity.rewrite => 'Reescrita',
+  StudyActivity.strategy => 'Estratégia de prova',
 };
 
 String _blockTitle(BuildContext c, StudyCalendarBlock b) {
   if (b.subjectKey == wholeExamKey) {
     return switch (b.activity) {
-      StudyActivity.review => 'Correção do simulado',
+      StudyActivity.review => switch (b.topic) {
+        mockRetryTopic => 'Erros e chutes do simulado',
+        notebookTopic => 'Caderno de erros',
+        wildcardTopic => 'Reforço',
+        _ => 'Correção do simulado',
+      },
       StudyActivity.mockExam => 'Simulado · prova toda',
       _ => _kind(b.activity),
     };
@@ -228,6 +237,11 @@ Future<bool> _preview(
               (i) => i.kind == CalendarIssueKind.contentDeficit,
             ))
               ctx.hint(feasibilityMessage(issue.minutes!, issue.available!)),
+            for (final warning in {
+              for (final issue in issues)
+                if (issue.kind == CalendarIssueKind.unmetGoal) ?issue.topic,
+            })
+              ctx.hint(warning),
             if (missing.isNotEmpty)
               ctx.hint('Sem questões no acervo para ${missing.join(", ")}.'),
             if (uncovered.isNotEmpty)
@@ -319,7 +333,7 @@ Future<void> _startBlock(BuildContext c, StudyCalendarBlock b) async {
   final s = c.s;
   final subject =
       b.contentId ?? b.subjectKey.replaceFirst(RegExp('^catalog:'), '');
-  // A correção do simulado abre o caderno de erros de todas as matérias.
+  // Correção, erros e reforço abrem o caderno de erros de todas as matérias.
   if (b.subjectKey == wholeExamKey && b.activity == StudyActivity.review) {
     await c.push(const BankPracticeScreen(mode: 'errors'));
     return;
@@ -366,6 +380,12 @@ Future<void> _startBlock(BuildContext c, StudyCalendarBlock b) async {
       await c.push(_Free(block: b));
     case StudyActivity.mockExam:
       c.message('A prova completa ainda não está disponível.');
+    // Feitos no papel: o motivo do bloco já é o roteiro.
+    case StudyActivity.rubric:
+    case StudyActivity.grading:
+    case StudyActivity.rewrite:
+    case StudyActivity.strategy:
+      c.message(b.reason ?? _kind(b.activity));
   }
 }
 

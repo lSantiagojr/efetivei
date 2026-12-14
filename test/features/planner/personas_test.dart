@@ -7,19 +7,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'personas.dart';
 
-/// Notas do gerador v3 nas mesmas personas, medidas com este avaliador.
+/// Notas do gerador v4 nas mesmas personas, medidas com este avaliador (os
+/// planos dele passados pela régua atual, que é mais exigente que a anterior).
 const _baseline = {
-  'CETREDE (5 semanas)': 79.8,
-  'CETREDE a 7 dias': 78.2,
-  'CETREDE a 14 dias': 80.5,
-  '3 meses, 1 h por dia': 72.0,
-  '6 meses, 3 h por dia': 96.2,
-  'sem data de prova': 86.2,
-  '45 min por dia': 67.8,
-  '6 h por dia': 71.8,
-  'sem redação': 76.5,
-  'forte em tudo': 75.4,
-  'fraco em tudo, com mínimos': 78.6,
+  'CETREDE (5 semanas)': 87.9,
+  'CETREDE a 7 dias': 77.3,
+  'CETREDE a 14 dias': 84.6,
+  '3 meses, 1 h por dia': 80.1,
+  '6 meses, 3 h por dia': 80.0,
+  'sem data de prova': 96.3,
+  '45 min por dia': 70.4,
+  '6 h por dia': 82.8,
+  'sem redação': 82.3,
+  'forte em tudo': 85.9,
+  'fraco em tudo, com mínimos': 81.8,
 };
 
 /// Limite para gerar uma semana.

@@ -1,57 +1,116 @@
-/// Camada semanal: quantos minutos cada matéria recebe. Programação dinâmica em
-/// passos de 5 min que maximiza Σ vₛ·(1 − e^(−xₛ/τₛ)), com
-/// vₛ = pesoₛ·(0,85 − domínioₛ) + λ·déficit_eliminatórioₛ.
+/// Valor e prioridade de cada matéria e tópico, e a fatia do tempo que cada
+/// uma deve receber. A prioridade de um tópico é
+/// parte na nota × lacuna × facilidade de ganhar × incidência.
 library;
 
-import 'dart:math' show exp, max, min;
-import 'dart:typed_data';
+import 'dart:math' show max, min;
 
 import '../../catalog/domain/exam_catalog.dart' show fold;
 import '../../goal/domain/goal.dart';
 import 'study_activity.dart';
-import 'study_calendar.dart' show StudyInventory;
+import 'study_calendar.dart' show ExamPart, StudyInventory;
 import 'study_method.dart';
+import 'subject_kind.dart';
 
-/// Quanto o risco de eliminação pesa frente ao ganho de nota.
-const riskWeight = 0.1;
+typedef TopicInfo = ({
+  String key,
+  String name,
+  int weight,
 
-/// Folga sobre o mínimo eliminatório antes de considerar a matéria segura.
-const minimumSlack = 0.1;
+  /// Fração da matéria pela incidência; a soma dos tópicos dá 1.
+  double incidence,
 
-/// Sem o número de questões do bloco, o mínimo vale metade delas.
-const defaultMinimumRatio = 0.5;
+  /// Cai também em outra matéria.
+  bool shared,
+  double priority,
+});
 
 typedef SubjectInfo = ({
   /// Parte da matéria entre as objetivas (soma 1).
   double weight,
+
+  /// Parte na nota quando o edital informa.
+  double? examShare,
+  bool estimated,
   double mastery,
 
-  /// Distância até o mínimo eliminatório com folga; zero quando não há ameaça.
-  double deficit,
+  /// O quanto falta: pelo nível declarado e, depois, pelo medido.
+  double gap,
+  SubjectKind kind,
+  double priority,
 
-  /// Valor de estudar a matéria, usado na alocação.
-  double value,
-  int topics,
+  /// Fatia do tempo de matéria.
+  double target,
 
-  /// Decide a nota: 30% ou mais e acima da média das demais.
+  /// Parte da prova com mínimo; nulo quando a matéria não elimina.
+  String? part,
+  ExamPart? examPart,
   bool core,
-  bool eliminatory,
 
-  /// Teto da matéria na semana.
-  double cap,
+  /// Matéria que elimina sozinha.
+  bool ownMinimum,
+  bool strong,
+
+  /// Parte projetada abaixo do mínimo com folga.
+  bool underMinimum,
+
+  /// Em ordem de prioridade.
+  List<TopicInfo> topics,
 });
 
-/// Tópicos com nome de uma matéria, na leitura e no banco.
-Set<String> topicKeys(StudyInventory? source) => {
-  for (final activity in [StudyActivity.theory, StudyActivity.questions])
-    for (final name in source?.topics[activity] ?? const <String?>[])
-      if (name != null) fold(name),
+/// Autores, leis e ideias que costumam aparecer em mais de uma matéria.
+const _sharedWords = {
+  'piaget',
+  'vygotsky',
+  'wallon',
+  'freire',
+  'ferreiro',
+  'libaneo',
+  'ldb',
+  'eca',
+  'bncc',
+  'lbi',
+  'inclusao',
+  'inclusiva',
 };
 
+Set<String> _marks(String topic) => {
+  for (final word in fold(topic).split(' '))
+    if (_sharedWords.contains(word)) word == 'inclusiva' ? 'inclusao' : word,
+};
+
+/// Tópicos com nome de uma matéria, no banco e na leitura. Os que têm questões
+/// vêm antes: ler sem ter o que praticar fica para depois.
+List<(String, String)> topicNames(StudyInventory? source) {
+  final found = <String, String>{};
+  for (final activity in [StudyActivity.questions, StudyActivity.theory]) {
+    for (final name in source?.topics[activity] ?? const <String?>[]) {
+      if (name != null) found.putIfAbsent(fold(name), () => name);
+    }
+  }
+  return [for (final entry in found.entries) (entry.key, entry.value)];
+}
+
+double _prior(SubjectLevel level) => switch (level) {
+  SubjectLevel.never || SubjectLevel.hard => weakGap,
+  SubjectLevel.medium => mediumGap,
+  SubjectLevel.easy => strongGap,
+};
+
+double _ease(SubjectKind kind, double gap) => switch (kind) {
+  SubjectKind.law => 1.0,
+  SubjectKind.concept => 0.8,
+  SubjectKind.procedure => gap >= weakThreshold ? 0.6 : 0.8,
+  SubjectKind.news => 0.5,
+  SubjectKind.skill => 0.7,
+};
+
+/// [boost] multiplica a prioridade de matérias, usado pela checagem final.
 Map<String, SubjectInfo> subjectInfo(
   Goal goal,
-  Map<String, StudyInventory> inventory,
-) {
+  Map<String, StudyInventory> inventory, {
+  Map<String, double> boost = const {},
+}) {
   final keys = goal.levels.keys.toList();
   if (keys.isEmpty) return const {};
   final total = keys.fold(
@@ -61,203 +120,207 @@ Map<String, SubjectInfo> subjectInfo(
   final weight = {
     for (final key in keys) key: (inventory[key]?.weight ?? 1) / total,
   };
-  final mastery = {
-    for (final key in keys)
-      key: subjectMastery(
-        goal.levels[key]!,
-        inventory[key]?.attempted ?? 0,
-        inventory[key]?.correct ?? 0,
-      ),
-  };
-  // Sem respostas, difícil com mínimo não fica atrás de quem nunca estudou.
-  final judged = {
-    for (final key in keys)
-      key:
-          goal.levels[key] == SubjectLevel.hard &&
-              inventory[key]?.minimumCorrect != null &&
-              (inventory[key]?.attempted ?? 0) == 0
-          ? subjectMastery(SubjectLevel.never, 0, 0)
-          : mastery[key]!,
-  };
-  // Matérias com o mesmo mínimo caem no mesmo bloco da prova.
-  final groups = <(int, double), List<String>>{};
-  for (final key in keys) {
-    final source = inventory[key];
-    if (source?.minimumCorrect case final minimum?) {
-      (groups[(minimum, source!.minimumRatio ?? defaultMinimumRatio)] ??= [])
-          .add(key);
-    }
-  }
-  final deficit = <String, double>{};
-  for (final MapEntry(key: (_, ratio), value: group) in groups.entries) {
-    final threshold = ratio + minimumSlack;
-    final size = group.fold(0.0, (sum, key) => sum + weight[key]!);
-    final expected =
-        group.fold(0.0, (sum, key) => sum + weight[key]! * judged[key]!) / size;
-    if (expected >= threshold) continue;
-    for (final key in group) {
-      deficit[key] = max(0, threshold - judged[key]!);
-    }
-  }
-  final objective = keys.fold(
-    0.0,
-    (sum, key) => sum + (inventory[key]?.examShare ?? 0),
-  );
-  final common = weeklyCap(keys.length);
-  return {
+  final gap = {
     for (final key in keys)
       key: () {
-        final share = inventory[key]?.examShare;
-        final risk = deficit[key] ?? 0;
-        final core =
-            weight[key]! > 1 / keys.length + 1e-9 &&
-            (share ?? weight[key]!) >= coreShare;
-        // Quem decide a nota pode ocupar na semana a parte que vale na prova.
-        var cap = core
-            ? max(common, min(share ?? weight[key]!, heavyCap))
-            : common;
-        // O teto pela parte na prova afrouxa quando há risco de eliminação.
-        if (share != null) {
-          cap = min(cap, (maxShareMultiple + 5 * risk) * share / objective);
-        }
-        return (
-          weight: weight[key]!,
-          mastery: mastery[key]!,
-          deficit: risk,
-          value:
-              weight[key]! * max(0.85 - judged[key]!, 0.05) + riskWeight * risk,
-          topics: topicKeys(inventory[key]).length,
-          core: core,
-          eliminatory: inventory[key]?.minimumCorrect != null,
-          cap: cap,
-        );
+        final source = inventory[key];
+        final tried = source?.attempted ?? 0;
+        final missed = tried - (source?.correct ?? 0);
+        return (gapPriorAnswers * _prior(goal.levels[key]!) + missed) /
+            (gapPriorAnswers + tried);
       }(),
   };
-}
-
-/// Matérias que ficam de fora quando o tempo aperta: na emergência, as que
-/// pesam menos que metade da média e não ameaçam eliminar; na reta final, as
-/// fracas que pesam no máximo metade da média e não têm mínimo.
-bool skipped(
-  SubjectInfo info,
-  int subjects, {
-  required bool emergency,
-  required bool closing,
-}) {
-  final half = 0.5 / subjects;
-  if (emergency && info.weight < half - 1e-9 && info.deficit == 0) {
-    return true;
-  }
-  return closing &&
-      info.weight <= half + 1e-9 &&
-      info.mastery < 0.4 &&
-      !info.eliminatory;
-}
-
-/// Tempo de matéria numa semana: o orçamento sem a redação e a reescrita.
-int subjectMinutes(int weekBudget, {required bool essay}) => max(
-  minPracticeBlock,
-  (weekBudget - (essay ? min(85, weekBudget ~/ 5) : 0)) ~/ 5 * 5,
-);
-
-/// Divide [minutes] entre as matérias. Cada uma recebe zero ou pelo menos um
-/// bloco mínimo; zero só quando o tempo não dá para todas (ou na emergência).
-Map<String, int> allocateMinutes(
-  Map<String, SubjectInfo> info,
-  int minutes, {
-  bool emergency = false,
-  bool closing = false,
-}) {
-  final keys = info.keys.toList();
-  final total = minutes ~/ 5;
-  const floor = minPracticeBlock ~/ 5;
-  if (keys.isEmpty || total <= 0) return {for (final key in keys) key: 0};
-  final out = {
+  final kind = {
     for (final key in keys)
-      if (skipped(
-        info[key]!,
-        keys.length,
-        emergency: emergency,
-        closing: closing,
-      ))
-        key,
+      key: inventory[key]?.kind ?? inferKind(inventory[key]?.name ?? key),
   };
-  if (out.length == keys.length) out.clear();
-  final active = keys.length - out.length;
-  final optional = active * floor > total;
-  // Tetos que deixariam tempo sem dono não valem.
-  var cap = {
+  final names = {for (final key in keys) key: topicNames(inventory[key])};
+  final marks = {
     for (final key in keys)
-      if (!out.contains(key)) key: max(floor, (info[key]!.cap * total).floor()),
+      key: {for (final (_, name) in names[key]!) ..._marks(name)},
   };
-  if (cap.values.fold(0, (a, b) => a + b) < total) {
-    cap = {
-      for (final key in cap.keys)
-        key: max(
-          floor,
-          (max(info[key]!.cap, weeklyCap(active)) * total).ceil(),
-        ),
-    };
-  }
 
-  var best = Float64List(total + 1);
-  final chosen = <List<int>>[];
+  // Parte da prova: o bloco do edital ou, sem ele, o mínimo da matéria.
+  final partOf = <String, String>{};
+  final ratio = <String, double>{};
   for (final key in keys) {
-    final next = Float64List(total + 1);
-    final choice = List.filled(total + 1, 0);
-    final subject = info[key]!;
-    final tau = max(3.0, total * subject.topics.clamp(3, 12) / 40);
-    final limit = cap[key] ?? 0;
-    final gain = [
-      for (var x = 0; x <= limit; x++) subject.value * (1 - exp(-x / tau)),
-    ];
-    for (var left = 0; left <= total; left++) {
-      // Sem bloco: só quando pode ficar de fora.
-      var found = limit == 0 || optional ? best[left] : double.negativeInfinity;
-      var taken = 0;
-      for (var x = floor; x <= min(limit, left); x++) {
-        final value = best[left - x] + gain[x];
-        if (value > found + 1e-12) {
-          found = value;
-          taken = x;
-        }
-      }
-      next[left] = found;
-      choice[left] = taken;
+    final source = inventory[key];
+    final part = source?.part;
+    final minimum = part?.minimum ?? source?.minimumCorrect;
+    if (minimum == null) continue;
+    final name = part?.name ?? key;
+    partOf[key] = name;
+    ratio[name] = part?.ratio ?? source?.minimumRatio ?? defaultMinimumRatio;
+  }
+  final projected = <String, double>{};
+  for (final name in ratio.keys) {
+    final group = keys.where((key) => partOf[key] == name);
+    final size = group.fold(0.0, (sum, key) => sum + weight[key]!);
+    projected[name] =
+        group.fold(0.0, (sum, key) => sum + weight[key]! * (1 - gap[key]!)) /
+        size;
+  }
+  bool under(String key) {
+    final name = partOf[key];
+    return name != null && projected[name]! < ratio[name]! + minimumSlack;
+  }
+
+  final topics = <String, List<TopicInfo>>{};
+  final priority = <String, double>{};
+  for (final key in keys) {
+    final source = inventory[key];
+    final levels = {
+      for (final MapEntry(key: name, value: level)
+          in source?.incidence.entries ??
+              const <MapEntry<String, TopicIncidence>>[])
+        fold(name): level.weight,
+    };
+    final sum = names[key]!.fold(
+      0,
+      (sum, topic) => sum + (levels[topic.$1] ?? TopicIncidence.medium.weight),
+    );
+    var value =
+        weight[key]! *
+        gap[key]! *
+        _ease(kind[key]!, gap[key]!) *
+        (boost[key] ?? 1);
+    if (under(key)) {
+      final name = partOf[key]!;
+      value *= 1 + 2 * (ratio[name]! + minimumSlack - projected[name]!);
     }
-    best = next;
-    chosen.add(choice);
+    final others = {
+      for (final other in keys)
+        if (other != key) ...marks[other]!,
+    };
+    var extra = 0.0;
+    final found = <(int, TopicInfo)>[];
+    for (final (index, (topic, name)) in names[key]!.indexed) {
+      final level = levels[topic] ?? TopicIncidence.medium.weight;
+      final shared = _marks(name).any(others.contains);
+      final part = level / sum;
+      if (shared) extra += part * (sharedTopicBoost - 1);
+      found.add((
+        index,
+        (
+          key: topic,
+          name: name,
+          weight: level,
+          incidence: part,
+          shared: shared,
+          priority: value * part * (shared ? sharedTopicBoost : 1),
+        ),
+      ));
+    }
+    found.sort((a, b) {
+      final byLevel = b.$2.weight.compareTo(a.$2.weight);
+      return byLevel == 0 ? a.$1.compareTo(b.$1) : byLevel;
+    });
+    topics[key] = [for (final entry in found) entry.$2];
+    priority[key] = value * (1 + extra);
   }
-  var left = total;
-  // Os ganhos só crescem, mas com pisos o melhor pode sobrar tempo.
-  for (var x = total; x >= 0; x--) {
-    if (best[x] > best[left] + 1e-12) left = x;
-  }
-  final result = <String, int>{};
-  for (var i = keys.length - 1; i >= 0; i--) {
-    final taken = chosen[i][left];
-    result[keys[i]] = taken * 5;
-    left -= taken;
-  }
-  return {for (final key in keys) key: result[key]!};
+
+  final shares = {for (final key in keys) key: inventory[key]?.examShare};
+  final alone = {
+    for (final key in keys)
+      key:
+          partOf[key] != null &&
+          (inventory[key]?.part == null ||
+              keys.where((other) => partOf[other] == partOf[key]).length == 1),
+  };
+  final strong = {for (final key in keys) key: gap[key]! <= strongThreshold};
+  final bounds = {
+    for (final key in keys)
+      key: () {
+        final share = shares[key] ?? weight[key]!;
+        if (share >= dominantShare && keys.length > 1) {
+          return (dominantFloor, maxSubjectShare);
+        }
+        if (strong[key]! && !alone[key]!) {
+          return (minSubjectShare, strongShare);
+        }
+        return (minSubjectShare, maxSubjectShare);
+      }(),
+  };
+  final target = boundedShares(priority, bounds);
+  return {
+    for (final key in keys)
+      key: (
+        weight: weight[key]!,
+        examShare: shares[key],
+        estimated: inventory[key]?.shareEstimated ?? false,
+        mastery: subjectMastery(
+          goal.levels[key]!,
+          inventory[key]?.attempted ?? 0,
+          inventory[key]?.correct ?? 0,
+        ),
+        gap: gap[key]!,
+        kind: kind[key]!,
+        priority: priority[key]!,
+        target: target[key]!,
+        part: partOf[key],
+        examPart: inventory[key]?.part,
+        core:
+            weight[key]! > 1 / keys.length + 1e-9 &&
+            (shares[key] ?? weight[key]!) >= coreShare,
+        ownMinimum: alone[key]!,
+        strong: strong[key]!,
+        underMinimum: under(key),
+        topics: topics[key]!,
+      ),
+  };
 }
 
-/// Fatias da semana, em fração do tempo de matéria.
-Map<String, double> weeklyShares(
-  Map<String, SubjectInfo> info,
-  int minutes, {
-  bool emergency = false,
-  bool closing = false,
-}) {
-  final result = allocateMinutes(
-    info,
-    minutes,
-    emergency: emergency,
-    closing: closing,
-  );
-  final total = result.values.fold(0, (a, b) => a + b);
-  return {
-    for (final MapEntry(:key, :value) in result.entries)
-      key: total == 0 ? 1 / result.length : value / total,
-  };
+/// Fatias proporcionais à prioridade dentro de (piso, teto) por matéria. Quando
+/// os limites não fecham em 100% (poucas matérias), eles cedem.
+Map<String, double> boundedShares(
+  Map<String, double> priority,
+  Map<String, (double, double)> bounds,
+) {
+  if (priority.isEmpty) return const {};
+  var floors = {for (final key in priority.keys) key: bounds[key]!.$1};
+  var caps = {for (final key in priority.keys) key: bounds[key]!.$2};
+  double sum(Map<String, double> map) => map.values.fold(0.0, (a, b) => a + b);
+  if (sum(caps) < 1) {
+    caps = {for (final key in priority.keys) key: 1};
+  }
+  final low = sum(floors);
+  if (low > 1) {
+    floors = {for (final key in floors.keys) key: floors[key]! / low};
+  }
+  double share(String key, double factor) =>
+      min(caps[key]!, max(floors[key]!, factor * max(priority[key]!, 1e-9)));
+  var from = 0.0, to = 1e12;
+  for (var i = 0; i < 200; i++) {
+    final middle = (from + to) / 2;
+    final total = priority.keys.fold(
+      0.0,
+      (sum, key) => sum + share(key, middle),
+    );
+    total > 1 ? to = middle : from = middle;
+  }
+  final result = {for (final key in priority.keys) key: share(key, from)};
+  final total = sum(result);
+  return {for (final key in result.keys) key: result[key]! / total};
+}
+
+/// Os tópicos de maior incidência que somam [paretoShare] da matéria.
+List<TopicInfo> paretoTopics(SubjectInfo info) {
+  if (info.topics.map((t) => t.weight).toSet().length < 2) return info.topics;
+  var sum = 0.0;
+  final found = <TopicInfo>[];
+  for (final topic in info.topics) {
+    if (sum >= paretoShare) break;
+    found.add(topic);
+    sum += topic.incidence;
+  }
+  return found;
+}
+
+/// O quarto dos tópicos de maior prioridade do objetivo.
+Set<(String, String)> priorityTopics(Map<String, SubjectInfo> info) {
+  final all = [
+    for (final MapEntry(:key, :value) in info.entries)
+      for (final topic in value.topics) ((key, topic.key), topic.priority),
+  ]..sort((a, b) => b.$2.compareTo(a.$2));
+  return {for (final entry in all.take((all.length + 3) ~/ 4)) entry.$1};
 }

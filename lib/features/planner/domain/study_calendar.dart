@@ -1,4 +1,4 @@
-import 'dart:math' show Random, max, min;
+import 'dart:math' show max, min;
 
 import '../../catalog/domain/exam_catalog.dart' show fold;
 import '../../goal/domain/goal.dart';
@@ -8,9 +8,29 @@ import 'study_allocation.dart';
 import 'study_method.dart';
 import 'study_profile.dart';
 import 'study_regime.dart';
+import 'subject_kind.dart';
+
+export 'subject_kind.dart';
 
 part 'study_scheduler.dart';
 part 'study_search.dart';
+
+/// Parte (bloco) da prova em que a matéria cai; o mínimo vale para ela toda.
+typedef ExamPart = ({
+  String name,
+  int? questions,
+  double? share,
+  int? minimum,
+  double? ratio,
+});
+
+/// Resultado de uma matéria no diagnóstico ou no último simulado.
+typedef SubjectAssessment = ({
+  bool diagnostic,
+  int attempted,
+  int correct,
+  Map<String, (int, int)> topics,
+});
 
 /// Chave dos blocos que são da prova toda (simulado, correção e redação) e
 /// não de uma matéria de [Goal.levels].
@@ -24,6 +44,16 @@ const miniMockTopic = 'Mini-simulado';
 
 /// Tópico que distingue a refação dos erros da primeira correção do simulado.
 const mockRetryTopic = 'Erros e chutes';
+
+/// Parcial cronometrado da emergência e simulado só com a prova objetiva.
+const partialTopic = 'Parcial';
+const objectiveTopic = 'Prova objetiva';
+
+/// Outros blocos da prova toda.
+const notebookTopic = 'Caderno de erros';
+const wildcardTopic = 'Reforço';
+const skeletonTopic = 'Esqueleto';
+const logisticsTopic = 'Logística';
 
 /// Acervo elegível de uma matéria, identificado pela chave exata de [Goal.levels].
 /// A ordem das listas indica preferência. Tópico nulo indica acervo da matéria
@@ -44,7 +74,19 @@ final class StudyInventory {
     this.minimumRatio,
     this.attempted = 0,
     this.correct = 0,
-  }) : contentKeys = Map.unmodifiable(contentKeys),
+    this.name,
+    this.kind,
+    Map<String, SubjectKind> topicKinds = const {},
+    Map<String, TopicIncidence> incidence = const {},
+    this.part,
+    Map<String, (int, int)> topicResults = const {},
+    this.assessment,
+    Set<String> newsThemes = const {},
+  }) : topicKinds = Map.unmodifiable(topicKinds),
+       incidence = Map.unmodifiable(incidence),
+       topicResults = Map.unmodifiable(topicResults),
+       newsThemes = Set.unmodifiable(newsThemes),
+       contentKeys = Map.unmodifiable(contentKeys),
        topics = Map.unmodifiable(
          topics.map(
            (activity, values) =>
@@ -75,6 +117,30 @@ final class StudyInventory {
       throw ArgumentError('Acervo de estudo inválido.');
     }
   }
+
+  /// Nome exibido nos motivos.
+  final String? name;
+
+  /// Tipo da matéria; nulo é inferido pela chave.
+  final SubjectKind? kind;
+
+  /// Tópicos que pedem um método diferente do da matéria.
+  final Map<String, SubjectKind> topicKinds;
+
+  /// Incidência por tópico na banca; sem dado, todos valem o mesmo.
+  final Map<String, TopicIncidence> incidence;
+
+  /// Parte da prova em que a matéria cai.
+  final ExamPart? part;
+
+  /// Tópico → (respostas, acertos). O acervo não guarda o tipo do erro.
+  final Map<String, (int, int)> topicResults;
+
+  /// Último diagnóstico ou simulado corrigido.
+  final SubjectAssessment? assessment;
+
+  /// Temas de redação de atualidades, para alternar com os da área.
+  final Set<String> newsThemes;
 
   /// Peso relativo da matéria entre as demais.
   final num weight;
@@ -177,6 +243,10 @@ enum CalendarIssueKind {
   /// O conteúdo não cabe no tempo até a prova. `minutes` é o que falta ver e
   /// `available`, o tempo que existe. Ver [feasibilityMessage].
   contentDeficit,
+
+  /// Critério da checagem final que o plano não conseguiu cumprir; `topic`
+  /// traz a explicação.
+  unmetGoal,
 }
 
 /// Ocorrência no dia. `minutes`, quando informado, mede o tempo afetado.
@@ -270,62 +340,47 @@ StudyCalendar generateStudyCalendar({
       ? 0
       : profile.availableOn(date, examDate: goal.examDate);
   final dates = [for (var i = 0; i < days; i++) start.add(Duration(days: i))];
-  // Semana típica do aluno, mesmo quando a janela é parcial.
-  final typicalWeek = profile.dailyMinutes.fold(
-    0,
-    (sum, minutes) => sum + studyBudget(minutes),
-  );
-
-  var next = cycling
+  final first = cycling
       ? (subjects.isEmpty ? 0 : cursor % subjects.length)
       : cursor;
   final past = history.where((block) => block.date.isBefore(start)).toList();
-  final week = _Week(
-    goal,
-    profile.strategy,
-    inventory,
-    reviewOnly,
-    start,
-    typicalWeek,
-    availableOn,
-    past,
-  );
-  if (!reviewOnly) {
-    week.planSpecials(
-      [
-        for (final date in dates)
-          if (availableOn(date) > 0 &&
-              (cycling || (fixedWeekdays[date.weekday]?.isNotEmpty ?? false)))
-            (date, availableOn(date)),
-      ],
-      [for (final day in byDate.values) ...day.values],
-      end,
-    );
-  }
 
-  final plans = <_DayPlan>[];
-  // Matérias que cada dia aceita, para a busca não sair da agenda.
-  final allowed = <DateTime, List<String>>{};
-  for (final date in dates) {
-    final plan = _DayPlan(
-      date,
-      availableOn(date),
-      byDate[date]?.values ?? const [],
-    );
-    plans.add(plan);
-    for (final block in plan.blocks) {
-      if (block.subjectKey != wholeExamKey &&
-          !goal.levels.containsKey(block.subjectKey)) {
-        plan.issue(CalendarIssueKind.unknownSubject, block: block);
-      }
-    }
-    if (plan.available > maxDailyStudy) {
-      plan.issue(
-        CalendarIssueKind.dailyCap,
-        minutes: plan.available - maxDailyStudy,
+  _Draft draft(Map<String, double> boost) {
+    final planner = _Planner(
+      goal,
+      profile.strategy,
+      inventory,
+      reviewOnly,
+      dates,
+      availableOn,
+      (date) => cycling || (fixedWeekdays[date.weekday]?.isNotEmpty ?? false),
+      past,
+      boost: boost,
+    )..paused = pauses.contains;
+    planner.planEvents();
+    var next = first;
+    final plans = <_DayPlan>[];
+    for (final date in dates) {
+      final plan = _DayPlan(
+        date,
+        availableOn(date),
+        byDate[date]?.values ?? const [],
       );
-    }
-    if (plan.available > 0 && plan.free > 0) {
+      plans.add(plan);
+      for (final block in plan.blocks) {
+        planner.record(block);
+        if (block.subjectKey != wholeExamKey &&
+            !goal.levels.containsKey(block.subjectKey)) {
+          plan.issue(CalendarIssueKind.unknownSubject, block: block);
+        }
+      }
+      final reserved = plan.blocks.length;
+      if (plan.available > maxDailyStudy) {
+        plan.issue(
+          CalendarIssueKind.dailyCap,
+          minutes: plan.available - maxDailyStudy,
+        );
+      }
       final order = cycling
           ? [...subjects.skip(next), ...subjects.take(next)]
           : (fixedWeekdays[date.weekday] ?? const <String>[]).toSet().toList();
@@ -336,37 +391,55 @@ StudyCalendar generateStudyCalendar({
         plan.issue(CalendarIssueKind.unknownSubject, subject: subject);
         return true;
       });
-      if (order.isEmpty) {
-        plan.issue(CalendarIssueKind.noSubjects);
-      } else {
-        allowed[date] = order;
-        final first = week.schedule(plan, order);
-        if (cycling && first != null) {
-          next = (subjects.indexOf(first) + 1) % subjects.length;
+      if (plan.available > 0 && plan.free > 0) {
+        if (order.isEmpty) {
+          plan.issue(CalendarIssueKind.noSubjects);
+        } else {
+          planner.schedule(plan, order);
+          final opened = plan.blocks
+              .skip(reserved)
+              .where((b) => b.subjectKey != wholeExamKey)
+              .firstOrNull;
+          if (cycling && opened != null) {
+            next = (subjects.indexOf(opened.subjectKey) + 1) % subjects.length;
+          }
+          for (final block in plan.blocks.skip(reserved)) {
+            planner.recordStudy(block);
+          }
         }
+      } else if (plan.available == 0 && order.isNotEmpty) {
+        planner._optional(plan, order);
       }
     }
-    week.record(date, plan.blocks);
-  }
-  if (!reviewOnly && plans.isNotEmpty) {
-    _Search(week, profile, past, plans, allowed, end).run();
-    // A busca pode trocar tópicos: a cobertura sai do plano final.
-    final done = _Week(
-      goal,
-      profile.strategy,
-      inventory,
-      reviewOnly,
-      start,
-      typicalWeek,
-      availableOn,
-      past,
-    );
-    for (final plan in plans) {
-      done.record(plan.date, plan.blocks);
+    for (final (kind, activity, minutes) in planner.problems) {
+      plans.firstOrNull?.issue(kind, activity: activity, minutes: minutes);
     }
-    done.reportCoverage(plans.last, end);
-    done.reportLimits(plans.first);
+    return (planner: planner, plans: plans, cursor: next);
   }
+
+  var result = draft(const {});
+  if (!reviewOnly && result.plans.isNotEmpty) {
+    final (best, gaps) = _search(
+      draft,
+      (candidate) => auditGaps(
+        goal: goal,
+        profile: profile,
+        inventory: inventory,
+        history: past,
+        days: [
+          for (final plan in candidate.plans)
+            (date: plan.date, available: plan.available, blocks: plan.blocks),
+        ],
+      ),
+    );
+    result = best;
+    result.planner.reportCoverage(result.plans.last);
+    result.planner.reportLimits(result.plans.first);
+    for (final gap in gaps) {
+      result.plans.first.issue(CalendarIssueKind.unmetGoal, topic: gap.message);
+    }
+  }
+  final plans = result.plans;
 
   return StudyCalendar._([
     for (final plan in plans)
@@ -381,7 +454,7 @@ StudyCalendar generateStudyCalendar({
             .map((entry) => entry.$2),
         plan.issues,
       ),
-  ], next);
+  ], result.cursor);
 }
 
 typedef _Content = (String, StudyActivity, String?, String?);

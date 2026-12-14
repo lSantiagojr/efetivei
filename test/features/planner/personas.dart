@@ -9,6 +9,7 @@ import 'package:efetivei/features/planner/domain/plan_audit.dart';
 import 'package:efetivei/features/planner/domain/study_activity.dart';
 import 'package:efetivei/features/planner/domain/study_calendar.dart';
 import 'package:efetivei/features/planner/domain/study_profile.dart';
+import 'package:efetivei/features/planner/domain/study_regime.dart';
 
 typedef Subject = ({
   String name,
@@ -38,6 +39,12 @@ final class Persona {
     this.estimated = const {},
     this.strategy = const StudyStrategy(),
     this.pauses = const [],
+    this.kinds = const {},
+    this.incidence = const {},
+    this.parts = const {},
+    this.newsThemes = const {},
+    this.diagnosis = const {},
+    this.adaptive = false,
   });
 
   final String name;
@@ -61,6 +68,17 @@ final class Persona {
   final Set<String> estimated;
   final StudyStrategy strategy;
   final List<DateTime> pauses;
+  final Map<String, SubjectKind> kinds;
+  final Map<String, Map<String, TopicIncidence>> incidence;
+  final Map<String, ExamPart> parts;
+  final Set<String> newsThemes;
+
+  /// Resultado do diagnóstico, conhecido depois que ele acontece.
+  final Map<String, SubjectAssessment> diagnosis;
+
+  /// Refaz os próximos dias depois de cada simulado (na emergência, a cada
+  /// dois dias), como pede o resultado novo.
+  final bool adaptive;
 
   Goal get goal => Goal(
     exam: name,
@@ -77,6 +95,7 @@ final class Persona {
 
   Map<String, StudyInventory> inventory([
     Map<String, (int, int)> answered = const {},
+    bool diagnosed = false,
   ]) => {
     for (final (i, MapEntry(:key, value: subject)) in subjects.entries.indexed)
       key: StudyInventory(
@@ -86,8 +105,18 @@ final class Persona {
         essayShare: essay ? essayShare : null,
         minimumCorrect: subject.minimum,
         minimumRatio: subject.ratio,
-        attempted: answered[key]?.$1 ?? 0,
-        correct: answered[key]?.$2 ?? 0,
+        attempted:
+            (answered[key]?.$1 ?? 0) +
+            (diagnosed ? diagnosis[key]?.attempted ?? 0 : 0),
+        correct:
+            (answered[key]?.$2 ?? 0) +
+            (diagnosed ? diagnosis[key]?.correct ?? 0 : 0),
+        name: subject.name,
+        kind: kinds[key],
+        incidence: incidence[key] ?? const {},
+        part: parts[key],
+        assessment: diagnosed ? diagnosis[key] : null,
+        newsThemes: newsThemes,
         topics: {
           StudyActivity.theory: subject.topics,
           StudyActivity.questions: subject.topics,
@@ -140,7 +169,7 @@ Map<String, (int, int)> simulate(
 
 typedef Run = ({
   Persona persona,
-  List<StudyCalendar> weeks,
+  List<({List<StudyCalendarDay> days})> weeks,
   List<StudyCalendarBlock> blocks,
   Map<DateTime, Map<String, StudyInventory>> inventories,
 
@@ -150,18 +179,27 @@ typedef Run = ({
 
 Run run(Persona persona) {
   final history = <StudyCalendarBlock>[];
-  final weeks = <StudyCalendar>[];
+  final days = <StudyCalendarDay>[];
   final inventories = <DateTime, Map<String, StudyInventory>>{};
   final millis = <int>[];
   var cursor = 0;
   var answered = <String, (int, int)>{};
-  for (var w = 0; w < persona.weeks; w++) {
-    final start = persona.start.add(Duration(days: 7 * w));
-    final inventory = persona.inventory(answered);
+  var start = persona.start;
+  final end = persona.start.add(Duration(days: 7 * persona.weeks));
+  final exam = persona.exam;
+  final emergency =
+      exam != null && exam.difference(persona.start).inDays <= emergencyDays;
+  while (start.isBefore(end)) {
+    final inventory = persona.inventory(
+      answered,
+      history.any((b) => b.topic == diagnosticTopic),
+    );
     inventories[start] = inventory;
+    final length = end.difference(start).inDays.clamp(1, 7);
     final watch = Stopwatch()..start();
     final week = generateStudyCalendar(
       startDate: start,
+      days: length,
       goal: persona.goal,
       profile: persona.profile,
       inventory: inventory,
@@ -177,14 +215,34 @@ Run run(Persona persona) {
     );
     millis.add(watch.elapsedMilliseconds);
     cursor = week.nextCursor;
-    final blocks = [for (final day in week.days) ...day.blocks];
+    var kept = week.days;
+    if (persona.adaptive) {
+      for (var i = 0; i < week.days.length; i++) {
+        final sat = week.days[i].blocks.any(
+          (b) =>
+              b.activity == StudyActivity.mockExam && b.topic != miniMockTopic,
+        );
+        if (sat || emergency && i == 1) {
+          kept = week.days.sublist(0, i + 1);
+          break;
+        }
+      }
+    }
+    final blocks = [for (final day in kept) ...day.blocks];
     history.addAll(blocks);
-    weeks.add(week);
-    if (persona.results) answered = simulate(persona, answered, blocks, w);
+    days.addAll(kept);
+    if (persona.results) {
+      final week = start.difference(persona.start).inDays ~/ 7;
+      answered = simulate(persona, answered, blocks, week);
+    }
+    start = start.add(Duration(days: kept.length));
   }
   return (
     persona: persona,
-    weeks: weeks,
+    weeks: [
+      for (var i = 0; i < days.length; i += 7)
+        (days: days.skip(i).take(7).toList()),
+    ],
     blocks: history,
     inventories: inventories,
     millis: millis,
@@ -218,16 +276,17 @@ const cetredeNames = {
 
 const cetredeTopics = {
   'psico': [
-    'Fundamentos da Psicopedagogia',
-    'Construção do sujeito e da aprendizagem',
-    'Desenvolvimento cognitivo, neurológico e psicomotor',
-    'Piaget: Epistemologia Genética',
-    'Linguagem e pensamento lógico-matemático',
+    'Fundamentos e história da Psicopedagogia',
+    psicoAssessment,
+    psicoDisorders,
+    psicoIntervention,
+    'Piaget, Vygotsky e Wallon',
     'Família, escola e aprendizagem',
-    'Dificuldades e transtornos de aprendizagem',
-    'Diagnóstico e intervenção psicopedagógica',
-    'Psicopedagogia e inclusão',
-    'Ética profissional',
+    'Inclusão e LBI (Lei 13.146/2015)',
+    'Ética profissional (Código da ABPp)',
+    'Desenvolvimento afetivo e relacional',
+    'Atuação interdisciplinar',
+    'Autores (Sara Paín, Alicia Fernández, Emília Ferreiro)',
   ],
   'pt': ['Interpretação de texto', 'Concordância', 'Crase', 'Pontuação'],
   'mat': ['Porcentagem', 'Razão e proporção', 'Regra de três', 'Problemas'],
@@ -254,13 +313,56 @@ const cetredeTopics = {
   ],
 };
 
+const psicoAssessment =
+    'Avaliação e diagnóstico psicopedagógico (EOCA, anamnese, provas '
+    'operatórias)';
+const psicoDisorders =
+    'Dificuldades e transtornos de aprendizagem (dislexia, discalculia, TDAH, '
+    'TEA, Lei 14.254/2021)';
+const psicoIntervention = 'Intervenção psicopedagógica';
+
+/// Incidência dos tópicos de Psicopedagogia; o resto é média.
+const cetredeIncidence = {
+  'psico': {
+    psicoAssessment: TopicIncidence.high,
+    psicoDisorders: TopicIncidence.high,
+    psicoIntervention: TopicIncidence.high,
+    'Fundamentos e história da Psicopedagogia': TopicIncidence.low,
+    'Autores (Sara Paín, Alicia Fernández, Emília Ferreiro)':
+        TopicIncidence.low,
+  },
+};
+
 const cetredeThemes = [
   'Inclusão escolar',
-  'O papel da escola',
+  'Saúde mental dos jovens',
   'Avaliação formativa',
+  'Desinformação nas redes',
   'Família e escola',
-  'Permanência escolar',
+  'Mudanças climáticas e a vida nas cidades',
 ];
+
+const cetredeNews = {
+  'Saúde mental dos jovens',
+  'Desinformação nas redes',
+  'Mudanças climáticas e a vida nas cidades',
+};
+
+const cetredeDiagnosis = <String, SubjectAssessment>{
+  'mat': (
+    diagnostic: true,
+    attempted: 10,
+    correct: 3,
+    topics: {'Porcentagem': (10, 4)},
+  ),
+  'psico': (
+    diagnostic: true,
+    attempted: 20,
+    correct: 11,
+    topics: {psicoIntervention: (5, 2), psicoAssessment: (5, 3)},
+  ),
+  'atu': (diagnostic: true, attempted: 10, correct: 4, topics: {}),
+};
 
 /// Edital: P1 com 40 questões de 2,5 pontos, P2 com 20 de 5 pontos e peso 3,
 /// redação de 100 pontos. Nota = (P1 + 3·P2 + Redação) / 5.
@@ -273,6 +375,7 @@ final cetredeExam = ExamCatalog.fromJson({
       'area': 'educacao',
       'blocos': [
         {
+          'nome': 'Conhecimentos Gerais',
           'materias': ['pt', 'mat', 'atu', 'edu', 'did'],
           'questoes': 40,
           'pontosPorQuestao': 2.5,
@@ -280,6 +383,7 @@ final cetredeExam = ExamCatalog.fromJson({
           'minimoAcertos': 20,
         },
         {
+          'nome': 'Conhecimentos Específicos',
           'materias': ['psico'],
           'questoes': 20,
           'pontosPorQuestao': 5,
@@ -310,9 +414,33 @@ Persona cetrede({
   int weeks = 5,
   bool results = false,
   Map<String, double> skill = const {},
+  bool diagnosed = false,
 }) {
   final grade = cetredeExam.gradeShares;
   return Persona(
+    incidence: cetredeIncidence,
+    newsThemes: cetredeNews,
+    diagnosis: diagnosed ? cetredeDiagnosis : const {},
+    adaptive: diagnosed,
+    kinds: const {
+      'pt': SubjectKind.skill,
+      'mat': SubjectKind.procedure,
+      'atu': SubjectKind.news,
+    },
+    parts: {
+      for (final block in cetredeExam.blocks)
+        for (final id in block.subjects)
+          id: (
+            name: block.name!,
+            questions: block.questions,
+            share: block.subjects.fold<double>(
+              0,
+              (sum, id) => sum + grade.subjects[id]!,
+            ),
+            minimum: block.minimumCorrect,
+            ratio: block.minimumCorrect! / block.questions,
+          ),
+    },
     name: name,
     start: start ?? DateTime.utc(2026, 12, 14),
     exam: cetredeExamDate,
@@ -553,11 +681,14 @@ String dayLabel(DateTime d) =>
 bool isFullMock(StudyCalendarBlock b) =>
     b.activity == StudyActivity.mockExam &&
     b.topic != diagnosticTopic &&
-    b.topic != miniMockTopic;
+    b.topic != miniMockTopic &&
+    b.topic != partialTopic;
 bool isCorrection(StudyCalendarBlock b) =>
-    b.activity == StudyActivity.review && b.subjectKey == wholeExamKey;
+    b.activity == StudyActivity.review &&
+    b.subjectKey == wholeExamKey &&
+    (b.topic == null || b.topic == mockRetryTopic);
 bool isRecall(StudyCalendarBlock b) =>
-    !isCorrection(b) &&
+    b.subjectKey != wholeExamKey &&
     (b.activity == StudyActivity.review ||
         b.activity == StudyActivity.flashcards);
 
@@ -575,9 +706,13 @@ void writePlan(String path, String title, Run run) {
         ? 'Correção de simulado'
         : b.activity == StudyActivity.mockExam
         ? 'Simulado'
-        : b.activity == StudyActivity.essay
-        ? 'Redação'
-        : cetredeNames[b.subjectKey]!;
+        : switch (b.activity) {
+            StudyActivity.essay ||
+            StudyActivity.rubric ||
+            StudyActivity.grading ||
+            StudyActivity.rewrite => 'Redação',
+            _ => cetredeNames[b.subjectKey]!,
+          };
     bySubject[subject] = (bySubject[subject] ?? 0) + b.minutes;
     final activity = isCorrection(b) ? 'correction' : b.activity.name;
     byActivity[activity] = (byActivity[activity] ?? 0) + b.minutes;
@@ -623,13 +758,21 @@ void writePlan(String path, String title, Run run) {
   out
     ..writeln('- Diagnóstico: ${dates((b) => b.topic == diagnosticTopic)}')
     ..writeln('- Mini-simulado: ${dates((b) => b.topic == miniMockTopic)}')
-    ..writeln('- Simulados completos: ${dates(isFullMock)}')
+    ..writeln('- Parcial: ${dates((b) => b.topic == partialTopic)}')
+    ..writeln('- Simulados completos: ${dates(isFullMock, topic: true)}')
     ..writeln(
       '- Correções: ${dates((b) => isCorrection(b) && b.topic == null)}',
     )
     ..writeln('- Refações: ${dates((b) => b.topic == mockRetryTopic)}')
     ..writeln(
       '- Redações: ${dates((b) => b.activity == StudyActivity.essay, topic: true)}',
+    )
+    ..writeln(
+      '- Correções de redação: '
+      '${dates((b) => b.activity == StudyActivity.grading)}',
+    )
+    ..writeln(
+      '- Reescritas: ${dates((b) => b.activity == StudyActivity.rewrite)}',
     );
   final audit = auditRun(run);
   out.writeln(
@@ -637,6 +780,14 @@ void writePlan(String path, String title, Run run) {
     '(${audit.parts.entries.map((e) => '${e.key.name} ${e.value.round()}').join(', ')}); '
     'violações: ${audit.violations.length}',
   );
+  out.writeln('\n## Checagem final (R13)');
+  for (final criterion in AuditCriterion.values) {
+    final found = audit.gaps.where((gap) => gap.criterion == criterion);
+    out.writeln(
+      '- ${criterion.name}: '
+      '${found.isEmpty ? 'ok' : found.map((g) => g.message).join(' ')}',
+    );
+  }
   for (final (w, week) in run.weeks.indexed) {
     out.writeln('\n## Semana ${w + 1}');
     for (final day in week.days) {

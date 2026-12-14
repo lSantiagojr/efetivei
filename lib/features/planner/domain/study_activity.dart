@@ -7,6 +7,18 @@ enum StudyActivity {
   mockExam,
   essay,
   freeStudy,
+
+  /// Estudar a grade da banca e montar o esqueleto da redação.
+  rubric,
+
+  /// Corrigir a redação pela grade.
+  grading,
+
+  /// Reescrever o pior parágrafo da redação.
+  rewrite,
+
+  /// Estratégia de prova e logística.
+  strategy,
 }
 
 /// Uma sessão concluída, com data e hora locais do momento de estudo.

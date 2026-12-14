@@ -8,6 +8,7 @@ import 'package:efetivei/features/planner/domain/study_activity.dart';
 import 'package:efetivei/features/planner/domain/study_calendar.dart';
 import 'package:efetivei/features/planner/domain/study_method.dart';
 import 'package:efetivei/features/planner/domain/study_profile.dart';
+import 'package:efetivei/features/planner/domain/study_regime.dart';
 import 'package:efetivei/features/questions/data/practice_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -69,19 +70,19 @@ void _checkShape(StudyCalendar week) {
   for (final day in week.days) {
     var end = 0;
     final perSubject = <String, int>{};
-    expect(
-      day.blocks.length,
-      lessThanOrEqualTo(day.availableMinutes <= 120 ? 3 : 5),
-    );
+    final rules = dayRules(day.availableMinutes);
+    expect(day.blocks.length, lessThanOrEqualTo(rules.activities));
     for (final block in day.blocks) {
       expect(block.startMinute, greaterThanOrEqualTo(end));
       end = block.endMinute;
       expect(end, lessThanOrEqualTo(day.availableMinutes));
       final (low, high) = switch (block.activity) {
+        StudyActivity.strategy => (15, 20),
+        // Caderno de erros e reforço são da prova toda.
+        StudyActivity.review when block.subjectKey == wholeExamKey => (10, 60),
         StudyActivity.review || StudyActivity.flashcards => (10, 15),
-        // Em dia de mais de 4 h o bloco de questões pode ser longo.
-        StudyActivity.questions => (25, day.availableMinutes > 240 ? 60 : 35),
-        _ => (25, 60),
+        StudyActivity.questions => (20, 60),
+        _ => (20, 45),
       };
       expect(
         block.minutes,
@@ -102,29 +103,27 @@ void _checkShape(StudyCalendar week) {
 }
 
 void main() {
-  test('40 min em dias úteis: uma matéria por dia e a de maior peso volta', () {
+  test('40 min em dias úteis: poucas matérias por dia e revezamento', () {
     final week = _week(_weekdaysOnly40);
     _checkShape(week);
-    final appearances = <String, int>{};
-    for (final day in week.days.take(5)) {
-      final subjects = day.blocks.map((b) => b.subjectKey).toSet();
-      expect(subjects, hasLength(1));
-      appearances.update(subjects.single, (n) => n + 1, ifAbsent: () => 1);
-      expect(day.blocks.where((b) => !_isReview(b)), hasLength(1));
+    final days = [
+      for (final day in week.days.take(5))
+        day.blocks.map((b) => b.subjectKey).toSet(),
+    ];
+    for (final subjects in days) {
+      expect(subjects, hasLength(inInclusiveRange(1, 2)));
     }
-    for (final entry in appearances.entries) {
-      if (entry.key != 'pt') {
-        // Cada tópico novo volta em até três dias, então outra matéria pode
-        // empatar, mas não passar a de maior peso.
-        expect(appearances['pt'], greaterThanOrEqualTo(entry.value));
-      }
-    }
-    for (var i = 1; i < 5; i++) {
+    // A retomada do dia seguinte repete a matéria, mas nunca por três dias.
+    for (var i = 2; i < days.length; i++) {
       expect(
-        week.days[i].blocks.first.subjectKey,
-        isNot(week.days[i - 1].blocks.first.subjectKey),
+        days[i - 2].intersection(days[i - 1]).intersection(days[i]),
+        isEmpty,
       );
     }
+    expect(days.expand((d) => d).toSet().length, greaterThanOrEqualTo(3));
+    // A de maior peso abre a semana e volta no dia seguinte.
+    expect(days[0], contains('pt'));
+    expect(days[1], contains('pt'));
   });
 
   test('90 min por dia: duas matérias novas, no máximo três', () {
@@ -146,10 +145,11 @@ void main() {
     final week = _week(List.filled(7, 360));
     _checkShape(week);
     for (final day in week.days) {
-      expect(
-        day.blocks.map((b) => b.subjectKey).toSet().length,
-        inInclusiveRange(3, 5),
-      );
+      final subjects = {
+        for (final b in day.blocks)
+          if (b.subjectKey != wholeExamKey) b.subjectKey,
+      };
+      expect(subjects.length, inInclusiveRange(3, _weights.length));
       expect(day.issues.map((i) => i.kind), isNot(contains(_cap)));
     }
   });
@@ -189,9 +189,7 @@ void main() {
       past('atu', 8),
       for (final subject in _weights.keys) past(subject, 3),
     ]);
-    final block = late.days.first.blocks.firstWhere((b) => !_isReview(b));
-    expect(block.subjectKey, 'atu');
-    expect(block.reason, 'Faz 8 dias que esta matéria não aparece');
+    expect(late.days.first.blocks.first.subjectKey, 'atu');
 
     // Semanas seguidas alcançam até a matéria de menor peso.
     final second = _week(
@@ -282,16 +280,18 @@ void main() {
     expect(theory(late), lessThan(theory(early)));
     expect(
       _sum(_blocks(late).where(_isReview)),
-      greaterThan(_sum(_blocks(early).where(_isReview))),
+      greaterThanOrEqualTo(_sum(_blocks(early).where(_isReview))),
     );
-    // Matéria fraca que quase não pontua não é aberta na reta final.
-    expect(_blocks(late).map((b) => b.subjectKey), isNot(contains('rl')));
+    // Toda matéria com questões aparece, mesmo a de menor peso.
+    expect(_blocks(late).map((b) => b.subjectKey), contains('rl'));
 
     final eve = _week(minutes, exam: _monday.add(const Duration(days: 2)));
     expect(_blocks(eve), isNotEmpty);
     expect(theory(eve), 0);
-    for (final block in _blocks(eve).where((b) => !_isReview(b))) {
-      expect(block.reason, startsWith('Prova chegando'));
+    // Sem leitura nova: o que não é revisão é treino com questões.
+    final studying = _blocks(eve).where((b) => b.subjectKey != wholeExamKey);
+    for (final block in studying.where((b) => !_isReview(b))) {
+      expect(block.activity, StudyActivity.questions);
     }
   });
 
@@ -314,15 +314,11 @@ void main() {
       _weekdaysOnly40,
       levels: {..._levels, 'pt': SubjectLevel.never},
     );
-    expect(
-      week.days.first.blocks.firstWhere((b) => !_isReview(b)).reason,
-      'Exemplo resolvido e depois você tenta sozinho; vale cerca de 30% da sua '
-      'nota',
-    );
-    expect(
-      _blocks(week).firstWhere(_isReview).reason,
-      anyOf(reviewReason, flashcardReason),
-    );
+    // Português é habilidade: o motivo pede prática e traz o peso na nota.
+    final first = week.days.first.blocks.firstWhere((b) => !_isReview(b));
+    expect(first.subjectKey, 'pt');
+    expect(first.reason, contains('prática com retorno'));
+    expect(first.reason, contains('cerca de 30% da sua nota'));
   });
 
   test('o motivo é gravado e planos antigos continuam válidos', () {
@@ -428,18 +424,24 @@ void main() {
   test('tópico errado no banco conta como já estudado', () {
     final week = _week(
       List.filled(7, 90),
-      levels: const {'pt': SubjectLevel.medium},
+      // Habilidade (Português) não usa revisão: o exemplo é de conceito.
+      levels: const {'did': SubjectLevel.medium},
       inventory: {
-        'pt': StudyInventory(
+        'did': StudyInventory(
           studiedTopics: const ['Crase'],
           spacedReviewTopics: const ['Crase', 'Concordância'],
           topics: const {
             StudyActivity.theory: ['Pontuação'],
+            StudyActivity.questions: ['Crase', 'Concordância'],
           },
         ),
       },
     );
-    expect(week.days.first.blocks.where(_isReview).single.topic, 'Crase');
+    // Crase já foi praticada: volta como retomada, não como tema novo.
+    expect(
+      week.days.first.blocks.singleWhere((b) => b.topic == 'Crase').reason,
+      contains('retome'),
+    );
   });
 
   test('pesos, mínimos e acertos vêm do concurso e do histórico', () {

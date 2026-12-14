@@ -148,6 +148,30 @@ Map<String, StudyInventory> localInventory({
       ? 1.0
       : shares.values.fold(0.0, (a, b) => a + b) / shares.length;
 
+  // Bloco do edital em que a matéria cai.
+  ExamPart? partOf(List<String> ids) {
+    for (final (index, block)
+        in (exam?.blocks ?? const <ExamBlock>[]).indexed) {
+      if (!block.subjects.any(ids.contains)) continue;
+      final minimum = block.minimumCorrect;
+      return (
+        name: block.name ?? 'Bloco ${index + 1}',
+        questions: block.questions,
+        share: grade == null
+            ? null
+            : block.subjects.fold<double>(
+                0,
+                (sum, id) => sum + (grade.subjects[id] ?? 0),
+              ),
+        minimum: minimum,
+        ratio: minimum == null || block.questions == 0
+            ? null
+            : minimum / block.questions,
+      );
+    }
+    return null;
+  }
+
   final result = <String, StudyInventory>{};
   for (final key in goal.levels.keys) {
     final draft = goal.draftSubjects[key];
@@ -159,7 +183,7 @@ Map<String, StudyInventory> localInventory({
         allowed.isEmpty || allowed.contains(_canonicalTopic(value));
     final keys = <(StudyActivity, String?), String>{};
     final questions = <String>{}, reviews = <String>{}, cards = <String>{};
-    final answered = <(int, bool)>[];
+    final answered = <(int, bool, String)>[];
     final studied = <String>{};
     for (final attempt in bank.attempts) {
       final q = bank.byId[attempt.questionId];
@@ -174,13 +198,31 @@ Map<String, StudyInventory> localInventory({
       answered.add((
         attempt.answeredMillis,
         attempt.expected == attempt.selected,
+        q.topic,
       ));
     }
     final since =
         answered.fold(0, (latest, a) => a.$1 > latest ? a.$1 : latest) -
         _performanceWindow.inMilliseconds;
     final recent = answered.where((a) => a.$1 >= since).toList();
+    final results = <String, (int, int)>{};
+    for (final (_, hit, topic) in recent) {
+      final (tried, hits) = results[topic] ?? (0, 0);
+      results[topic] = (tried + 1, hits + (hit ? 1 : 0));
+    }
     final (minimum, ratio) = minimumOf(ids);
+    final sources = [for (final id in ids) ?catalog.subject(id)];
+    final name =
+        customNames[key] ??
+        draft?.name ??
+        sources.map((s) => s.name).firstOrNull ??
+        catalogSeed.where((s) => s.$1 == key).map((s) => s.$2).firstOrNull;
+    // O tipo do catálogo vale; sem ele, o nome e os ids dão a pista.
+    final declared = sources
+        .map((s) => SubjectKind.values.asNameMap()[s.kind])
+        .nonNulls
+        .firstOrNull;
+    final kind = declared ?? inferKind([?name, ...ids].join(' '));
     for (final source in ids) {
       for (final topic in (topics[source] ?? const <String>{}).where(accepts)) {
         questions.add(topic);
@@ -213,6 +255,16 @@ Map<String, StudyInventory> localInventory({
       attempted: recent.length,
       correct: recent.where((a) => a.$2).length,
       contentKeys: keys,
+      name: name,
+      kind: kind,
+      incidence: {
+        for (final source in sources)
+          for (final MapEntry(key: topic, value: level)
+              in source.incidence.entries)
+            topic: ?TopicIncidence.parse(level),
+      },
+      part: partOf(ids),
+      topicResults: results,
       topics: {
         StudyActivity.theory: reading.isEmpty ? [null] : reading,
         StudyActivity.questions: questions.toList(),

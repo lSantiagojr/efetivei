@@ -141,11 +141,13 @@ void main() {
         profile: StudyProfile(dailyMinutes: List.filled(7, 120)),
       );
       final blocks = calendar.days.expand((day) => day.blocks);
+      // Português é habilidade: entra com questões, sem cartões.
       expect(
-        blocks.any(
-          (b) => b.activity == StudyActivity.flashcards && b.topic == 'Crase',
-        ),
-        isTrue,
+        blocks
+            .where((b) => b.subjectKey == 'pt' && b.topic == 'Crase')
+            .map((b) => b.activity)
+            .toSet(),
+        {StudyActivity.questions},
       );
       expect(
         blocks
