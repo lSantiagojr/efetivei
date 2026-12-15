@@ -32,14 +32,6 @@ class Session extends ChangeNotifier {
   bool get hasOwnName => _data['name'] != null;
   int count(String key) => _data[key] ?? 0;
   String text(String key) => _data[key] ?? '';
-  List<int> ids(String key) => List<int>.from(
-    _data[key] ??
-        (key == 'errors'
-            ? [3]
-            : key == 'favorites'
-            ? [2]
-            : []),
-  );
   void restore(String? theme, String? study, String? image) {
     appearance = Appearance.decode(theme);
     if (study != null) _data = jsonDecode(study);
@@ -71,28 +63,6 @@ class Session extends ChangeNotifier {
       _write('avatar', image == null ? 'none' : base64Encode(image));
     }
     update({'name': value.trim().isEmpty ? name : value.trim()});
-  }
-
-  void favorite(int id) {
-    final list = ids('favorites');
-    if (!list.remove(id)) list.add(id);
-    update({'favorites': list});
-  }
-
-  void answer(int id, bool right, {int? step}) {
-    final errors = ids('errors');
-    if (right) {
-      errors.remove(id);
-    } else if (!errors.contains(id)) {
-      errors.add(id);
-    }
-    update({
-      'errors': errors,
-      'answers': count('answers') + 1,
-      'correct': count('correct') + (right ? 1 : 0),
-      'step': ?step,
-      if (step == 10) 'trainingDone': 1,
-    });
   }
 
   List<StudySession> get recentActivity => [
@@ -155,55 +125,30 @@ class Session extends ChangeNotifier {
       hit: remembered,
     ),
   });
-  int get studied =>
-      10 +
-      (count('trainingDone') == 1 ? 20 : max<int>(5, count('step') * 2)) +
-      (count('cards') >= entries('FLASH').length ? 15 : 0);
+
+  /// Minutos de estudo cronometrado hoje.
+  int get minutesToday {
+    final today = now().toLocal();
+    return recentActivity
+            .where(
+              (a) =>
+                  a.activity == StudyActivity.freeStudy &&
+                  _sameDay(a.startedAt, today),
+            )
+            .fold<int>(0, (sum, a) => sum + (a.durationSeconds ?? 0)) ~/
+        60;
+  }
+
+  /// Tempo cronometrado desde o começo, por matéria.
+  Map<String, int> get studyTotals => {
+    for (final MapEntry(:key, :value) in _data.entries)
+      if (key.startsWith('free.') && value is int && value > 0)
+        key.substring(5): value,
+  };
   final rooms = <Room>[];
-  final materials = <MaterialFile>[
-    MaterialFile('Crase sem decoreba', cloud: true),
-    MaterialFile('Direitos fundamentais'),
-  ];
-  final friends = entries('FRIENDS').map((e) => e['n'] as String).toList();
-  final invited = <String>{};
   void change(VoidCallback act) {
     act();
     notifyListeners();
-  }
-
-  void seed() {
-    rooms.addAll([
-      Room(
-        'Turma do TJ',
-        now(),
-        code: 'TURMA6',
-        active: true,
-        anonymous: false,
-      ),
-      Room(
-        'Constitucional de sábado',
-        now().add(const Duration(hours: 2)),
-        code: 'TJSP26',
-        mode: 1,
-      ),
-    ]);
-  }
-
-  Room workshop() {
-    if (!rooms.any((r) => r.code == 'OFIC10')) {
-      change(
-        () => rooms.add(
-          Room(
-            'Oficina da turma',
-            now().add(const Duration(hours: 3)),
-            mode: 2,
-            code: 'OFIC10',
-            deadline: now().add(const Duration(hours: 2)),
-          ),
-        ),
-      );
-    }
-    return rooms.firstWhere((r) => r.code == 'OFIC10');
   }
 
   DateTime? freeStart;
@@ -255,13 +200,8 @@ class Session extends ChangeNotifier {
   }
 }
 
-class MaterialFile {
-  MaterialFile(this.title, {this.cloud = false, this.path});
-  final String title;
-  final String? path;
-  bool cloud;
-  final readers = <String>{};
-}
+bool _sameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
 
 class Essay {
   Essay(this.topic, this.minutes);
@@ -291,21 +231,22 @@ class Room {
     this.anonymous = true,
     this.deadline,
     this.active = false,
-    this.members = const ['Lucas Prado', 'Bia Fontes'],
   });
   final String name, code;
   final DateTime start;
   final DateTime? deadline;
   final int mode, minutes, seconds;
   final bool anonymous;
-  final List<String> members;
   bool active;
   Essay? essay;
+
+  /// Rodada sorteada do banco na primeira entrada.
+  List<Map<String, dynamic>> questions = const [];
   int index = 0, score = 0;
-  int? selected;
+  String? selected;
   bool locked = false;
   DateTime? next;
-  bool get done => index >= entries('QUESTIONS').length;
+  bool get done => questions.isNotEmpty && index >= questions.length;
   void begin(DateTime now) {
     active = true;
     next ??= now.add(Duration(seconds: seconds));
@@ -313,13 +254,13 @@ class Room {
 
   void confirm(DateTime now) {
     advanceClock(now);
-    if (locked || selected == null || done) return;
+    if (locked || selected == null || index >= questions.length) return;
     locked = true;
-    if (selected == entries('QUESTIONS')[index]['ok']) score++;
+    if (selected == questions[index]['answer']) score++;
   }
 
   void advance() {
-    if (done) return;
+    if (index >= questions.length) return;
     index++;
     selected = null;
     locked = false;
@@ -328,7 +269,10 @@ class Room {
   }
 
   void advanceClock(DateTime now) {
-    while (seconds > 0 && !done && next != null && !now.isBefore(next!)) {
+    while (seconds > 0 &&
+        index < questions.length &&
+        next != null &&
+        !now.isBefore(next!)) {
       advance();
     }
   }

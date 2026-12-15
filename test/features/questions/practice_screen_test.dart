@@ -107,7 +107,6 @@ void main() {
     expect(submissions.single.questionId, question.id);
     expect(find.text('Resposta correta'), findsOneWidget);
     expect(find.text('Escreve-se a pé.'), findsOneWidget);
-    expect(session.count('answers'), 1);
     await tester.tap(find.text('Ver resultado'));
     await tester.pumpAndSettle();
     expect(find.text('1 de 1 acertos'), findsOneWidget);

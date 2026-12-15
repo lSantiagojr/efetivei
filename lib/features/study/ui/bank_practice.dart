@@ -344,14 +344,6 @@ class _BankRoundState extends State<_BankRound> {
       answered = true;
       if (right) score++;
     });
-    s.update({
-      'answers': s.count('answers') + 1,
-      'correct': s.count('correct') + (right ? 1 : 0),
-      if (widget.queue.mode == 'practice') ...{
-        'step': step + 1,
-        if (step + 1 == widget.items.length) 'trainingDone': 1,
-      },
-    });
   }
 
   void _next() {

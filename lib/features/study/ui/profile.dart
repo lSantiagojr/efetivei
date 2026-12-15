@@ -171,13 +171,13 @@ class _Menu extends StatelessWidget {
             c.line(
               Icons.description_outlined,
               'Meu edital',
-              'PDF e busca',
+              'Cargo, prova e matérias',
               tap: () => open(_edital),
             ),
             c.line(
               Icons.folder_outlined,
               'Materiais',
-              'Biblioteca e acesso',
+              'Biblioteca em PDF',
               tap: () => open(_library),
               i: 2,
             ),
@@ -218,8 +218,10 @@ class _Menu extends StatelessWidget {
               onChanged: (v) => s.style(s.appearance.copyWith(dark: v)),
             ),
             rule,
-            gap,
-            c.hint('${s.studied} min hoje'),
+            if (s.minutesToday > 0) ...[
+              gap,
+              c.hint('Estudo cronometrado hoje · ${s.minutesToday} min'),
+            ],
           ],
         ),
       ),
@@ -227,177 +229,151 @@ class _Menu extends StatelessWidget {
   }
 }
 
-void _stats(BuildContext c) => c.page('Estatísticas', (c) {
-  final s = c.s, answers = s.count('answers'), right = s.count('correct');
-  return c.list([
-    const StudySuggestions(),
-    c.label('Totais no aparelho'),
-    c.panel([
-      c.hint('QUESTÕES RESPONDIDAS'),
-      c.heading('$right de $answers acertos'),
-      LinearProgressIndicator(value: answers == 0 ? 0 : right / answers),
-    ]),
-    c.label('Memorização'),
-    c.line(
-      Icons.copy,
-      'Flashcards',
-      '${s.count("remembered")} de ${s.count("cards")} lembrados',
-      i: 2,
-    ),
-    c.label('Estudo livre'),
-    for (final id in subjects)
-      c.line(
-        Icons.timer_outlined,
-        _subject(id),
-        _clock(s.count('free.$id')),
-        i: subjects.indexOf(id),
-      ),
-  ]);
-});
-Future<XFile?> _file(BuildContext c) async {
-  try {
-    return await openFile(
-      acceptedTypeGroups: [
-        const XTypeGroup(
-          label: 'PDF',
-          extensions: ['pdf'],
-          mimeTypes: ['application/pdf'],
-        ),
-      ],
-    );
-  } on Exception {
-    if (c.mounted) c.message('Não foi possível abrir o seletor de arquivos.');
-    return null;
+void _stats(BuildContext c) => c.push(const _Stats());
+
+class _Stats extends StatefulWidget {
+  const _Stats();
+  @override
+  State<_Stats> createState() => _StatsState();
+}
+
+class _StatsState extends State<_Stats> {
+  bool loading = false, loaded = false, failed = false;
+
+  /// Acertos e respostas por matéria, com o nome usado no banco.
+  Map<String, ({int right, int total})> bySubject = {};
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!loading && !loaded && !failed) _load();
   }
-}
 
-void _edital(BuildContext c) {
-  String search = '';
-  final items = [
-    'Inscrições e isenção · página 3',
-    'Português e redação · página 12',
-    'Direito Administrativo · página 15',
-    'Prova objetiva · página 18',
-  ];
-  c.page(
-    'Meu edital',
-    (c) => StatefulBuilder(
-      builder: (c, update) => c.list([
-        c.action('Escolher edital em PDF', () async {
-          final f = await _file(c);
-          if (f != null && c.mounted) c.s.update({'edital': f.name});
-        }, icon: Icons.upload_file),
-        gap,
-        if (c.s.text('edital').isNotEmpty)
-          Text('Selecionado: ${c.s.text("edital")}'),
-        c.label('Índice de exemplo'),
-        c.hint(
-          'A busca usa os tópicos de demonstração. O PDF escolhido ainda não é indexado.',
-        ),
-        gap,
-        TextField(
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.search),
-            labelText: 'Pesquisar no exemplo',
-            border: OutlineInputBorder(),
-          ),
-          onChanged: (v) => update(() => search = v.toLowerCase()),
-        ),
-        for (final item in items.where((x) => x.toLowerCase().contains(search)))
-          c.line(
-            Icons.description_outlined,
-            item.split(' · ').first,
-            item.split(' · ').last,
-          ),
-        if (!items.any((x) => x.toLowerCase().contains(search)))
-          const Text('Nenhum resultado.'),
-      ]),
-    ),
-  );
-}
-
-void _library(BuildContext c) => c.page('Materiais', (c) {
-  final s = c.s;
-  return c.list([
-    c.panel([
-      c.hint(
-        'Simulação do Drive · os arquivos e as permissões não são enviados. A lista de teste é descartada ao fechar o aplicativo.',
-      ),
-    ], color: c.colors.primaryContainer),
-    c.action('Adicionar PDF', () async {
-      final f = await _file(c);
-      if (f != null) {
-        s.change(() => s.materials.insert(0, MaterialFile(f.name)));
+  Future<void> _load() async {
+    loading = true;
+    final result = await context.s.registry.run('practice.open', true);
+    if (!mounted) return;
+    setState(() {
+      loading = false;
+      if (result case ActionSuccess(:final PracticeSnapshot value)) {
+        loaded = true;
+        for (final a in value.attempts) {
+          // Questão deixada em branco no simulado não é resposta.
+          if (a.selected.isEmpty) continue;
+          final name = value.byId[a.questionId]?.subjectLabel ?? 'Outras';
+          final (:right, :total) = bySubject[name] ?? (right: 0, total: 0);
+          bySubject[name] = (
+            right: right + (a.selected == a.expected ? 1 : 0),
+            total: total + 1,
+          );
+        }
+      } else {
+        failed = true;
       }
-    }, icon: Icons.add),
-    c.label('Minha biblioteca'),
-    for (final file in s.materials)
-      c.line(
-        Icons.picture_as_pdf_outlined,
-        file.title,
-        '${file.cloud ? "Drive" : "Neste aparelho"} · ${file.readers.isEmpty ? "Privado" : file.readers.join(", ")}',
-        tap: () => _permissions(c, file),
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context, s = c.s, goals = GoalScope.of(c);
+    final (:right, :total) = bySubject.values.fold((
+      right: 0,
+      total: 0,
+    ), (sum, e) => (right: sum.right + e.right, total: sum.total + e.total));
+    final names = bySubject.keys.toList()..sort();
+    final times = s.studyTotals;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Estatísticas')),
+      body: SafeArea(
+        child: c.list([
+          const StudySuggestions(),
+          c.label('Questões respondidas'),
+          if (failed)
+            c.hint('Não foi possível carregar suas respostas.')
+          else if (!loaded)
+            const LinearProgressIndicator()
+          else if (total == 0)
+            c.hint('Nenhuma ainda. Treinos e simulados aparecem aqui.')
+          else ...[
+            c.panel([
+              c.heading('$right de $total acertos'),
+              LinearProgressIndicator(value: right / total),
+            ]),
+            for (final (i, name) in names.indexed)
+              c.line(
+                Icons.menu_book_outlined,
+                name,
+                '${bySubject[name]!.right} de ${bySubject[name]!.total} acertos',
+                i: i,
+              ),
+          ],
+          c.label('Flashcards'),
+          c.hint(
+            s.count('cards') == 0
+                ? 'Nenhum cartão revisado ainda.'
+                : '${s.count('remembered')} de ${s.count('cards')} lembrados',
+          ),
+          c.label('Estudo livre'),
+          if (times.isEmpty) c.hint('Nenhum tempo registrado ainda.'),
+          for (final (i, MapEntry(:key, :value)) in times.entries.indexed)
+            c.line(
+              Icons.timer_outlined,
+              goals.subjectName(key),
+              _clock(value),
+              i: i,
+            ),
+        ]),
       ),
-    c.label('Compartilhados comigo'),
-    c.line(
-      Icons.book_outlined,
-      'Mapa de revisão',
-      'Bia · somente leitura',
-      i: 2,
-      tap: () => c.message('Exemplo de link compartilhado do Drive.'),
+    );
+  }
+}
+
+void _edital(BuildContext c) => c.page('Meu edital', (c) {
+  final goals = GoalScope.of(c), goal = goals.goal;
+  final date = goal?.examDate;
+  return c.list([
+    if (goal == null)
+      c.hint(
+        'Nenhum concurso definido. Envie o PDF do edital ou escolha um concurso do catálogo.',
+      )
+    else ...[
+      c.panel([
+        c.label(goal.title),
+        c.hint('Banca: ${goal.board ?? "não informada"}'),
+        c.hint(
+          date == null
+              ? 'Prova sem data definida'
+              : 'Prova em ${_date(date)}/${date.year}',
+        ),
+      ], color: c.colors.primaryContainer),
+      c.label('Matérias'),
+      if (goal.levels.isEmpty) c.hint('Nenhuma matéria escolhida.'),
+      for (final (i, MapEntry(:key, :value)) in goal.levels.entries.indexed)
+        c.line(
+          Icons.menu_book_outlined,
+          goals.subjectName(key),
+          value.label,
+          i: i,
+        ),
+    ],
+    gap,
+    c.action(
+      goal == null ? 'Definir concurso ou enviar PDF' : 'Trocar ou enviar PDF',
+      () => openGoalForm(c),
+      icon: Icons.upload_file,
     ),
   ]);
 });
-void _permissions(BuildContext c, MaterialFile file) {
-  final selected = {...file.readers}, s = c.s;
-  showModalBottomSheet<void>(
-    context: c,
-    showDragHandle: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (c) => StatefulBuilder(
-      builder: (c, set) => SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            c.heading('Acesso ao material'),
-            Text(file.title),
-            gap,
-            c.hint('Simulação local · desmarque para revogar a leitura.'),
-            if (file.cloud)
-              for (final name in s.friends)
-                CheckboxListTile(
-                  title: Text(name),
-                  value: selected.contains(name),
-                  onChanged: (v) => set(() {
-                    if (v == true) {
-                      selected.add(name);
-                    } else {
-                      selected.remove(name);
-                    }
-                  }),
-                ),
-            gap,
-            c.action(
-              file.cloud ? 'Salvar acesso' : 'Simular envio ao Drive',
-              () {
-                if (!file.cloud) {
-                  s.change(() => file.cloud = true);
-                  set(() {});
-                  return;
-                }
-                s.change(() {
-                  file.readers
-                    ..clear()
-                    ..addAll(selected);
-                });
-                Navigator.pop(c);
-              },
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
+
+void _library(BuildContext c) => c.page(
+  'Materiais',
+  (c) => c.list([
+    c.action('Adicionar PDF', null, icon: Icons.add),
+    gap,
+    c.hint('Guardar e compartilhar PDFs ainda não está disponível.'),
+    c.label('Minha biblioteca'),
+    c.hint('Nenhum material adicionado.'),
+    c.label('Compartilhados comigo'),
+    c.hint('Nenhum material compartilhado.'),
+  ]),
+);

@@ -25,7 +25,6 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:file_selector/file_selector.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:go_router/go_router.dart' hide GoRouterHelper;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +33,7 @@ import '../../../app/theme/appearance.dart';
 import '../../../app/theme/appearance_screen.dart';
 import '../../../app/theme/illustrations.dart';
 import '../../account/domain/account.dart';
+import '../../catalog/data/catalog_asset.dart';
 import '../domain/catalog.dart';
 import '../domain/google_profile.dart';
 import '../domain/session.dart';
@@ -211,7 +211,6 @@ String _clock(int seconds) {
   return '${n >= 3600 ? "${_pad(n ~/ 3600)}:" : ""}${_pad(n ~/ 60 % 60)}:${_pad(n % 60)}';
 }
 
-String _subject(String id) => catalog['SUBJ'][id]['n'];
 Future<Uint8List?> _image(BuildContext c, ImageSource src) async {
   try {
     final file = await ImagePicker().pickImage(

@@ -46,7 +46,7 @@ class _AppState extends ConsumerState<Efetivei> {
     DateTime.now,
     Random(),
     notify,
-  )..seed();
+  );
   late final goalRepository = GoalRepository(
     ref.read(storageProvider),
     DateTime.now,
