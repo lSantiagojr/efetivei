@@ -437,6 +437,8 @@ StudyCalendar generateStudyCalendar({
     result.planner.reportCoverage(result.plans.last);
     result.planner.reportLimits(result.plans.first);
     for (final gap in gaps) {
+      // Coerência é checagem do gerador: quem estuda não tem o que fazer.
+      if (gap.criterion == AuditCriterion.coherence) continue;
       result.plans.first.issue(CalendarIssueKind.unmetGoal, topic: gap.message);
     }
   }
