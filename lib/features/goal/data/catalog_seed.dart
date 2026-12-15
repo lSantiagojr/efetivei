@@ -1,7 +1,7 @@
 /// Matérias comuns a concursos, gravadas no primeiro uso do banco v2.
 ///
-/// Os ids curtos (`pt`, `dc`...) são os mesmos das questões de demonstração
-/// em `study/domain/catalog.dart`, para que continuem ligadas às matérias.
+/// Os ids curtos (`pt`, `dc`...) são os mesmos dos flashcards em
+/// `study/domain/catalog.dart`, para que continuem ligados às matérias.
 const catalogSeed = <(String, String, List<String>)>[
   (
     'pt',

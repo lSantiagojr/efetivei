@@ -23,7 +23,7 @@ class _RoomsState extends State<_Rooms> {
         (r) => r.code == input.trim().toUpperCase(),
       );
       if (matching.isEmpty) {
-        c.message('Sala não encontrada. Teste TJSP26.');
+        c.message('Nenhuma sala com esse código neste aparelho.');
         return;
       }
       _lobby(c, matching.first);
@@ -40,7 +40,7 @@ class _RoomsState extends State<_Rooms> {
                 '● AO VIVO',
                 style: c.tt.labelSmall?.copyWith(color: c.tone(2)),
               ),
-              c.hint('${r.members.length + 1} participantes'),
+              c.hint('1 participante'),
             ],
           ),
           c.label(r.name),
@@ -79,7 +79,6 @@ class _RoomsState extends State<_Rooms> {
           TextField(
             decoration: InputDecoration(
               labelText: 'Código da sala',
-              hintText: 'TJSP26',
               border: const OutlineInputBorder(),
               suffixIcon: IconButton(
                 onPressed: join,
@@ -121,6 +120,7 @@ class _RoomsState extends State<_Rooms> {
         ),
       c.panel([
         c.label('Minhas salas'),
+        if (s.rooms.isEmpty) c.hint('Você ainda não criou nenhuma sala.'),
         for (final r in s.rooms)
           c.line(
             r.mode == 0 ? Icons.people_outline : Icons.edit_outlined,
@@ -130,52 +130,33 @@ class _RoomsState extends State<_Rooms> {
             tap: () => _lobby(c, r),
           ),
       ]),
-      c.panel([
-        c.label('Amigos'),
-        for (final name in s.friends)
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(name),
-              TextButton(
-                onPressed: () => s.change(() {
-                  if (!s.invited.remove(name)) s.invited.add(name);
-                }),
-                child: Text(
-                  s.invited.contains(name) ? 'Selecionado ✓' : 'Convidar',
-                ),
-              ),
-            ],
-          ),
-        c.hint('Selecione os amigos e toque em Criar sala.'),
-      ]),
+      c.panel([c.label('Amigos'), c.hint('Você ainda não adicionou amigos.')]),
       c.hint(
-        'Simulação local · os convites e as respostas não saem deste aparelho.',
+        'Convites e salas entre aparelhos ainda não estão disponíveis. Por enquanto, a sala funciona só aqui e some ao fechar o app.',
       ),
     ]);
   }
 }
 
 class _Create extends StatefulWidget {
-  const _Create();
+  const _Create({this.mode = 0});
+  final int mode;
   @override
   State<_Create> createState() => _CreateState();
 }
 
 class _CreateState extends State<_Create> {
-  String name = 'Português para o TJ';
-  int mode = 1, minutes = 60, seconds = 60;
+  String name = '';
+  late int mode = widget.mode;
+  int minutes = 60, seconds = 60;
   bool schedule = true, auto = false, anonymous = true;
   DateTime? start, deadline;
-  Set<String>? members;
   @override
   Widget build(BuildContext context) {
     final c = context, s = c.s;
     start ??= DateUtils.dateOnly(s.now())
         .add(const Duration(days: 1, hours: 19));
     deadline ??= start!.subtract(const Duration(hours: 2));
-    members ??= {...s.invited};
     Widget choices(
       List<String> names,
       int selected,
@@ -249,7 +230,6 @@ class _CreateState extends State<_Create> {
         anonymous: anonymous,
         seconds: auto ? seconds : 0,
         deadline: mode == 2 ? deadline : null,
-        members: members!.toList(),
       );
       s.change(() => s.rooms.insert(0, room));
       final nav = Navigator.of(c);
@@ -265,6 +245,7 @@ class _CreateState extends State<_Create> {
           maxLength: 32,
           decoration: const InputDecoration(
             labelText: 'Nome da sala',
+            hintText: 'Ex.: Português de quinta',
             border: OutlineInputBorder(),
           ),
           onChanged: (v) => name = v,
@@ -354,27 +335,11 @@ class _CreateState extends State<_Create> {
             tap: () => when(true),
           ),
         c.label('Convidar amigos'),
-        Wrap(
-          spacing: 6,
-          children: [
-            for (final name in s.friends)
-              FilterChip(
-                label: Text(name),
-                selected: members!.contains(name),
-                onSelected: (v) => setState(() {
-                  if (v) {
-                    members!.add(name);
-                  } else {
-                    members!.remove(name);
-                  }
-                }),
-              ),
-          ],
-        ),
+        c.hint('Você ainda não adicionou amigos.'),
         gap,
         c.action('Criar sala', create),
         gap,
-        c.hint('Demonstração local · nenhum convite será enviado.'),
+        c.hint('A sala fica só neste aparelho. Nenhum convite será enviado.'),
       ]),
     );
   }
@@ -385,13 +350,10 @@ void _lobby(BuildContext c, Room room) => c.page(room.name, (c) {
   final e = room.essay;
   return c.list([
     c.panel([
-      c.hint('SALA SIMULADA'),
       c.label('Código · ${room.code}'),
       Text('${_date(room.start)} às ${_hour(room.start)}'),
       gap,
-      c.hint(
-        '${room.members.length + 1} participantes · ${room.anonymous ? "anônima" : "identificada"}',
-      ),
+      c.hint('1 participante · ${room.anonymous ? "anônima" : "identificada"}'),
     ], color: c.colors.primaryContainer),
     if (room.mode != 0)
       c.panel([
@@ -435,7 +397,7 @@ void _lobby(BuildContext c, Room room) => c.page(room.name, (c) {
         ],
       ]),
     c.panel([
-      c.label('Questões · 6 rodadas'),
+      c.label('Questões · rodada de $_roundSize'),
       c.hint(
         room.seconds == 0
             ? 'Avanço pelo anfitrião'
@@ -443,21 +405,14 @@ void _lobby(BuildContext c, Room room) => c.page(room.name, (c) {
       ),
       gap,
       c.action(room.done ? 'Resultado da turma' : 'Entrar na rodada', () async {
-        await c.push(
-          _Quiz(title: room.name, ids: List.generate(6, (i) => i), room: room),
-        );
+        await c.push(_RoomRound(room));
         s.change(() {
           room.advanceClock(s.now());
         });
       }, soft: room.mode != 0),
     ]),
     c.label('Participantes'),
-    for (final name in [s.name, ...room.members])
-      c.line(
-        Icons.person_outline,
-        name,
-        name == s.name ? 'Anfitrião' : 'Convidado',
-      ),
-    c.hint('Simulação local · respostas dos convidados são fictícias.'),
+    c.line(Icons.person_outline, s.name, 'Anfitrião'),
+    c.hint('Ninguém mais entrou nesta sala.'),
   ]);
 });

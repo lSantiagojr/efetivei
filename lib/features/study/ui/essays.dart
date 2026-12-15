@@ -22,22 +22,14 @@ void _workshop(BuildContext c) => c.page('Oficina de redação', (c) {
     ),
     rule,
     c.label('Em grupo'),
-    c.line(
-      Icons.groups_outlined,
-      'Oficina da turma',
-      'Antecipada · 60 minutos',
-      i: 2,
-      tap: () => _lobby(c, s.workshop()),
-    ),
-    gap,
     c.action(
-      'Agendar outra oficina',
-      () => c.push(const _Create()),
+      'Agendar oficina',
+      () => c.push(const _Create(mode: 2)),
       soft: true,
     ),
     gap,
     c.hint(
-      'Textos de demonstração. A redação manuscrita e a foto ficam somente nesta sessão.',
+      'Textos de apoio escritos para treino. O tempo e a foto da redação somem ao fechar o app.',
     ),
   ]);
 });
@@ -241,7 +233,7 @@ class _EssayViewState extends State<_EssayView> {
                   await _confirm(
                     c,
                     'Compartilhar a foto?',
-                    'A imagem aparecerá no mural simulado com seu nome. Nenhum arquivo sai do aparelho.',
+                    'A imagem aparecerá no mural desta sala com seu nome. Nenhum arquivo sai do aparelho.',
                   )) {
                 s.change(() => e.shared = !e.shared);
               }

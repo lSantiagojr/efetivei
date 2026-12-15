@@ -90,6 +90,18 @@ class _Practice extends StatelessWidget {
   }
 }
 
+/// Matérias do banco que o objetivo cobre, inclusive as criadas pelo edital.
+Future<List<String>> _bankSubjects(BuildContext c) async {
+  final goals = GoalScope.of(c), goal = goals.goal;
+  if (goal == null) return const [];
+  final links = bankSubjects(
+    goal,
+    await loadExamCatalog(),
+    customNames: {for (final id in goal.levels.keys) id: goals.subjectName(id)},
+  );
+  return {for (final ids in links.values) ...ids}.toList();
+}
+
 Future<void> _tool(BuildContext c, int i) async {
   // O simulado personalizado depende do objetivo; a prova real, não.
   if (i == 1 &&
@@ -100,12 +112,10 @@ Future<void> _tool(BuildContext c, int i) async {
     return;
   }
   if (!c.mounted) return;
-  final goal = GoalScope.of(c).goal;
   switch (i) {
     case 0:
-      c.push(
-        BankPracticeScreen(subjects: goal?.levels.keys.toList() ?? const []),
-      );
+      final ids = await _bankSubjects(c);
+      if (c.mounted) c.push(BankPracticeScreen(subjects: ids));
     case 1:
       await _openMock(c);
     case 2:
@@ -122,36 +132,57 @@ Future<void> _tool(BuildContext c, int i) async {
   }
 }
 
-class _Quiz extends StatefulWidget {
-  const _Quiz({required this.title, required this.ids, this.room});
-  final List<int> ids;
-  final String title;
-  final Room? room;
+const _roundSize = 6;
+
+class _RoomRound extends StatefulWidget {
+  const _RoomRound(this.room);
+  final Room room;
   @override
-  State<_Quiz> createState() => _QuizState();
+  State<_RoomRound> createState() => _RoomRoundState();
 }
 
-class _QuizState extends State<_Quiz> {
-  int step = 0, points = 0;
-  int? chosen;
-  bool answered = false, initialized = false;
+class _RoomRoundState extends State<_RoomRound> {
+  bool initialized = false, failed = false;
   Timer? timer;
+  Room get room => widget.room;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (initialized) return;
     initialized = true;
+    _start();
+  }
+
+  /// Sorteia a rodada uma vez; ao voltar, continua a mesma.
+  Future<void> _start() async {
     final s = context.s;
-    final room = widget.room;
-    room?.begin(s.now());
-    if (room != null) {
-      timer = Timer.periodic(const Duration(milliseconds: 500), (_) {
-        if (!mounted) return;
-        setState(() {
-          room.advanceClock(s.now());
-        });
-      });
+    if (room.questions.isEmpty) {
+      final ids = await _bankSubjects(context);
+      final result = await s.registry.run('practice.open', true);
+      if (!mounted) return;
+      if (result case ActionSuccess(:final PracticeSnapshot value)) {
+        final queue = PracticeQueue(value, 'practice', ids);
+        final own = queue.rows
+            .where((q) => queue.preferred.contains(q.subjectKey))
+            .toList();
+        room.questions = [
+          for (final q
+              in queue
+                  .start(own.isEmpty ? queue.rows : own, s.random)
+                  .take(_roundSize))
+            queue.details(q),
+        ];
+      }
+      if (room.questions.isEmpty) {
+        setState(() => failed = true);
+        return;
+      }
     }
+    setState(() => room.begin(s.now()));
+    timer = Timer.periodic(const Duration(milliseconds: 500), (_) {
+      setState(() => room.advanceClock(s.now()));
+    });
   }
 
   @override
@@ -162,72 +193,40 @@ class _QuizState extends State<_Quiz> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context, s = c.s, room = widget.room, n = widget.ids.length;
-    final index = room?.index ?? step;
+    final c = context, s = c.s, n = room.questions.length;
     final title = AppBar(
-      title: Text(widget.title, overflow: TextOverflow.ellipsis),
+      title: Text(room.name, overflow: TextOverflow.ellipsis),
     );
-    if (index >= n) {
-      final group = room == null
-          ? 0
-          : room.score +
-                List.generate(
-                  room.members.length,
-                  (i) => (4 + i * 3) % (n + 1),
-                ).fold<int>(0, (a, b) => a + b);
+    if (n == 0) {
+      return Scaffold(
+        appBar: title,
+        body: failed
+            ? c.list([const Text('Não foi possível abrir as questões.')])
+            : const Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (room.done) {
       return Scaffold(
         appBar: title,
         body: c.list([
-          c.heading(room == null ? 'Resultado' : 'Resultado da turma'),
-          if (room == null) ...[
-            c.panel([Text('$points de $n acertos', style: c.tt.headlineSmall)]),
-          ] else if (room.anonymous)
-            c.panel([
-              c.hint('Modo anônimo · sem ranking'),
-              c.label('$group acertos'),
-              Text('${n * (room.members.length + 1) - group} erros'),
-            ])
-          else ...[
-            c.label('Você · ${room.score} / $n'),
-            for (final (i, name) in room.members.indexed)
-              c.line(
-                Icons.person_outline,
-                name,
-                '${(4 + i * 3) % (n + 1)} / $n acertos',
-              ),
-          ],
+          c.heading('Resultado da turma'),
+          c.panel([
+            c.hint(
+              room.anonymous
+                  ? 'Modo anônimo · sem ranking'
+                  : '${s.name} · única pessoa na sala',
+            ),
+            c.label('${room.score} de $n acertos'),
+          ]),
           gap,
           c.action('Concluir', () => Navigator.pop(c)),
         ]),
       );
     }
-    final id = widget.ids[index],
-        q = entries('QUESTIONS')[id],
-        key = q['ok'] as int;
-    final locked = room?.locked ?? answered,
-        choice = room == null ? chosen : room.selected;
-    final remaining = room != null && room.seconds > 0 ? room.next : null;
-    void next() {
-      chosen = null;
-      answered = false;
-      step++;
-    }
-
-    void confirm() {
-      setState(() {
-        if (room != null) {
-          room.confirm(s.now());
-          return;
-        }
-        if (answered) {
-          next();
-          return;
-        }
-        if (chosen == key) points++;
-        s.answer(id, chosen == key);
-        answered = true;
-      });
-    }
+    final index = room.index, d = room.questions[index];
+    final options = Map<String, String>.from(d['options']);
+    final locked = room.locked, choice = room.selected;
+    final remaining = room.seconds > 0 ? room.next : null;
 
     return Scaffold(
       appBar: title,
@@ -237,109 +236,66 @@ class _QuizState extends State<_Quiz> {
           spacing: 12,
           children: [
             Text('Questão ${index + 1} de $n', style: c.tt.titleSmall),
-            if (remaining != null)
-              Text(
-                _clock(
-                  (remaining.difference(s.now()).inMilliseconds / 1000).ceil(),
-                ),
-              )
-            else if (room != null)
-              const Text('Anfitrião'),
+            Text(
+              remaining == null
+                  ? 'Anfitrião'
+                  : _clock(
+                      (remaining.difference(s.now()).inMilliseconds / 1000)
+                          .ceil(),
+                    ),
+            ),
           ],
         ),
         gap,
         LinearProgressIndicator(value: (index + 1) / n),
         gap,
         c.hint(
-          room == null
-              ? q['src']
-              : room.anonymous
+          room.anonymous
               ? 'Anônima · apenas totais ao final'
               : 'Identificada · placar ao final',
         ),
+        c.hint(d['source']),
+        if (d['notice'] case final String notice) c.hint(notice),
+        if (d['passage'] case final String text) ...[
+          gap,
+          c.panel([ExamText(text, style: c.tt.bodyMedium)]),
+        ],
         gap,
-        Text(q['e'], style: c.tt.titleMedium),
+        ExamText(d['prompt'], style: c.tt.titleMedium, figure: d['figure']),
         gap,
-        for (final (j, option) in (q['a'] as List).indexed)
+        for (final item in options.entries)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: OutlinedButton(
               onPressed: locked
                   ? null
-                  : () => setState(() {
-                      if (room != null) {
-                        room.selected = j;
-                      } else {
-                        chosen = j;
-                      }
-                    }),
+                  : () => setState(() => room.selected = item.key),
               style: OutlinedButton.styleFrom(
-                alignment: Alignment.centerLeft,
                 padding: const EdgeInsets.all(14),
                 minimumSize: const Size.fromHeight(52),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15),
-                ),
                 disabledForegroundColor: c.colors.onSurface,
-                foregroundColor: c.colors.onSurface,
-                backgroundColor: answered && j == key
-                    ? c.tone(2).withValues(alpha: .12)
-                    : choice == j
+                backgroundColor: choice == item.key
                     ? c.colors.primaryContainer
-                    : c.colors.surfaceContainerLow,
-                side: BorderSide(
-                  color: j == choice
-                      ? c.colors.primary
-                      : c.colors.outlineVariant,
-                ),
+                    : null,
               ),
               child: Row(
                 children: [
-                  Text('ABCDE'[j]),
+                  Text(item.key),
                   gapX,
-                  Expanded(child: Text(option, style: c.tt.bodyMedium)),
-                  if (answered && j == key)
-                    const Icon(Icons.check)
-                  else if (answered && choice == j)
-                    const Icon(Icons.close),
+                  Expanded(child: Text(item.value, style: c.tt.bodyMedium)),
+                  if (choice == item.key)
+                    const Icon(Icons.radio_button_checked),
                 ],
               ),
             ),
           ),
-        if (answered)
-          c.panel([
-            Text(
-              chosen == key ? 'Resposta correta' : 'Gabarito · ${"ABCDE"[key]}',
-              style: c.tt.titleMedium,
-            ),
-            gap,
-            Text(q['x']),
-          ]),
-        Row(
-          children: [
-            if (room == null)
-              IconButton(
-                tooltip: 'Favoritar questão',
-                onPressed: () => s.favorite(id),
-                icon: Icon(
-                  s.ids('favorites').contains(id)
-                      ? Icons.star
-                      : Icons.star_border,
-                ),
-              ),
-            Expanded(
-              child: c.action(
-                locked && room != null
-                    ? 'Resposta enviada'
-                    : answered
-                    ? (index + 1 == n ? 'Ver resultado' : 'Próxima questão')
-                    : 'Confirmar resposta',
-                choice == null || locked && room != null ? null : confirm,
-              ),
-            ),
-          ],
+        c.action(
+          locked ? 'Resposta enviada' : 'Confirmar resposta',
+          choice == null || locked
+              ? null
+              : () => setState(() => room.confirm(s.now())),
         ),
-        if (room != null && room.seconds == 0) ...[
+        if (room.seconds == 0) ...[
           gap,
           c.action(
             index + 1 == n ? 'Encerrar rodada' : 'Avançar questão',
@@ -358,7 +314,7 @@ class _QuizState extends State<_Quiz> {
           ),
         ],
         gap,
-        c.hint('Banco de demonstração · questões podem se repetir.'),
+        c.hint('As respostas da sala não entram no seu histórico.'),
       ]),
     );
   }
@@ -446,6 +402,12 @@ class _CardsState extends State<_Cards> {
   }
 }
 
+/// Matérias do objetivo. Sem objetivo, as mais comuns em concursos.
+List<String> _freeSubjects(BuildContext c) {
+  final own = GoalScope.of(c).goal?.levels.keys.toList() ?? const <String>[];
+  return own.isEmpty ? subjects : own;
+}
+
 class _Free extends StatefulWidget {
   const _Free({this.block});
   final StudyCalendarBlock? block;
@@ -459,6 +421,18 @@ class _FreeState extends State<_Free> {
   void initState() {
     super.initState();
     tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final s = context.s, ids = _freeSubjects(context);
+    if (widget.block == null &&
+        s.elapsed == 0 &&
+        s.freeStart == null &&
+        !ids.contains(s.freeSubject)) {
+      s.freeSubject = ids.first;
+    }
   }
 
   @override
@@ -524,9 +498,12 @@ class _FreeState extends State<_Free> {
           Wrap(
             spacing: 6,
             children: [
-              for (final id in subjects)
+              for (final id in {
+                ..._freeSubjects(c),
+                if (s.elapsed > 0) s.freeSubject,
+              })
                 ChoiceChip(
-                  label: Text(_subject(id)),
+                  label: Text(GoalScope.of(c).subjectName(id)),
                   selected: s.freeSubject == id,
                   onSelected: s.elapsed > 0 || s.freeStart != null
                       ? null
