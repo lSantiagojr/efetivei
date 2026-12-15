@@ -573,6 +573,7 @@ PlanAudit auditPlan({
   // Retomada curta e, perto da prova, os prioritários de volta.
   final examNumber = exam == null ? null : _number(exam);
   var retaken = 0, opened = 0;
+  final openedSubjects = <String>{};
   for (final MapEntry(key: (subject, name), value: days) in contacts.entries) {
     if (name.isEmpty || studied[subject]!.contains(name)) continue;
     final day = days.first;
@@ -584,6 +585,7 @@ PlanAudit auditPlan({
       continue;
     }
     opened++;
+    openedSubjects.add(subject);
     if (days.any((d) => d > day && d - day <= 3)) retaken++;
   }
   final top = priorityTopics(info);
@@ -600,7 +602,7 @@ PlanAudit auditPlan({
     gap(
       AuditCriterion.priorityContacts,
       'Nenhum tema com oportunidade de retorno foi retomado em até três dias.',
-      contacts.keys.map((key) => key.$1).toSet().toList(),
+      openedSubjects.toList(),
     );
   }
   var longGaps = 0, intervals = 0;

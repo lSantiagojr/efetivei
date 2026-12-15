@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:efetivei/core/actions/actions.dart';
-import 'package:efetivei/core/db/database.dart';
 import 'package:efetivei/features/questions/data/practice_store.dart';
+import 'package:efetivei/features/questions/domain/practice_queue.dart';
 import 'package:efetivei/features/study/domain/session.dart';
 import 'package:efetivei/features/study/ui/screens.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +11,27 @@ import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 void main() {
+  test('revisão sem erro pendente abre o treino do mesmo assunto', () {
+    PracticeQuestion question(String id, String topic) => PracticeQuestion(
+      id: id,
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+      subjectKey: 'pt',
+      subjectLabel: 'Português',
+      topic: topic,
+      bookmarked: false,
+      payload: '{}',
+    );
+    final queue = PracticeQueue.topic(
+      PracticeSnapshot([question('a', 'Crase'), question('b', 'Regência')], []),
+      'errors',
+      subject: 'pt',
+      topic: 'Crase',
+    );
+    expect(queue.mode, 'practice');
+    expect(queue.rows.single.id, 'a');
+  });
+
   testWidgets('treino mostra o texto e só corrige após confirmar uma vez', (
     tester,
   ) async {

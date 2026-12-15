@@ -4,10 +4,35 @@ import 'dart:math';
 import '../../../core/db/database.dart';
 import '../data/practice_store.dart';
 
+export '../../../core/db/database.dart' show PracticeQuestion;
+
 enum PracticeFilter { all, authored, coordination, trueFalse, multiple }
 
 /// Uma fila por visita. A ordem de repetição considera a última tentativa.
 class PracticeQueue {
+  /// Fila de um assunto do cronograma. Revisar sem erro pendente vira treino do
+  /// assunto, para o bloco não abrir vazio.
+  factory PracticeQueue.topic(
+    PracticeSnapshot snapshot,
+    String mode, {
+    required String? subject,
+    String? topic,
+  }) {
+    final queue = PracticeQueue(snapshot, mode, const []);
+    queue.rows.removeWhere(
+      (q) => q.subjectKey != subject || topic != null && q.topic != topic,
+    );
+    queue.subjects.removeWhere((id, _) => id != subject);
+    return queue.rows.isEmpty && mode == 'errors'
+        ? PracticeQueue.topic(
+            snapshot,
+            'practice',
+            subject: subject,
+            topic: topic,
+          )
+        : queue;
+  }
+
   PracticeQueue(this.snapshot, this.mode, List<String> goals) {
     final ids = goals
         .map((id) => id.replaceFirst(RegExp('^catalog:'), ''))

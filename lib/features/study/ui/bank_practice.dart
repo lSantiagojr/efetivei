@@ -37,19 +37,15 @@ class _BankPracticeState extends State<BankPracticeScreen> {
       loading = false;
       failed = result is! ActionSuccess;
       if (result case ActionSuccess(:final value)) {
-        final q = PracticeQueue(
-          value as PracticeSnapshot,
-          widget.mode,
-          widget.subjects,
-        );
-        if (widget.strictTopic) {
-          q.rows.removeWhere(
-            (r) =>
-                r.subjectKey != widget.initialSubject ||
-                (widget.initialTopic != null && r.topic != widget.initialTopic),
-          );
-          q.subjects.removeWhere((id, _) => id != widget.initialSubject);
-        }
+        final bank = value as PracticeSnapshot;
+        final q = widget.strictTopic
+            ? PracticeQueue.topic(
+                bank,
+                widget.mode,
+                subject: widget.initialSubject,
+                topic: widget.initialTopic,
+              )
+            : PracticeQueue(bank, widget.mode, widget.subjects);
         if (queue == null) {
           subject = widget.crase ? 'pt' : widget.initialSubject;
           topic = widget.crase ? 'Crase' : widget.initialTopic;
@@ -170,7 +166,7 @@ class _BankPracticeState extends State<BankPracticeScreen> {
           '${list.length} ${list.length == 1 ? 'questão' : 'questões'}',
           style: c.tt.headlineSmall,
         ),
-        c.hint(switch (widget.mode) {
+        c.hint(switch (q.mode) {
           'errors' =>
             'Ao acertar uma questão, ela sai da lista. O histórico permanece.',
           'favorites' => 'Use a estrela durante o treino para salvar questões.',
@@ -189,7 +185,7 @@ class _BankPracticeState extends State<BankPracticeScreen> {
       if (widget.strictTopic)
         c.hint(
           q.rows.isEmpty
-              ? 'Não há questões pendentes neste assunto.'
+              ? 'Ainda não há questões deste assunto. Escreva de memória o que lembra e confira no material.'
               : widget.initialTopic ?? 'Treino do plano',
         ),
       if (q.rows.isNotEmpty && !widget.strictTopic) ...[
