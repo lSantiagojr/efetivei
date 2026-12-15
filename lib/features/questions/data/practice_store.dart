@@ -14,6 +14,7 @@ import '../domain/question_bank.dart';
 import 'question_asset.dart';
 
 const pilotAsset = 'assets/catalogo/piloto.json';
+const papersAsset = 'assets/catalogo/provas.json';
 
 typedef PracticeSubmission = ({
   String id,
@@ -60,6 +61,8 @@ List<PracticeQuestionsCompanion> _prepare(Pack pack) {
             'style': q.style,
             'profiles': q.profileBlocks,
             'notice': source['situacao'],
+            'figure': item['figura'],
+            'exam': source['prova'],
             'reference': item['referencia'] ?? source['numero']?.toString(),
           }),
         ),
@@ -75,6 +78,7 @@ Future<Pack> bundledPractice() async => (
   files: await Future.wait([
     rootBundle.loadString(authoredAsset),
     rootBundle.loadString(pilotAsset),
+    rootBundle.loadString(papersAsset),
   ]),
 );
 
@@ -250,6 +254,11 @@ class PracticeStore {
   }
 }
 
+extension AttemptOutcome on PracticeAttempt {
+  /// Acerto que conta como domínio: no chute, a questão volta para revisão.
+  bool get mastered => expected == selected && !guessed;
+}
+
 class PracticeSnapshot {
   PracticeSnapshot(this.questions, this.attempts) {
     for (final a in attempts) {
@@ -262,6 +271,6 @@ class PracticeSnapshot {
   late final byId = {for (final q in questions) q.id: q};
   bool missed(String id) {
     final a = latest[id];
-    return a != null && a.expected != a.selected;
+    return a != null && !a.mastered;
   }
 }

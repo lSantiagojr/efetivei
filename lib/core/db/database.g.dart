@@ -3342,6 +3342,21 @@ class $PracticeAttemptsTable extends PracticeAttempts
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _guessedMeta = const VerificationMeta(
+    'guessed',
+  );
+  @override
+  late final GeneratedColumn<bool> guessed = GeneratedColumn<bool>(
+    'guessed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("guessed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3353,6 +3368,7 @@ class $PracticeAttemptsTable extends PracticeAttempts
     expected,
     mode,
     answeredMillis,
+    guessed,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3430,6 +3446,12 @@ class $PracticeAttemptsTable extends PracticeAttempts
     } else if (isInserting) {
       context.missing(_answeredMillisMeta);
     }
+    if (data.containsKey('guessed')) {
+      context.handle(
+        _guessedMeta,
+        guessed.isAcceptableOrUnknown(data['guessed']!, _guessedMeta),
+      );
+    }
     return context;
   }
 
@@ -3475,6 +3497,10 @@ class $PracticeAttemptsTable extends PracticeAttempts
         DriftSqlType.int,
         data['${effectivePrefix}answered_millis'],
       )!,
+      guessed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}guessed'],
+      )!,
     );
   }
 
@@ -3494,6 +3520,9 @@ class PracticeAttempt extends DataClass implements Insertable<PracticeAttempt> {
   final String expected;
   final String mode;
   final int answeredMillis;
+
+  /// O aluno marcou "chutei": acerto assim não prova domínio.
+  final bool guessed;
   const PracticeAttempt({
     required this.id,
     required this.createdAt,
@@ -3504,6 +3533,7 @@ class PracticeAttempt extends DataClass implements Insertable<PracticeAttempt> {
     required this.expected,
     required this.mode,
     required this.answeredMillis,
+    required this.guessed,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3519,6 +3549,7 @@ class PracticeAttempt extends DataClass implements Insertable<PracticeAttempt> {
     map['expected'] = Variable<String>(expected);
     map['mode'] = Variable<String>(mode);
     map['answered_millis'] = Variable<int>(answeredMillis);
+    map['guessed'] = Variable<bool>(guessed);
     return map;
   }
 
@@ -3535,6 +3566,7 @@ class PracticeAttempt extends DataClass implements Insertable<PracticeAttempt> {
       expected: Value(expected),
       mode: Value(mode),
       answeredMillis: Value(answeredMillis),
+      guessed: Value(guessed),
     );
   }
 
@@ -3553,6 +3585,7 @@ class PracticeAttempt extends DataClass implements Insertable<PracticeAttempt> {
       expected: serializer.fromJson<String>(json['expected']),
       mode: serializer.fromJson<String>(json['mode']),
       answeredMillis: serializer.fromJson<int>(json['answeredMillis']),
+      guessed: serializer.fromJson<bool>(json['guessed']),
     );
   }
   @override
@@ -3568,6 +3601,7 @@ class PracticeAttempt extends DataClass implements Insertable<PracticeAttempt> {
       'expected': serializer.toJson<String>(expected),
       'mode': serializer.toJson<String>(mode),
       'answeredMillis': serializer.toJson<int>(answeredMillis),
+      'guessed': serializer.toJson<bool>(guessed),
     };
   }
 
@@ -3581,6 +3615,7 @@ class PracticeAttempt extends DataClass implements Insertable<PracticeAttempt> {
     String? expected,
     String? mode,
     int? answeredMillis,
+    bool? guessed,
   }) => PracticeAttempt(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -3591,6 +3626,7 @@ class PracticeAttempt extends DataClass implements Insertable<PracticeAttempt> {
     expected: expected ?? this.expected,
     mode: mode ?? this.mode,
     answeredMillis: answeredMillis ?? this.answeredMillis,
+    guessed: guessed ?? this.guessed,
   );
   PracticeAttempt copyWithCompanion(PracticeAttemptsCompanion data) {
     return PracticeAttempt(
@@ -3607,6 +3643,7 @@ class PracticeAttempt extends DataClass implements Insertable<PracticeAttempt> {
       answeredMillis: data.answeredMillis.present
           ? data.answeredMillis.value
           : this.answeredMillis,
+      guessed: data.guessed.present ? data.guessed.value : this.guessed,
     );
   }
 
@@ -3621,7 +3658,8 @@ class PracticeAttempt extends DataClass implements Insertable<PracticeAttempt> {
           ..write('selected: $selected, ')
           ..write('expected: $expected, ')
           ..write('mode: $mode, ')
-          ..write('answeredMillis: $answeredMillis')
+          ..write('answeredMillis: $answeredMillis, ')
+          ..write('guessed: $guessed')
           ..write(')'))
         .toString();
   }
@@ -3637,6 +3675,7 @@ class PracticeAttempt extends DataClass implements Insertable<PracticeAttempt> {
     expected,
     mode,
     answeredMillis,
+    guessed,
   );
   @override
   bool operator ==(Object other) =>
@@ -3650,7 +3689,8 @@ class PracticeAttempt extends DataClass implements Insertable<PracticeAttempt> {
           other.selected == this.selected &&
           other.expected == this.expected &&
           other.mode == this.mode &&
-          other.answeredMillis == this.answeredMillis);
+          other.answeredMillis == this.answeredMillis &&
+          other.guessed == this.guessed);
 }
 
 class PracticeAttemptsCompanion extends UpdateCompanion<PracticeAttempt> {
@@ -3663,6 +3703,7 @@ class PracticeAttemptsCompanion extends UpdateCompanion<PracticeAttempt> {
   final Value<String> expected;
   final Value<String> mode;
   final Value<int> answeredMillis;
+  final Value<bool> guessed;
   final Value<int> rowid;
   const PracticeAttemptsCompanion({
     this.id = const Value.absent(),
@@ -3674,6 +3715,7 @@ class PracticeAttemptsCompanion extends UpdateCompanion<PracticeAttempt> {
     this.expected = const Value.absent(),
     this.mode = const Value.absent(),
     this.answeredMillis = const Value.absent(),
+    this.guessed = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PracticeAttemptsCompanion.insert({
@@ -3686,6 +3728,7 @@ class PracticeAttemptsCompanion extends UpdateCompanion<PracticeAttempt> {
     required String expected,
     required String mode,
     required int answeredMillis,
+    this.guessed = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : questionId = Value(questionId),
        selected = Value(selected),
@@ -3702,6 +3745,7 @@ class PracticeAttemptsCompanion extends UpdateCompanion<PracticeAttempt> {
     Expression<String>? expected,
     Expression<String>? mode,
     Expression<int>? answeredMillis,
+    Expression<bool>? guessed,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3714,6 +3758,7 @@ class PracticeAttemptsCompanion extends UpdateCompanion<PracticeAttempt> {
       if (expected != null) 'expected': expected,
       if (mode != null) 'mode': mode,
       if (answeredMillis != null) 'answered_millis': answeredMillis,
+      if (guessed != null) 'guessed': guessed,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3728,6 +3773,7 @@ class PracticeAttemptsCompanion extends UpdateCompanion<PracticeAttempt> {
     Value<String>? expected,
     Value<String>? mode,
     Value<int>? answeredMillis,
+    Value<bool>? guessed,
     Value<int>? rowid,
   }) {
     return PracticeAttemptsCompanion(
@@ -3740,6 +3786,7 @@ class PracticeAttemptsCompanion extends UpdateCompanion<PracticeAttempt> {
       expected: expected ?? this.expected,
       mode: mode ?? this.mode,
       answeredMillis: answeredMillis ?? this.answeredMillis,
+      guessed: guessed ?? this.guessed,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3774,6 +3821,9 @@ class PracticeAttemptsCompanion extends UpdateCompanion<PracticeAttempt> {
     if (answeredMillis.present) {
       map['answered_millis'] = Variable<int>(answeredMillis.value);
     }
+    if (guessed.present) {
+      map['guessed'] = Variable<bool>(guessed.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3792,6 +3842,1579 @@ class PracticeAttemptsCompanion extends UpdateCompanion<PracticeAttempt> {
           ..write('expected: $expected, ')
           ..write('mode: $mode, ')
           ..write('answeredMillis: $answeredMillis, ')
+          ..write('guessed: $guessed, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MockExamsTable extends MockExams
+    with TableInfo<$MockExamsTable, MockExamRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MockExamsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: const Uuid().v4,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _goalIdMeta = const VerificationMeta('goalId');
+  @override
+  late final GeneratedColumn<String> goalId = GeneratedColumn<String>(
+    'goal_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourceIdMeta = const VerificationMeta(
+    'sourceId',
+  );
+  @override
+  late final GeneratedColumn<String> sourceId = GeneratedColumn<String>(
+    'source_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _planBlockMeta = const VerificationMeta(
+    'planBlock',
+  );
+  @override
+  late final GeneratedColumn<String> planBlock = GeneratedColumn<String>(
+    'plan_block',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _limitSecondsMeta = const VerificationMeta(
+    'limitSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> limitSeconds = GeneratedColumn<int>(
+    'limit_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _elapsedSecondsMeta = const VerificationMeta(
+    'elapsedSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> elapsedSeconds = GeneratedColumn<int>(
+    'elapsed_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _finishedMillisMeta = const VerificationMeta(
+    'finishedMillis',
+  );
+  @override
+  late final GeneratedColumn<int> finishedMillis = GeneratedColumn<int>(
+    'finished_millis',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    kind,
+    title,
+    goalId,
+    sourceId,
+    planBlock,
+    limitSeconds,
+    elapsedSeconds,
+    finishedMillis,
+    payload,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'mock_exams';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MockExamRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('goal_id')) {
+      context.handle(
+        _goalIdMeta,
+        goalId.isAcceptableOrUnknown(data['goal_id']!, _goalIdMeta),
+      );
+    }
+    if (data.containsKey('source_id')) {
+      context.handle(
+        _sourceIdMeta,
+        sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta),
+      );
+    }
+    if (data.containsKey('plan_block')) {
+      context.handle(
+        _planBlockMeta,
+        planBlock.isAcceptableOrUnknown(data['plan_block']!, _planBlockMeta),
+      );
+    }
+    if (data.containsKey('limit_seconds')) {
+      context.handle(
+        _limitSecondsMeta,
+        limitSeconds.isAcceptableOrUnknown(
+          data['limit_seconds']!,
+          _limitSecondsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_limitSecondsMeta);
+    }
+    if (data.containsKey('elapsed_seconds')) {
+      context.handle(
+        _elapsedSecondsMeta,
+        elapsedSeconds.isAcceptableOrUnknown(
+          data['elapsed_seconds']!,
+          _elapsedSecondsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('finished_millis')) {
+      context.handle(
+        _finishedMillisMeta,
+        finishedMillis.isAcceptableOrUnknown(
+          data['finished_millis']!,
+          _finishedMillisMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MockExamRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MockExamRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      goalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}goal_id'],
+      ),
+      sourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_id'],
+      ),
+      planBlock: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plan_block'],
+      ),
+      limitSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}limit_seconds'],
+      )!,
+      elapsedSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}elapsed_seconds'],
+      )!,
+      finishedMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}finished_millis'],
+      ),
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+    );
+  }
+
+  @override
+  $MockExamsTable createAlias(String alias) {
+    return $MockExamsTable(attachedDatabase, alias);
+  }
+}
+
+class MockExamRow extends DataClass implements Insertable<MockExamRow> {
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String kind;
+  final String title;
+  final String? goalId;
+
+  /// Prova real de origem; nulo no simulado montado pelo app.
+  final String? sourceId;
+
+  /// Bloco do cronograma que abriu a prova.
+  final String? planBlock;
+  final int limitSeconds;
+  final int elapsedSeconds;
+  final int? finishedMillis;
+  final String payload;
+  const MockExamRow({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.kind,
+    required this.title,
+    this.goalId,
+    this.sourceId,
+    this.planBlock,
+    required this.limitSeconds,
+    required this.elapsedSeconds,
+    this.finishedMillis,
+    required this.payload,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['kind'] = Variable<String>(kind);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || goalId != null) {
+      map['goal_id'] = Variable<String>(goalId);
+    }
+    if (!nullToAbsent || sourceId != null) {
+      map['source_id'] = Variable<String>(sourceId);
+    }
+    if (!nullToAbsent || planBlock != null) {
+      map['plan_block'] = Variable<String>(planBlock);
+    }
+    map['limit_seconds'] = Variable<int>(limitSeconds);
+    map['elapsed_seconds'] = Variable<int>(elapsedSeconds);
+    if (!nullToAbsent || finishedMillis != null) {
+      map['finished_millis'] = Variable<int>(finishedMillis);
+    }
+    map['payload'] = Variable<String>(payload);
+    return map;
+  }
+
+  MockExamsCompanion toCompanion(bool nullToAbsent) {
+    return MockExamsCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      kind: Value(kind),
+      title: Value(title),
+      goalId: goalId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(goalId),
+      sourceId: sourceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceId),
+      planBlock: planBlock == null && nullToAbsent
+          ? const Value.absent()
+          : Value(planBlock),
+      limitSeconds: Value(limitSeconds),
+      elapsedSeconds: Value(elapsedSeconds),
+      finishedMillis: finishedMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(finishedMillis),
+      payload: Value(payload),
+    );
+  }
+
+  factory MockExamRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MockExamRow(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      kind: serializer.fromJson<String>(json['kind']),
+      title: serializer.fromJson<String>(json['title']),
+      goalId: serializer.fromJson<String?>(json['goalId']),
+      sourceId: serializer.fromJson<String?>(json['sourceId']),
+      planBlock: serializer.fromJson<String?>(json['planBlock']),
+      limitSeconds: serializer.fromJson<int>(json['limitSeconds']),
+      elapsedSeconds: serializer.fromJson<int>(json['elapsedSeconds']),
+      finishedMillis: serializer.fromJson<int?>(json['finishedMillis']),
+      payload: serializer.fromJson<String>(json['payload']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'kind': serializer.toJson<String>(kind),
+      'title': serializer.toJson<String>(title),
+      'goalId': serializer.toJson<String?>(goalId),
+      'sourceId': serializer.toJson<String?>(sourceId),
+      'planBlock': serializer.toJson<String?>(planBlock),
+      'limitSeconds': serializer.toJson<int>(limitSeconds),
+      'elapsedSeconds': serializer.toJson<int>(elapsedSeconds),
+      'finishedMillis': serializer.toJson<int?>(finishedMillis),
+      'payload': serializer.toJson<String>(payload),
+    };
+  }
+
+  MockExamRow copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? kind,
+    String? title,
+    Value<String?> goalId = const Value.absent(),
+    Value<String?> sourceId = const Value.absent(),
+    Value<String?> planBlock = const Value.absent(),
+    int? limitSeconds,
+    int? elapsedSeconds,
+    Value<int?> finishedMillis = const Value.absent(),
+    String? payload,
+  }) => MockExamRow(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    kind: kind ?? this.kind,
+    title: title ?? this.title,
+    goalId: goalId.present ? goalId.value : this.goalId,
+    sourceId: sourceId.present ? sourceId.value : this.sourceId,
+    planBlock: planBlock.present ? planBlock.value : this.planBlock,
+    limitSeconds: limitSeconds ?? this.limitSeconds,
+    elapsedSeconds: elapsedSeconds ?? this.elapsedSeconds,
+    finishedMillis: finishedMillis.present
+        ? finishedMillis.value
+        : this.finishedMillis,
+    payload: payload ?? this.payload,
+  );
+  MockExamRow copyWithCompanion(MockExamsCompanion data) {
+    return MockExamRow(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      title: data.title.present ? data.title.value : this.title,
+      goalId: data.goalId.present ? data.goalId.value : this.goalId,
+      sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
+      planBlock: data.planBlock.present ? data.planBlock.value : this.planBlock,
+      limitSeconds: data.limitSeconds.present
+          ? data.limitSeconds.value
+          : this.limitSeconds,
+      elapsedSeconds: data.elapsedSeconds.present
+          ? data.elapsedSeconds.value
+          : this.elapsedSeconds,
+      finishedMillis: data.finishedMillis.present
+          ? data.finishedMillis.value
+          : this.finishedMillis,
+      payload: data.payload.present ? data.payload.value : this.payload,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MockExamRow(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('kind: $kind, ')
+          ..write('title: $title, ')
+          ..write('goalId: $goalId, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('planBlock: $planBlock, ')
+          ..write('limitSeconds: $limitSeconds, ')
+          ..write('elapsedSeconds: $elapsedSeconds, ')
+          ..write('finishedMillis: $finishedMillis, ')
+          ..write('payload: $payload')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    kind,
+    title,
+    goalId,
+    sourceId,
+    planBlock,
+    limitSeconds,
+    elapsedSeconds,
+    finishedMillis,
+    payload,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MockExamRow &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.kind == this.kind &&
+          other.title == this.title &&
+          other.goalId == this.goalId &&
+          other.sourceId == this.sourceId &&
+          other.planBlock == this.planBlock &&
+          other.limitSeconds == this.limitSeconds &&
+          other.elapsedSeconds == this.elapsedSeconds &&
+          other.finishedMillis == this.finishedMillis &&
+          other.payload == this.payload);
+}
+
+class MockExamsCompanion extends UpdateCompanion<MockExamRow> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> kind;
+  final Value<String> title;
+  final Value<String?> goalId;
+  final Value<String?> sourceId;
+  final Value<String?> planBlock;
+  final Value<int> limitSeconds;
+  final Value<int> elapsedSeconds;
+  final Value<int?> finishedMillis;
+  final Value<String> payload;
+  final Value<int> rowid;
+  const MockExamsCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.title = const Value.absent(),
+    this.goalId = const Value.absent(),
+    this.sourceId = const Value.absent(),
+    this.planBlock = const Value.absent(),
+    this.limitSeconds = const Value.absent(),
+    this.elapsedSeconds = const Value.absent(),
+    this.finishedMillis = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MockExamsCompanion.insert({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    required String kind,
+    required String title,
+    this.goalId = const Value.absent(),
+    this.sourceId = const Value.absent(),
+    this.planBlock = const Value.absent(),
+    required int limitSeconds,
+    this.elapsedSeconds = const Value.absent(),
+    this.finishedMillis = const Value.absent(),
+    required String payload,
+    this.rowid = const Value.absent(),
+  }) : kind = Value(kind),
+       title = Value(title),
+       limitSeconds = Value(limitSeconds),
+       payload = Value(payload);
+  static Insertable<MockExamRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? kind,
+    Expression<String>? title,
+    Expression<String>? goalId,
+    Expression<String>? sourceId,
+    Expression<String>? planBlock,
+    Expression<int>? limitSeconds,
+    Expression<int>? elapsedSeconds,
+    Expression<int>? finishedMillis,
+    Expression<String>? payload,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (kind != null) 'kind': kind,
+      if (title != null) 'title': title,
+      if (goalId != null) 'goal_id': goalId,
+      if (sourceId != null) 'source_id': sourceId,
+      if (planBlock != null) 'plan_block': planBlock,
+      if (limitSeconds != null) 'limit_seconds': limitSeconds,
+      if (elapsedSeconds != null) 'elapsed_seconds': elapsedSeconds,
+      if (finishedMillis != null) 'finished_millis': finishedMillis,
+      if (payload != null) 'payload': payload,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MockExamsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? kind,
+    Value<String>? title,
+    Value<String?>? goalId,
+    Value<String?>? sourceId,
+    Value<String?>? planBlock,
+    Value<int>? limitSeconds,
+    Value<int>? elapsedSeconds,
+    Value<int?>? finishedMillis,
+    Value<String>? payload,
+    Value<int>? rowid,
+  }) {
+    return MockExamsCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      kind: kind ?? this.kind,
+      title: title ?? this.title,
+      goalId: goalId ?? this.goalId,
+      sourceId: sourceId ?? this.sourceId,
+      planBlock: planBlock ?? this.planBlock,
+      limitSeconds: limitSeconds ?? this.limitSeconds,
+      elapsedSeconds: elapsedSeconds ?? this.elapsedSeconds,
+      finishedMillis: finishedMillis ?? this.finishedMillis,
+      payload: payload ?? this.payload,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (goalId.present) {
+      map['goal_id'] = Variable<String>(goalId.value);
+    }
+    if (sourceId.present) {
+      map['source_id'] = Variable<String>(sourceId.value);
+    }
+    if (planBlock.present) {
+      map['plan_block'] = Variable<String>(planBlock.value);
+    }
+    if (limitSeconds.present) {
+      map['limit_seconds'] = Variable<int>(limitSeconds.value);
+    }
+    if (elapsedSeconds.present) {
+      map['elapsed_seconds'] = Variable<int>(elapsedSeconds.value);
+    }
+    if (finishedMillis.present) {
+      map['finished_millis'] = Variable<int>(finishedMillis.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MockExamsCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('kind: $kind, ')
+          ..write('title: $title, ')
+          ..write('goalId: $goalId, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('planBlock: $planBlock, ')
+          ..write('limitSeconds: $limitSeconds, ')
+          ..write('elapsedSeconds: $elapsedSeconds, ')
+          ..write('finishedMillis: $finishedMillis, ')
+          ..write('payload: $payload, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MockAnswersTable extends MockAnswers
+    with TableInfo<$MockAnswersTable, MockAnswerRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MockAnswersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: const Uuid().v4,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _mockIdMeta = const VerificationMeta('mockId');
+  @override
+  late final GeneratedColumn<String> mockId = GeneratedColumn<String>(
+    'mock_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES mock_exams (id)',
+    ),
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _questionIdMeta = const VerificationMeta(
+    'questionId',
+  );
+  @override
+  late final GeneratedColumn<String> questionId = GeneratedColumn<String>(
+    'question_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES practice_questions (id)',
+    ),
+  );
+  static const VerificationMeta _contentMeta = const VerificationMeta(
+    'content',
+  );
+  @override
+  late final GeneratedColumn<String> content = GeneratedColumn<String>(
+    'content',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _subjectKeyMeta = const VerificationMeta(
+    'subjectKey',
+  );
+  @override
+  late final GeneratedColumn<String> subjectKey = GeneratedColumn<String>(
+    'subject_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _blockMeta = const VerificationMeta('block');
+  @override
+  late final GeneratedColumn<int> block = GeneratedColumn<int>(
+    'block',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _expectedMeta = const VerificationMeta(
+    'expected',
+  );
+  @override
+  late final GeneratedColumn<String> expected = GeneratedColumn<String>(
+    'expected',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _selectedMeta = const VerificationMeta(
+    'selected',
+  );
+  @override
+  late final GeneratedColumn<String> selected = GeneratedColumn<String>(
+    'selected',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _guessedMeta = const VerificationMeta(
+    'guessed',
+  );
+  @override
+  late final GeneratedColumn<bool> guessed = GeneratedColumn<bool>(
+    'guessed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("guessed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _secondsMeta = const VerificationMeta(
+    'seconds',
+  );
+  @override
+  late final GeneratedColumn<int> seconds = GeneratedColumn<int>(
+    'seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    mockId,
+    position,
+    questionId,
+    content,
+    subjectKey,
+    block,
+    expected,
+    selected,
+    guessed,
+    seconds,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'mock_answers';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MockAnswerRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('mock_id')) {
+      context.handle(
+        _mockIdMeta,
+        mockId.isAcceptableOrUnknown(data['mock_id']!, _mockIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mockIdMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('question_id')) {
+      context.handle(
+        _questionIdMeta,
+        questionId.isAcceptableOrUnknown(data['question_id']!, _questionIdMeta),
+      );
+    }
+    if (data.containsKey('content')) {
+      context.handle(
+        _contentMeta,
+        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
+      );
+    }
+    if (data.containsKey('subject_key')) {
+      context.handle(
+        _subjectKeyMeta,
+        subjectKey.isAcceptableOrUnknown(data['subject_key']!, _subjectKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_subjectKeyMeta);
+    }
+    if (data.containsKey('block')) {
+      context.handle(
+        _blockMeta,
+        block.isAcceptableOrUnknown(data['block']!, _blockMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_blockMeta);
+    }
+    if (data.containsKey('expected')) {
+      context.handle(
+        _expectedMeta,
+        expected.isAcceptableOrUnknown(data['expected']!, _expectedMeta),
+      );
+    }
+    if (data.containsKey('selected')) {
+      context.handle(
+        _selectedMeta,
+        selected.isAcceptableOrUnknown(data['selected']!, _selectedMeta),
+      );
+    }
+    if (data.containsKey('guessed')) {
+      context.handle(
+        _guessedMeta,
+        guessed.isAcceptableOrUnknown(data['guessed']!, _guessedMeta),
+      );
+    }
+    if (data.containsKey('seconds')) {
+      context.handle(
+        _secondsMeta,
+        seconds.isAcceptableOrUnknown(data['seconds']!, _secondsMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MockAnswerRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MockAnswerRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      mockId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mock_id'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      questionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}question_id'],
+      ),
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content'],
+      ),
+      subjectKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subject_key'],
+      )!,
+      block: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}block'],
+      )!,
+      expected: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}expected'],
+      ),
+      selected: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}selected'],
+      ),
+      guessed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}guessed'],
+      )!,
+      seconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seconds'],
+      )!,
+    );
+  }
+
+  @override
+  $MockAnswersTable createAlias(String alias) {
+    return $MockAnswersTable(attachedDatabase, alias);
+  }
+}
+
+class MockAnswerRow extends DataClass implements Insertable<MockAnswerRow> {
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String mockId;
+  final int position;
+
+  /// Nulo em questão anulada, que traz o texto em [content].
+  final String? questionId;
+  final String? content;
+  final String subjectKey;
+  final int block;
+
+  /// Gabarito congelado na montagem; nulo é questão anulada.
+  final String? expected;
+  final String? selected;
+  final bool guessed;
+  final int seconds;
+  const MockAnswerRow({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.mockId,
+    required this.position,
+    this.questionId,
+    this.content,
+    required this.subjectKey,
+    required this.block,
+    this.expected,
+    this.selected,
+    required this.guessed,
+    required this.seconds,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['mock_id'] = Variable<String>(mockId);
+    map['position'] = Variable<int>(position);
+    if (!nullToAbsent || questionId != null) {
+      map['question_id'] = Variable<String>(questionId);
+    }
+    if (!nullToAbsent || content != null) {
+      map['content'] = Variable<String>(content);
+    }
+    map['subject_key'] = Variable<String>(subjectKey);
+    map['block'] = Variable<int>(block);
+    if (!nullToAbsent || expected != null) {
+      map['expected'] = Variable<String>(expected);
+    }
+    if (!nullToAbsent || selected != null) {
+      map['selected'] = Variable<String>(selected);
+    }
+    map['guessed'] = Variable<bool>(guessed);
+    map['seconds'] = Variable<int>(seconds);
+    return map;
+  }
+
+  MockAnswersCompanion toCompanion(bool nullToAbsent) {
+    return MockAnswersCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      mockId: Value(mockId),
+      position: Value(position),
+      questionId: questionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(questionId),
+      content: content == null && nullToAbsent
+          ? const Value.absent()
+          : Value(content),
+      subjectKey: Value(subjectKey),
+      block: Value(block),
+      expected: expected == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expected),
+      selected: selected == null && nullToAbsent
+          ? const Value.absent()
+          : Value(selected),
+      guessed: Value(guessed),
+      seconds: Value(seconds),
+    );
+  }
+
+  factory MockAnswerRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MockAnswerRow(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      mockId: serializer.fromJson<String>(json['mockId']),
+      position: serializer.fromJson<int>(json['position']),
+      questionId: serializer.fromJson<String?>(json['questionId']),
+      content: serializer.fromJson<String?>(json['content']),
+      subjectKey: serializer.fromJson<String>(json['subjectKey']),
+      block: serializer.fromJson<int>(json['block']),
+      expected: serializer.fromJson<String?>(json['expected']),
+      selected: serializer.fromJson<String?>(json['selected']),
+      guessed: serializer.fromJson<bool>(json['guessed']),
+      seconds: serializer.fromJson<int>(json['seconds']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'mockId': serializer.toJson<String>(mockId),
+      'position': serializer.toJson<int>(position),
+      'questionId': serializer.toJson<String?>(questionId),
+      'content': serializer.toJson<String?>(content),
+      'subjectKey': serializer.toJson<String>(subjectKey),
+      'block': serializer.toJson<int>(block),
+      'expected': serializer.toJson<String?>(expected),
+      'selected': serializer.toJson<String?>(selected),
+      'guessed': serializer.toJson<bool>(guessed),
+      'seconds': serializer.toJson<int>(seconds),
+    };
+  }
+
+  MockAnswerRow copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? mockId,
+    int? position,
+    Value<String?> questionId = const Value.absent(),
+    Value<String?> content = const Value.absent(),
+    String? subjectKey,
+    int? block,
+    Value<String?> expected = const Value.absent(),
+    Value<String?> selected = const Value.absent(),
+    bool? guessed,
+    int? seconds,
+  }) => MockAnswerRow(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    mockId: mockId ?? this.mockId,
+    position: position ?? this.position,
+    questionId: questionId.present ? questionId.value : this.questionId,
+    content: content.present ? content.value : this.content,
+    subjectKey: subjectKey ?? this.subjectKey,
+    block: block ?? this.block,
+    expected: expected.present ? expected.value : this.expected,
+    selected: selected.present ? selected.value : this.selected,
+    guessed: guessed ?? this.guessed,
+    seconds: seconds ?? this.seconds,
+  );
+  MockAnswerRow copyWithCompanion(MockAnswersCompanion data) {
+    return MockAnswerRow(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      mockId: data.mockId.present ? data.mockId.value : this.mockId,
+      position: data.position.present ? data.position.value : this.position,
+      questionId: data.questionId.present
+          ? data.questionId.value
+          : this.questionId,
+      content: data.content.present ? data.content.value : this.content,
+      subjectKey: data.subjectKey.present
+          ? data.subjectKey.value
+          : this.subjectKey,
+      block: data.block.present ? data.block.value : this.block,
+      expected: data.expected.present ? data.expected.value : this.expected,
+      selected: data.selected.present ? data.selected.value : this.selected,
+      guessed: data.guessed.present ? data.guessed.value : this.guessed,
+      seconds: data.seconds.present ? data.seconds.value : this.seconds,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MockAnswerRow(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('mockId: $mockId, ')
+          ..write('position: $position, ')
+          ..write('questionId: $questionId, ')
+          ..write('content: $content, ')
+          ..write('subjectKey: $subjectKey, ')
+          ..write('block: $block, ')
+          ..write('expected: $expected, ')
+          ..write('selected: $selected, ')
+          ..write('guessed: $guessed, ')
+          ..write('seconds: $seconds')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    mockId,
+    position,
+    questionId,
+    content,
+    subjectKey,
+    block,
+    expected,
+    selected,
+    guessed,
+    seconds,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MockAnswerRow &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.mockId == this.mockId &&
+          other.position == this.position &&
+          other.questionId == this.questionId &&
+          other.content == this.content &&
+          other.subjectKey == this.subjectKey &&
+          other.block == this.block &&
+          other.expected == this.expected &&
+          other.selected == this.selected &&
+          other.guessed == this.guessed &&
+          other.seconds == this.seconds);
+}
+
+class MockAnswersCompanion extends UpdateCompanion<MockAnswerRow> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> mockId;
+  final Value<int> position;
+  final Value<String?> questionId;
+  final Value<String?> content;
+  final Value<String> subjectKey;
+  final Value<int> block;
+  final Value<String?> expected;
+  final Value<String?> selected;
+  final Value<bool> guessed;
+  final Value<int> seconds;
+  final Value<int> rowid;
+  const MockAnswersCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.mockId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.questionId = const Value.absent(),
+    this.content = const Value.absent(),
+    this.subjectKey = const Value.absent(),
+    this.block = const Value.absent(),
+    this.expected = const Value.absent(),
+    this.selected = const Value.absent(),
+    this.guessed = const Value.absent(),
+    this.seconds = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MockAnswersCompanion.insert({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    required String mockId,
+    required int position,
+    this.questionId = const Value.absent(),
+    this.content = const Value.absent(),
+    required String subjectKey,
+    required int block,
+    this.expected = const Value.absent(),
+    this.selected = const Value.absent(),
+    this.guessed = const Value.absent(),
+    this.seconds = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : mockId = Value(mockId),
+       position = Value(position),
+       subjectKey = Value(subjectKey),
+       block = Value(block);
+  static Insertable<MockAnswerRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? mockId,
+    Expression<int>? position,
+    Expression<String>? questionId,
+    Expression<String>? content,
+    Expression<String>? subjectKey,
+    Expression<int>? block,
+    Expression<String>? expected,
+    Expression<String>? selected,
+    Expression<bool>? guessed,
+    Expression<int>? seconds,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (mockId != null) 'mock_id': mockId,
+      if (position != null) 'position': position,
+      if (questionId != null) 'question_id': questionId,
+      if (content != null) 'content': content,
+      if (subjectKey != null) 'subject_key': subjectKey,
+      if (block != null) 'block': block,
+      if (expected != null) 'expected': expected,
+      if (selected != null) 'selected': selected,
+      if (guessed != null) 'guessed': guessed,
+      if (seconds != null) 'seconds': seconds,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MockAnswersCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? mockId,
+    Value<int>? position,
+    Value<String?>? questionId,
+    Value<String?>? content,
+    Value<String>? subjectKey,
+    Value<int>? block,
+    Value<String?>? expected,
+    Value<String?>? selected,
+    Value<bool>? guessed,
+    Value<int>? seconds,
+    Value<int>? rowid,
+  }) {
+    return MockAnswersCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      mockId: mockId ?? this.mockId,
+      position: position ?? this.position,
+      questionId: questionId ?? this.questionId,
+      content: content ?? this.content,
+      subjectKey: subjectKey ?? this.subjectKey,
+      block: block ?? this.block,
+      expected: expected ?? this.expected,
+      selected: selected ?? this.selected,
+      guessed: guessed ?? this.guessed,
+      seconds: seconds ?? this.seconds,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (mockId.present) {
+      map['mock_id'] = Variable<String>(mockId.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (questionId.present) {
+      map['question_id'] = Variable<String>(questionId.value);
+    }
+    if (content.present) {
+      map['content'] = Variable<String>(content.value);
+    }
+    if (subjectKey.present) {
+      map['subject_key'] = Variable<String>(subjectKey.value);
+    }
+    if (block.present) {
+      map['block'] = Variable<int>(block.value);
+    }
+    if (expected.present) {
+      map['expected'] = Variable<String>(expected.value);
+    }
+    if (selected.present) {
+      map['selected'] = Variable<String>(selected.value);
+    }
+    if (guessed.present) {
+      map['guessed'] = Variable<bool>(guessed.value);
+    }
+    if (seconds.present) {
+      map['seconds'] = Variable<int>(seconds.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MockAnswersCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('mockId: $mockId, ')
+          ..write('position: $position, ')
+          ..write('questionId: $questionId, ')
+          ..write('content: $content, ')
+          ..write('subjectKey: $subjectKey, ')
+          ..write('block: $block, ')
+          ..write('expected: $expected, ')
+          ..write('selected: $selected, ')
+          ..write('guessed: $guessed, ')
+          ..write('seconds: $seconds, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3811,9 +5434,15 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PracticeAttemptsTable practiceAttempts = $PracticeAttemptsTable(
     this,
   );
+  late final $MockExamsTable mockExams = $MockExamsTable(this);
+  late final $MockAnswersTable mockAnswers = $MockAnswersTable(this);
   late final Index attemptsQuestion = Index(
     'attempts_question',
     'CREATE INDEX attempts_question ON practice_attempts (question_id)',
+  );
+  late final Index mockAnswerPosition = Index(
+    'mock_answer_position',
+    'CREATE UNIQUE INDEX mock_answer_position ON mock_answers (mock_id, position)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -3827,7 +5456,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     goalSubjects,
     practiceQuestions,
     practiceAttempts,
+    mockExams,
+    mockAnswers,
     attemptsQuestion,
+    mockAnswerPosition,
   ];
 }
 
@@ -5850,6 +7482,24 @@ final class $$PracticeQuestionsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$MockAnswersTable, List<MockAnswerRow>>
+  _mockAnswersRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.mockAnswers,
+    aliasName: 'practice_questions__id__mock_answers__question_id',
+  );
+
+  $$MockAnswersTableProcessedTableManager get mockAnswersRefs {
+    final manager = $$MockAnswersTableTableManager(
+      $_db,
+      $_db.mockAnswers,
+    ).filter((f) => f.questionId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_mockAnswersRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$PracticeQuestionsTableFilterComposer
@@ -5922,6 +7572,31 @@ class $$PracticeQuestionsTableFilterComposer
           }) => $$PracticeAttemptsTableFilterComposer(
             $db: $db,
             $table: $db.practiceAttempts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> mockAnswersRefs(
+    Expression<bool> Function($$MockAnswersTableFilterComposer f) f,
+  ) {
+    final $$MockAnswersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.mockAnswers,
+      getReferencedColumn: (t) => t.questionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MockAnswersTableFilterComposer(
+            $db: $db,
+            $table: $db.mockAnswers,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -6053,6 +7728,31 @@ class $$PracticeQuestionsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> mockAnswersRefs<T extends Object>(
+    Expression<T> Function($$MockAnswersTableAnnotationComposer a) f,
+  ) {
+    final $$MockAnswersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.mockAnswers,
+      getReferencedColumn: (t) => t.questionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MockAnswersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.mockAnswers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$PracticeQuestionsTableTableManager
@@ -6068,7 +7768,10 @@ class $$PracticeQuestionsTableTableManager
           $$PracticeQuestionsTableUpdateCompanionBuilder,
           (PracticeQuestion, $$PracticeQuestionsTableReferences),
           PracticeQuestion,
-          PrefetchHooks Function({bool practiceAttemptsRefs})
+          PrefetchHooks Function({
+            bool practiceAttemptsRefs,
+            bool mockAnswersRefs,
+          })
         > {
   $$PracticeQuestionsTableTableManager(
     _$AppDatabase db,
@@ -6142,39 +7845,61 @@ class $$PracticeQuestionsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({practiceAttemptsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (practiceAttemptsRefs) db.practiceAttempts,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (practiceAttemptsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      PracticeQuestion,
-                      $PracticeQuestionsTable,
-                      PracticeAttempt,
-                      $PracticeAttemptsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$PracticeQuestionsTableReferences
-                          ._practiceAttemptsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$PracticeQuestionsTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).practiceAttemptsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'question_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({practiceAttemptsRefs = false, mockAnswersRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (practiceAttemptsRefs) db.practiceAttempts,
+                    if (mockAnswersRefs) db.mockAnswers,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (practiceAttemptsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PracticeQuestion,
+                          $PracticeQuestionsTable,
+                          PracticeAttempt,
+                          $PracticeAttemptsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PracticeQuestionsTableReferences
+                              ._practiceAttemptsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PracticeQuestionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).practiceAttemptsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'question_id',
+                          typedResults: items,
+                        ),
+                      if (mockAnswersRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PracticeQuestion,
+                          $PracticeQuestionsTable,
+                          MockAnswerRow,
+                          $MockAnswersTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PracticeQuestionsTableReferences
+                              ._mockAnswersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PracticeQuestionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).mockAnswersRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'question_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -6191,7 +7916,7 @@ typedef $$PracticeQuestionsTableProcessedTableManager =
       $$PracticeQuestionsTableUpdateCompanionBuilder,
       (PracticeQuestion, $$PracticeQuestionsTableReferences),
       PracticeQuestion,
-      PrefetchHooks Function({bool practiceAttemptsRefs})
+      PrefetchHooks Function({bool practiceAttemptsRefs, bool mockAnswersRefs})
     >;
 typedef $$PracticeAttemptsTableCreateCompanionBuilder =
     PracticeAttemptsCompanion Function({
@@ -6204,6 +7929,7 @@ typedef $$PracticeAttemptsTableCreateCompanionBuilder =
       required String expected,
       required String mode,
       required int answeredMillis,
+      Value<bool> guessed,
       Value<int> rowid,
     });
 typedef $$PracticeAttemptsTableUpdateCompanionBuilder =
@@ -6217,6 +7943,7 @@ typedef $$PracticeAttemptsTableUpdateCompanionBuilder =
       Value<String> expected,
       Value<String> mode,
       Value<int> answeredMillis,
+      Value<bool> guessed,
       Value<int> rowid,
     });
 
@@ -6297,6 +8024,11 @@ class $$PracticeAttemptsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get guessed => $composableBuilder(
+    column: $table.guessed,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$PracticeQuestionsTableFilterComposer get questionId {
     final $$PracticeQuestionsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -6370,6 +8102,11 @@ class $$PracticeAttemptsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get guessed => $composableBuilder(
+    column: $table.guessed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$PracticeQuestionsTableOrderingComposer get questionId {
     final $$PracticeQuestionsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -6428,6 +8165,9 @@ class $$PracticeAttemptsTableAnnotationComposer
     column: $table.answeredMillis,
     builder: (column) => column,
   );
+
+  GeneratedColumn<bool> get guessed =>
+      $composableBuilder(column: $table.guessed, builder: (column) => column);
 
   $$PracticeQuestionsTableAnnotationComposer get questionId {
     final $$PracticeQuestionsTableAnnotationComposer composer =
@@ -6493,6 +8233,7 @@ class $$PracticeAttemptsTableTableManager
                 Value<String> expected = const Value.absent(),
                 Value<String> mode = const Value.absent(),
                 Value<int> answeredMillis = const Value.absent(),
+                Value<bool> guessed = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PracticeAttemptsCompanion(
                 id: id,
@@ -6504,6 +8245,7 @@ class $$PracticeAttemptsTableTableManager
                 expected: expected,
                 mode: mode,
                 answeredMillis: answeredMillis,
+                guessed: guessed,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6517,6 +8259,7 @@ class $$PracticeAttemptsTableTableManager
                 required String expected,
                 required String mode,
                 required int answeredMillis,
+                Value<bool> guessed = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PracticeAttemptsCompanion.insert(
                 id: id,
@@ -6528,6 +8271,7 @@ class $$PracticeAttemptsTableTableManager
                 expected: expected,
                 mode: mode,
                 answeredMillis: answeredMillis,
+                guessed: guessed,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -6595,6 +8339,1038 @@ typedef $$PracticeAttemptsTableProcessedTableManager =
       PracticeAttempt,
       PrefetchHooks Function({bool questionId})
     >;
+typedef $$MockExamsTableCreateCompanionBuilder = MockExamsCompanion Function({
+  Value<String> id,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  required String kind,
+  required String title,
+  Value<String?> goalId,
+  Value<String?> sourceId,
+  Value<String?> planBlock,
+  required int limitSeconds,
+  Value<int> elapsedSeconds,
+  Value<int?> finishedMillis,
+  required String payload,
+  Value<int> rowid,
+});
+typedef $$MockExamsTableUpdateCompanionBuilder = MockExamsCompanion Function({
+  Value<String> id,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<String> kind,
+  Value<String> title,
+  Value<String?> goalId,
+  Value<String?> sourceId,
+  Value<String?> planBlock,
+  Value<int> limitSeconds,
+  Value<int> elapsedSeconds,
+  Value<int?> finishedMillis,
+  Value<String> payload,
+  Value<int> rowid,
+});
+
+final class $$MockExamsTableReferences
+    extends BaseReferences<_$AppDatabase, $MockExamsTable, MockExamRow> {
+  $$MockExamsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$MockAnswersTable, List<MockAnswerRow>>
+  _mockAnswersRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.mockAnswers,
+    aliasName: 'mock_exams__id__mock_answers__mock_id',
+  );
+
+  $$MockAnswersTableProcessedTableManager get mockAnswersRefs {
+    final manager = $$MockAnswersTableTableManager(
+      $_db,
+      $_db.mockAnswers,
+    ).filter((f) => f.mockId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_mockAnswersRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$MockExamsTableFilterComposer
+    extends Composer<_$AppDatabase, $MockExamsTable> {
+  $$MockExamsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get goalId => $composableBuilder(
+    column: $table.goalId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceId => $composableBuilder(
+    column: $table.sourceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get planBlock => $composableBuilder(
+    column: $table.planBlock,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get limitSeconds => $composableBuilder(
+    column: $table.limitSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get elapsedSeconds => $composableBuilder(
+    column: $table.elapsedSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get finishedMillis => $composableBuilder(
+    column: $table.finishedMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> mockAnswersRefs(
+    Expression<bool> Function($$MockAnswersTableFilterComposer f) f,
+  ) {
+    final $$MockAnswersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.mockAnswers,
+      getReferencedColumn: (t) => t.mockId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MockAnswersTableFilterComposer(
+            $db: $db,
+            $table: $db.mockAnswers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$MockExamsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MockExamsTable> {
+  $$MockExamsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get goalId => $composableBuilder(
+    column: $table.goalId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceId => $composableBuilder(
+    column: $table.sourceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get planBlock => $composableBuilder(
+    column: $table.planBlock,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get limitSeconds => $composableBuilder(
+    column: $table.limitSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get elapsedSeconds => $composableBuilder(
+    column: $table.elapsedSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get finishedMillis => $composableBuilder(
+    column: $table.finishedMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MockExamsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MockExamsTable> {
+  $$MockExamsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get goalId =>
+      $composableBuilder(column: $table.goalId, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceId =>
+      $composableBuilder(column: $table.sourceId, builder: (column) => column);
+
+  GeneratedColumn<String> get planBlock =>
+      $composableBuilder(column: $table.planBlock, builder: (column) => column);
+
+  GeneratedColumn<int> get limitSeconds => $composableBuilder(
+    column: $table.limitSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get elapsedSeconds => $composableBuilder(
+    column: $table.elapsedSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get finishedMillis => $composableBuilder(
+    column: $table.finishedMillis,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  Expression<T> mockAnswersRefs<T extends Object>(
+    Expression<T> Function($$MockAnswersTableAnnotationComposer a) f,
+  ) {
+    final $$MockAnswersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.mockAnswers,
+      getReferencedColumn: (t) => t.mockId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MockAnswersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.mockAnswers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$MockExamsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MockExamsTable,
+          MockExamRow,
+          $$MockExamsTableFilterComposer,
+          $$MockExamsTableOrderingComposer,
+          $$MockExamsTableAnnotationComposer,
+          $$MockExamsTableCreateCompanionBuilder,
+          $$MockExamsTableUpdateCompanionBuilder,
+          (MockExamRow, $$MockExamsTableReferences),
+          MockExamRow,
+          PrefetchHooks Function({bool mockAnswersRefs})
+        > {
+  $$MockExamsTableTableManager(_$AppDatabase db, $MockExamsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MockExamsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MockExamsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MockExamsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> goalId = const Value.absent(),
+                Value<String?> sourceId = const Value.absent(),
+                Value<String?> planBlock = const Value.absent(),
+                Value<int> limitSeconds = const Value.absent(),
+                Value<int> elapsedSeconds = const Value.absent(),
+                Value<int?> finishedMillis = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MockExamsCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                kind: kind,
+                title: title,
+                goalId: goalId,
+                sourceId: sourceId,
+                planBlock: planBlock,
+                limitSeconds: limitSeconds,
+                elapsedSeconds: elapsedSeconds,
+                finishedMillis: finishedMillis,
+                payload: payload,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String kind,
+                required String title,
+                Value<String?> goalId = const Value.absent(),
+                Value<String?> sourceId = const Value.absent(),
+                Value<String?> planBlock = const Value.absent(),
+                required int limitSeconds,
+                Value<int> elapsedSeconds = const Value.absent(),
+                Value<int?> finishedMillis = const Value.absent(),
+                required String payload,
+                Value<int> rowid = const Value.absent(),
+              }) => MockExamsCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                kind: kind,
+                title: title,
+                goalId: goalId,
+                sourceId: sourceId,
+                planBlock: planBlock,
+                limitSeconds: limitSeconds,
+                elapsedSeconds: elapsedSeconds,
+                finishedMillis: finishedMillis,
+                payload: payload,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MockExamsTable, MockExamRow>(table),
+                  $$MockExamsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({mockAnswersRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (mockAnswersRefs) db.mockAnswers],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (mockAnswersRefs)
+                    await $_getPrefetchedDataByColumns<
+                      MockExamRow,
+                      $MockExamsTable,
+                      MockAnswerRow,
+                      $MockAnswersTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$MockExamsTableReferences
+                          ._mockAnswersRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$MockExamsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).mockAnswersRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'mock_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$MockExamsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MockExamsTable,
+      MockExamRow,
+      $$MockExamsTableFilterComposer,
+      $$MockExamsTableOrderingComposer,
+      $$MockExamsTableAnnotationComposer,
+      $$MockExamsTableCreateCompanionBuilder,
+      $$MockExamsTableUpdateCompanionBuilder,
+      (MockExamRow, $$MockExamsTableReferences),
+      MockExamRow,
+      PrefetchHooks Function({bool mockAnswersRefs})
+    >;
+typedef $$MockAnswersTableCreateCompanionBuilder =
+    MockAnswersCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      required String mockId,
+      required int position,
+      Value<String?> questionId,
+      Value<String?> content,
+      required String subjectKey,
+      required int block,
+      Value<String?> expected,
+      Value<String?> selected,
+      Value<bool> guessed,
+      Value<int> seconds,
+      Value<int> rowid,
+    });
+typedef $$MockAnswersTableUpdateCompanionBuilder =
+    MockAnswersCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> mockId,
+      Value<int> position,
+      Value<String?> questionId,
+      Value<String?> content,
+      Value<String> subjectKey,
+      Value<int> block,
+      Value<String?> expected,
+      Value<String?> selected,
+      Value<bool> guessed,
+      Value<int> seconds,
+      Value<int> rowid,
+    });
+
+final class $$MockAnswersTableReferences
+    extends BaseReferences<_$AppDatabase, $MockAnswersTable, MockAnswerRow> {
+  $$MockAnswersTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $MockExamsTable _mockIdTable(_$AppDatabase db) =>
+      db.mockExams.createAlias('mock_answers__mock_id__mock_exams__id');
+
+  $$MockExamsTableProcessedTableManager get mockId {
+    final $_column = $_itemColumn<String>('mock_id')!;
+
+    final manager = $$MockExamsTableTableManager(
+      $_db,
+      $_db.mockExams,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_mockIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PracticeQuestionsTable _questionIdTable(_$AppDatabase db) => db
+      .practiceQuestions
+      .createAlias('mock_answers__question_id__practice_questions__id');
+
+  $$PracticeQuestionsTableProcessedTableManager? get questionId {
+    final $_column = $_itemColumn<String>('question_id');
+    if ($_column == null) return null;
+    final manager = $$PracticeQuestionsTableTableManager(
+      $_db,
+      $_db.practiceQuestions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_questionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$MockAnswersTableFilterComposer
+    extends Composer<_$AppDatabase, $MockAnswersTable> {
+  $$MockAnswersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subjectKey => $composableBuilder(
+    column: $table.subjectKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get block => $composableBuilder(
+    column: $table.block,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get expected => $composableBuilder(
+    column: $table.expected,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get selected => $composableBuilder(
+    column: $table.selected,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get guessed => $composableBuilder(
+    column: $table.guessed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seconds => $composableBuilder(
+    column: $table.seconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$MockExamsTableFilterComposer get mockId {
+    final $$MockExamsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.mockId,
+      referencedTable: $db.mockExams,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MockExamsTableFilterComposer(
+            $db: $db,
+            $table: $db.mockExams,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PracticeQuestionsTableFilterComposer get questionId {
+    final $$PracticeQuestionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.questionId,
+      referencedTable: $db.practiceQuestions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PracticeQuestionsTableFilterComposer(
+            $db: $db,
+            $table: $db.practiceQuestions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MockAnswersTableOrderingComposer
+    extends Composer<_$AppDatabase, $MockAnswersTable> {
+  $$MockAnswersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get subjectKey => $composableBuilder(
+    column: $table.subjectKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get block => $composableBuilder(
+    column: $table.block,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get expected => $composableBuilder(
+    column: $table.expected,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get selected => $composableBuilder(
+    column: $table.selected,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get guessed => $composableBuilder(
+    column: $table.guessed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get seconds => $composableBuilder(
+    column: $table.seconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$MockExamsTableOrderingComposer get mockId {
+    final $$MockExamsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.mockId,
+      referencedTable: $db.mockExams,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MockExamsTableOrderingComposer(
+            $db: $db,
+            $table: $db.mockExams,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PracticeQuestionsTableOrderingComposer get questionId {
+    final $$PracticeQuestionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.questionId,
+      referencedTable: $db.practiceQuestions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PracticeQuestionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.practiceQuestions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MockAnswersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MockAnswersTable> {
+  $$MockAnswersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+
+  GeneratedColumn<String> get subjectKey => $composableBuilder(
+    column: $table.subjectKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get block =>
+      $composableBuilder(column: $table.block, builder: (column) => column);
+
+  GeneratedColumn<String> get expected =>
+      $composableBuilder(column: $table.expected, builder: (column) => column);
+
+  GeneratedColumn<String> get selected =>
+      $composableBuilder(column: $table.selected, builder: (column) => column);
+
+  GeneratedColumn<bool> get guessed =>
+      $composableBuilder(column: $table.guessed, builder: (column) => column);
+
+  GeneratedColumn<int> get seconds =>
+      $composableBuilder(column: $table.seconds, builder: (column) => column);
+
+  $$MockExamsTableAnnotationComposer get mockId {
+    final $$MockExamsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.mockId,
+      referencedTable: $db.mockExams,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MockExamsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.mockExams,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PracticeQuestionsTableAnnotationComposer get questionId {
+    final $$PracticeQuestionsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.questionId,
+          referencedTable: $db.practiceQuestions,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PracticeQuestionsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.practiceQuestions,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$MockAnswersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MockAnswersTable,
+          MockAnswerRow,
+          $$MockAnswersTableFilterComposer,
+          $$MockAnswersTableOrderingComposer,
+          $$MockAnswersTableAnnotationComposer,
+          $$MockAnswersTableCreateCompanionBuilder,
+          $$MockAnswersTableUpdateCompanionBuilder,
+          (MockAnswerRow, $$MockAnswersTableReferences),
+          MockAnswerRow,
+          PrefetchHooks Function({bool mockId, bool questionId})
+        > {
+  $$MockAnswersTableTableManager(_$AppDatabase db, $MockAnswersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MockAnswersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MockAnswersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MockAnswersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> mockId = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String?> questionId = const Value.absent(),
+                Value<String?> content = const Value.absent(),
+                Value<String> subjectKey = const Value.absent(),
+                Value<int> block = const Value.absent(),
+                Value<String?> expected = const Value.absent(),
+                Value<String?> selected = const Value.absent(),
+                Value<bool> guessed = const Value.absent(),
+                Value<int> seconds = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MockAnswersCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                mockId: mockId,
+                position: position,
+                questionId: questionId,
+                content: content,
+                subjectKey: subjectKey,
+                block: block,
+                expected: expected,
+                selected: selected,
+                guessed: guessed,
+                seconds: seconds,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String mockId,
+                required int position,
+                Value<String?> questionId = const Value.absent(),
+                Value<String?> content = const Value.absent(),
+                required String subjectKey,
+                required int block,
+                Value<String?> expected = const Value.absent(),
+                Value<String?> selected = const Value.absent(),
+                Value<bool> guessed = const Value.absent(),
+                Value<int> seconds = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MockAnswersCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                mockId: mockId,
+                position: position,
+                questionId: questionId,
+                content: content,
+                subjectKey: subjectKey,
+                block: block,
+                expected: expected,
+                selected: selected,
+                guessed: guessed,
+                seconds: seconds,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MockAnswersTable, MockAnswerRow>(table),
+                  $$MockAnswersTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({mockId = false, questionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (mockId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.mockId,
+                        referencedTable: $$MockAnswersTableReferences
+                            ._mockIdTable(db),
+                        referencedColumn: $$MockAnswersTableReferences
+                            ._mockIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (questionId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.questionId,
+                        referencedTable: $$MockAnswersTableReferences
+                            ._questionIdTable(db),
+                        referencedColumn: $$MockAnswersTableReferences
+                            ._questionIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$MockAnswersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MockAnswersTable,
+      MockAnswerRow,
+      $$MockAnswersTableFilterComposer,
+      $$MockAnswersTableOrderingComposer,
+      $$MockAnswersTableAnnotationComposer,
+      $$MockAnswersTableCreateCompanionBuilder,
+      $$MockAnswersTableUpdateCompanionBuilder,
+      (MockAnswerRow, $$MockAnswersTableReferences),
+      MockAnswerRow,
+      PrefetchHooks Function({bool mockId, bool questionId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6613,4 +9389,8 @@ class $AppDatabaseManager {
       $$PracticeQuestionsTableTableManager(_db, _db.practiceQuestions);
   $$PracticeAttemptsTableTableManager get practiceAttempts =>
       $$PracticeAttemptsTableTableManager(_db, _db.practiceAttempts);
+  $$MockExamsTableTableManager get mockExams =>
+      $$MockExamsTableTableManager(_db, _db.mockExams);
+  $$MockAnswersTableTableManager get mockAnswers =>
+      $$MockAnswersTableTableManager(_db, _db.mockAnswers);
 }

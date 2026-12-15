@@ -182,7 +182,7 @@ void main() {
 
   for (final partial in [false, true]) {
     test(
-      'v2 migra para v4 e preserva dados (migração parcial: $partial)',
+      'v2 migra para v5 e preserva dados (migração parcial: $partial)',
       () async {
         final dir = await Directory.systemTemp.createTemp('efetivei-v2-');
         addTearDown(() => dir.delete(recursive: true));
@@ -212,6 +212,8 @@ void main() {
         ]) {
           await old.customStatement('alter table goals drop column $c');
         }
+        await old.customStatement('drop table mock_answers');
+        await old.customStatement('drop table mock_exams');
         await old.customStatement('drop table practice_attempts');
         await old.customStatement('drop table practice_questions');
         await old.customStatement('pragma user_version=2');
@@ -225,7 +227,7 @@ void main() {
         expect(
           (await next.customSelect('PRAGMA user_version').getSingle())
               .read<int>('user_version'),
-          4,
+          5,
         );
         expect(g.levels['pt'], SubjectLevel.hard);
         expect(await migrated.onboardingSeen(), true);

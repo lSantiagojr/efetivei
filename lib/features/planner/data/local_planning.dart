@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../catalog/domain/exam_catalog.dart';
 import '../../goal/data/catalog_seed.dart';
 import '../../goal/domain/goal.dart';
+import '../../mock/domain/mock_exam.dart';
 import '../../questions/data/practice_store.dart';
 import '../../study/domain/catalog.dart';
 import '../domain/study_activity.dart';
@@ -28,7 +29,7 @@ StudyInsights localStudyInsights({
         subjectKey: q.subjectKey,
         topic: q.topic,
         attempted: 1,
-        successful: a.expected == a.selected ? 1 : 0,
+        successful: a.mastered ? 1 : 0,
       );
     }
   }
@@ -67,16 +68,18 @@ String _canonicalTopic(String text) {
   };
 }
 
-Map<String, StudyInventory> localInventory({
-  required Goal goal,
-  required PracticeSnapshot bank,
-  required ExamCatalog catalog,
-  Map<String, List<String>> syllabus = const {},
-  Map<String, num> weights = const {},
-  Map<String, List<String>> manualReviews = const {},
+/// Simulado montado na hora pelo app; o cronograma só guarda a duração.
+const appMockId = 'app';
+
+/// Abaixo disso nem o diagnóstico mais curto se sustenta.
+const _minMockQuestions = 20;
+
+/// Matéria do objetivo → matérias do banco de questões. Vazio sem vínculo.
+Map<String, List<String>> bankSubjects(
+  Goal goal,
+  ExamCatalog catalog, {
   Map<String, String> customNames = const {},
   Map<String, String> subjectLinks = const {},
-  String? questionProfile,
 }) {
   final initial = [
     for (final (id, name, _) in catalogSeed) SubjectOption(id, name),
@@ -89,18 +92,7 @@ Map<String, StudyInventory> localInventory({
         catalogId: subject.id,
       ).option(initial).id: subject.id,
   };
-  final topics = <String, Set<String>>{};
-  final errors = <String, Set<String>>{};
-  for (final q in bank.questions) {
-    if (q.deletedAt != null) continue;
-    if (questionProfile != null) {
-      final profiles = jsonDecode(q.payload)['profiles'] as Map?;
-      if (profiles?[questionProfile] == null) continue;
-    }
-    (topics[q.subjectKey] ??= {}).add(q.topic);
-    if (bank.missed(q.id)) (errors[q.subjectKey] ??= {}).add(q.topic);
-  }
-  final links = <String, List<String>>{
+  return <String, List<String>>{
     for (final key in goal.levels.keys)
       key: switch (subjectLinks[key] ??
           goal.draftSubjects[key]?.catalogId ??
@@ -112,6 +104,36 @@ Map<String, StudyInventory> localInventory({
         ),
       },
   };
+}
+
+Map<String, StudyInventory> localInventory({
+  required Goal goal,
+  required PracticeSnapshot bank,
+  required ExamCatalog catalog,
+  Map<String, List<String>> syllabus = const {},
+  Map<String, num> weights = const {},
+  Map<String, List<String>> manualReviews = const {},
+  Map<String, String> customNames = const {},
+  Map<String, String> subjectLinks = const {},
+  String? questionProfile,
+}) {
+  final topics = <String, Set<String>>{};
+  final errors = <String, Set<String>>{};
+  for (final q in bank.questions) {
+    if (q.deletedAt != null) continue;
+    if (questionProfile != null) {
+      final profiles = jsonDecode(q.payload)['profiles'] as Map?;
+      if (profiles?[questionProfile] == null) continue;
+    }
+    (topics[q.subjectKey] ??= {}).add(q.topic);
+    if (bank.missed(q.id)) (errors[q.subjectKey] ??= {}).add(q.topic);
+  }
+  final links = bankSubjects(
+    goal,
+    catalog,
+    customNames: customNames,
+    subjectLinks: subjectLinks,
+  );
   final exam = goal.catalogExamId == null
       ? null
       : catalog.exam(goal.catalogExamId!);
@@ -172,6 +194,26 @@ Map<String, StudyInventory> localInventory({
     return null;
   }
 
+  final linked = links.values.expand((ids) => ids).toSet();
+  final pool = bank.questions
+      .where((q) => q.deletedAt == null && linked.contains(q.subjectKey))
+      .length;
+  final counted = exam == null
+      ? 0
+      : exam.blocks.isNotEmpty
+      ? exam.blocks.fold<int>(0, (sum, b) => sum + b.questions)
+      : exam.questions.values.fold<int>(0, (a, b) => a + b);
+  final mocks = {
+    if (pool >= _minMockQuestions)
+      appMockId:
+          goal.durationMinutes ??
+          exam?.durationMinutes ??
+          estimatedMinutes(
+            counted == 0 ? 60 : counted,
+            essay: goal.essay == true,
+          ),
+  };
+
   final result = <String, StudyInventory>{};
   for (final key in goal.levels.keys) {
     final draft = goal.draftSubjects[key];
@@ -195,11 +237,7 @@ Map<String, StudyInventory> localInventory({
         continue;
       }
       studied.add(q.topic);
-      answered.add((
-        attempt.answeredMillis,
-        attempt.expected == attempt.selected,
-        q.topic,
-      ));
+      answered.add((attempt.answeredMillis, attempt.mastered, q.topic));
     }
     final since =
         answered.fold(0, (latest, a) => a.$1 > latest ? a.$1 : latest) -
@@ -278,6 +316,7 @@ Map<String, StudyInventory> localInventory({
           ],
       },
       spacedReviewTopics: reviews,
+      mockExams: mocks,
     );
   }
   return Map.unmodifiable(result);

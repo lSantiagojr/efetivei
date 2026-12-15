@@ -77,6 +77,51 @@ class PracticeAttempts extends Table with SyncColumns {
   TextColumn get expected => text()();
   TextColumn get mode => text()();
   IntColumn get answeredMillis => integer()();
+
+  /// O aluno marcou "chutei": acerto assim não prova domínio.
+  BoolColumn get guessed => boolean().withDefault(const Constant(false))();
+}
+
+/// Prova em andamento ou finalizada. [payload] guarda blocos e avisos.
+@DataClassName('MockExamRow')
+class MockExams extends Table with SyncColumns {
+  TextColumn get kind => text()();
+  TextColumn get title => text()();
+  TextColumn get goalId => text().nullable()();
+
+  /// Prova real de origem; nulo no simulado montado pelo app.
+  TextColumn get sourceId => text().nullable()();
+
+  /// Bloco do cronograma que abriu a prova.
+  TextColumn get planBlock => text().nullable()();
+  IntColumn get limitSeconds => integer()();
+  IntColumn get elapsedSeconds => integer().withDefault(const Constant(0))();
+  IntColumn get finishedMillis => integer().nullable()();
+  TextColumn get payload => text()();
+}
+
+@DataClassName('MockAnswerRow')
+@TableIndex(
+  name: 'mock_answer_position',
+  columns: {#mockId, #position},
+  unique: true,
+)
+class MockAnswers extends Table with SyncColumns {
+  TextColumn get mockId => text().references(MockExams, #id)();
+  IntColumn get position => integer()();
+
+  /// Nulo em questão anulada, que traz o texto em [content].
+  TextColumn get questionId =>
+      text().nullable().references(PracticeQuestions, #id)();
+  TextColumn get content => text().nullable()();
+  TextColumn get subjectKey => text()();
+  IntColumn get block => integer()();
+
+  /// Gabarito congelado na montagem; nulo é questão anulada.
+  TextColumn get expected => text().nullable()();
+  TextColumn get selected => text().nullable()();
+  BoolColumn get guessed => boolean().withDefault(const Constant(false))();
+  IntColumn get seconds => integer().withDefault(const Constant(0))();
 }
 
 @DriftDatabase(
@@ -88,6 +133,8 @@ class PracticeAttempts extends Table with SyncColumns {
     GoalSubjects,
     PracticeQuestions,
     PracticeAttempts,
+    MockExams,
+    MockAnswers,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -103,7 +150,7 @@ class AppDatabase extends _$AppDatabase {
             ),
       );
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -141,6 +188,13 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(practiceQuestions);
         await m.createTable(practiceAttempts);
         await m.createIndex(attemptsQuestion);
+      } else if (from == 4) {
+        await m.addColumn(practiceAttempts, practiceAttempts.guessed);
+      }
+      if (from < 5) {
+        await m.createTable(mockExams);
+        await m.createTable(mockAnswers);
+        await m.createIndex(mockAnswerPosition);
       }
       await _seedCatalog();
     }),

@@ -1,0 +1,313 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/actions/actions.dart';
+import '../../goal/ui/goal_scope.dart';
+import '../../questions/data/practice_store.dart';
+import '../../questions/domain/practice_queue.dart' show PracticeQuestion;
+import '../../study/ui/study_scope.dart';
+import '../domain/mock_exam.dart';
+import 'mock_format.dart';
+import 'widgets/question_view.dart';
+
+/// Resultado de um simulado encerrado. [fresh] indica que ele acabou de ser
+/// finalizado: só então [onFinished] é chamado, uma vez, para o cronograma.
+class MockResultScreen extends StatefulWidget {
+  const MockResultScreen({
+    super.key,
+    required this.session,
+    this.onFinished,
+    this.fresh = false,
+    this.timedOut = false,
+  });
+  final MockSession session;
+  final ValueChanged<MockSession>? onFinished;
+  final bool fresh, timedOut;
+
+  @override
+  State<MockResultScreen> createState() => _MockResultScreenState();
+}
+
+class _MockResultScreenState extends State<MockResultScreen> {
+  PracticeSnapshot? _bank;
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.fresh) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onFinished?.call(widget.session);
+      });
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loaded) return;
+    _loaded = true;
+    _load();
+  }
+
+  Future<void> _load() async {
+    final result = await StudyScope.of(context).registry
+        .run('practice.open', true);
+    if (!mounted) return;
+    if (result case ActionSuccess(:final value)) {
+      setState(() => _bank = value as PracticeSnapshot);
+    }
+  }
+
+  String _subject(String key) {
+    for (final q in _bank?.questions ?? const <PracticeQuestion>[]) {
+      if (q.subjectKey == key) return q.subjectLabel;
+    }
+    return GoalScope.of(context).subjectName(key);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context), scheme = theme.colorScheme;
+    final session = widget.session, result = MockResult(session);
+    final total = result.total, minimums = result.reachedMinimums;
+    final review = [
+      for (final e in session.entries)
+        if (!e.item.annulled && !e.correct) e,
+    ];
+    Widget stat(IconData icon, String text) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text)),
+        ],
+      ),
+    );
+    Widget section(String title) => Padding(
+      padding: const EdgeInsets.only(top: 20, bottom: 8),
+      child: Text(title, style: theme.textTheme.titleMedium),
+    );
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          'Resultado · ${session.title}',
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+              children: [
+                Text(
+                  originLabel(session.kind),
+                  style: theme.textTheme.labelLarge,
+                ),
+                if (widget.timedOut) ...[
+                  const SizedBox(height: 8),
+                  stat(
+                    Icons.timer_off_outlined,
+                    'O tempo acabou e a prova foi finalizada sozinha.',
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '${total.correct} de ${total.total} acertos',
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                ),
+                if (minimums != null) ...[
+                  const SizedBox(height: 12),
+                  stat(
+                    minimums
+                        ? Icons.check_circle_outline
+                        : Icons.cancel_outlined,
+                    minimums
+                        ? 'Mínimo de cada bloco atingido nesta prova.'
+                        : 'Mínimo não atingido em ao menos um bloco.',
+                  ),
+                  Text(
+                    'É só um retrato desta prova: não indica aprovação.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+                section('Por bloco'),
+                for (final (block, tally) in result.blocks)
+                  _BlockRow(block: block, tally: tally),
+                section('Por matéria'),
+                for (final MapEntry(:key, :value) in result.subjects.entries)
+                  stat(
+                    Icons.menu_book_outlined,
+                    '${_subject(key)}: ${value.correct} de ${value.total}',
+                  ),
+                section('Resumo'),
+                stat(
+                  Icons.timer_outlined,
+                  'Tempo: ${formatClock(session.elapsedSeconds)}',
+                ),
+                stat(Icons.cancel_outlined, 'Erros: ${total.wrong}'),
+                stat(Icons.crop_square, 'Em branco: ${total.blank}'),
+                stat(Icons.help_outline, 'Chutes: ${total.guessed}'),
+                stat(Icons.check, 'Chutes certos: ${total.guessedCorrect}'),
+                stat(Icons.block, 'Anuladas: ${total.annulled}'),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: review.isEmpty || _bank == null
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                _ReviewScreen(entries: review, bank: _bank!),
+                          ),
+                        ),
+                  icon: const Icon(Icons.fact_check_outlined),
+                  label: Text(
+                    review.isEmpty ? 'Sem erros para revisar' : 'Revisar erros',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BlockRow extends StatelessWidget {
+  const _BlockRow({required this.block, required this.tally});
+  final MockBlock block;
+  final MockTally tally;
+
+  @override
+  Widget build(BuildContext context) {
+    final reached = MockResult.reached(block, tally);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            reached == null
+                ? Icons.remove
+                : reached
+                ? Icons.check_circle_outline
+                : Icons.cancel_outlined,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '${block.name}: ${tally.correct} de ${tally.total}'
+              '${block.minimum == null ? '' : ' · mínimo ${block.minimum}'
+                        '${reached! ? ' atingido' : ' não atingido'}'}',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewScreen extends StatelessWidget {
+  const _ReviewScreen({required this.entries, required this.bank});
+  final List<MockEntry> entries;
+  final PracticeSnapshot bank;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context), scheme = theme.colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Revisar erros')),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: ListView.separated(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+              itemCount: entries.length,
+              separatorBuilder: (_, _) => const Divider(height: 32),
+              itemBuilder: (c, i) {
+                final e = entries[i];
+                final d = questionDetails(e, bank);
+                final options = <String, String>{
+                  if (d?['options'] case final Map o)
+                    for (final x in o.entries)
+                      x.key as String: x.value as String,
+                };
+                String describe(String? key) =>
+                    key == null ? 'Em branco' : '$key — ${options[key] ?? ''}';
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Questão ${e.position + 1}',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    if (d == null)
+                      const Text('Questão indisponível neste aparelho.')
+                    else
+                      QuestionView(details: d),
+                    const SizedBox(height: 12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.cancel_outlined, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Sua resposta: ${describe(e.selected)}'
+                            '${e.guessed ? ' (chute)' : ''}',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.check_circle_outline, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text('Gabarito: ${describe(e.item.expected)}'),
+                        ),
+                      ],
+                    ),
+                    if (d?['explanation'] case final String text) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text('Comentário: $text'),
+                      ),
+                    ],
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

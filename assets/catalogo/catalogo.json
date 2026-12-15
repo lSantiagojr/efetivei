@@ -970,6 +970,19 @@
    "id": "defesa-civil",
    "nome": "Proteção e defesa civil",
    "topicos": []
+  },
+  {
+   "id": "psicoped",
+   "nome": "Psicopedagogia",
+   "topicos": [
+    "Fundamentos da psicopedagogia",
+    "Sujeito da aprendizagem",
+    "Dificuldades de aprendizagem",
+    "Diagnóstico e intervenção psicopedagógica",
+    "Educação inclusiva",
+    "Ética profissional",
+    "Relação com alunos e famílias"
+   ]
   }
  ],
  "concursos": [
@@ -3319,6 +3332,65 @@
     "ing"
    ],
    "fonte": "https://www.inscricao.marinha.mil.br/marinha/home/upload/2026/Aprendizes-Marinheiros%20(CPAEAM)/Edital%20-%20CPAEAM%202026-006.pdf?id_file=10145"
+  },
+  {
+   "id": "prefeitura-boa-viagem-psicopedagogo",
+   "orgao": "Prefeitura de Boa Viagem (CE)",
+   "cargo": "Psicopedagogo",
+   "area": "educacao",
+   "nivel": "superior",
+   "bancas": [
+    "CETREDE"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": {
+    "peso": 1,
+    "pontos": 100,
+    "minimo": 50
+   },
+   "materias": [
+    "pt",
+    "mtm",
+    "real",
+    "atu",
+    "ped",
+    "psicoped"
+   ],
+   "questoesEstimadas": {
+    "pt": 13,
+    "mtm": 10,
+    "real": 3,
+    "atu": 4,
+    "ped": 10,
+    "psicoped": 20
+   },
+   "blocos": [
+    {
+     "nome": "Conhecimentos Gerais",
+     "materias": [
+      "pt",
+      "mtm",
+      "real",
+      "atu",
+      "ped"
+     ],
+     "questoes": 40,
+     "pontosPorQuestao": 2.5,
+     "peso": 1,
+     "minimoAcertos": 20
+    },
+    {
+     "nome": "Conhecimentos Específicos",
+     "materias": [
+      "psicoped"
+     ],
+     "questoes": 20,
+     "pontosPorQuestao": 5,
+     "peso": 3,
+     "minimoAcertos": 10
+    }
+   ],
+   "fonte": "https://cetredeneoconcursos.com.br/Concursos_PDF/105_Concurso/105_EditalA.pdf"
   }
  ]
 }
