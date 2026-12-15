@@ -413,10 +413,14 @@ class _BankRoundState extends State<_BankRound> {
                 if (d['notice'] != null) c.hint(d['notice']),
                 if (d['passage'] case final String text) ...[
                   gap,
-                  c.panel([Text(text)]),
+                  c.panel([ExamText(text, style: c.tt.bodyMedium)]),
                 ],
                 gap,
-                Text(d['prompt'], style: c.tt.titleMedium),
+                ExamText(
+                  d['prompt'],
+                  style: c.tt.titleMedium,
+                  figure: d['figure'],
+                ),
                 gap,
                 for (final item in options.entries)
                   Padding(

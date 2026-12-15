@@ -379,7 +379,15 @@ Future<void> _startBlock(BuildContext c, StudyCalendarBlock b) async {
       s.freeSubject = b.subjectKey;
       await c.push(_Free(block: b));
     case StudyActivity.mockExam:
-      c.message('A prova completa ainda não está disponível.');
+      await _openMock(
+        c,
+        block: b,
+        initial: switch (b.topic) {
+          diagnosticTopic => MockKind.diagnostic,
+          miniMockTopic => MockKind.mini,
+          _ => MockKind.full,
+        },
+      );
     // Feitos no papel: o motivo do bloco já é o roteiro.
     case StudyActivity.rubric:
     case StudyActivity.grading:
@@ -387,6 +395,125 @@ Future<void> _startBlock(BuildContext c, StudyCalendarBlock b) async {
     case StudyActivity.strategy:
       c.message(b.reason ?? _kind(b.activity));
   }
+}
+
+String _mockBlockKey(StudyCalendarBlock b) =>
+    '${b.date.toIso8601String().substring(0, 10)}#${b.startMinute}';
+
+/// Abre o simulado. Ao finalizar, conclui o bloco que o originou, mesmo que
+/// a prova tenha sido retomada por outra tela, e oferece refazer a semana.
+Future<void> _openMock(
+  BuildContext c, {
+  StudyCalendarBlock? block,
+  MockKind? initial,
+}) async {
+  // A tela de origem pode ser reconstruída enquanto a prova está aberta.
+  final root = Navigator.of(c, rootNavigator: true).context;
+  MockSession? done;
+  Future<bool>? completing;
+  await root.push<void>(
+    MockHubScreen(
+      planBlock: block == null ? null : _mockBlockKey(block),
+      minutes: block?.minutes,
+      initial: initial,
+      onFinished: (session) {
+        done = session;
+        completing = _completeMockBlock(root, session);
+      },
+    ),
+  );
+  if (done == null) return;
+  final completed = await completing!;
+  if (!root.mounted) return;
+  if (completed) root.message('Simulado concluído no cronograma.');
+  await _offerReplan(root);
+}
+
+Future<bool> _completeMockBlock(BuildContext c, MockSession session) async {
+  final planner = c.s.planner, goal = GoalScope.of(c).goal;
+  final plan = planner.latest;
+  if (session.planBlock == null ||
+      session.goalId != goal?.id ||
+      goal == null ||
+      plan == null) {
+    return false;
+  }
+  final today = planDay(c.s.now());
+  final block = plan.blocks
+      .where(
+        (b) =>
+            b.activity == StudyActivity.mockExam &&
+            b.state != CalendarBlockState.completed &&
+            !b.date.isAfter(today) &&
+            _mockBlockKey(b) == session.planBlock,
+      )
+      .firstOrNull;
+  if (block == null) return false;
+  final edit = completePlanBlock(plan.blocks, (
+    date: block.date,
+    startMinute: block.startMinute,
+  ));
+  if (edit.conflict != null) return false;
+  return planner.save(
+    goal,
+    SavedPlan(
+      goalId: plan.goalId,
+      routine: plan.routine,
+      startDate: plan.startDate,
+      blocks: edit.blocks,
+      nextCursor: plan.nextCursor,
+    ),
+    planner.revision,
+  );
+}
+
+Future<void> _offerReplan(BuildContext c) async {
+  final planner = c.s.planner, goal = GoalScope.of(c).goal;
+  final plan = planner.latest, now = c.s.now();
+  if (goal == null ||
+      plan == null ||
+      !covers(plan, now) ||
+      (goal.examDate != null &&
+          !planDay(now).isBefore(planDay(goal.examDate!)))) {
+    return;
+  }
+  final yes = await showDialog<bool>(
+    context: c,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Ajustar os próximos dias?'),
+      content: const Text(
+        'O cronograma pode usar o resultado do simulado para dar mais tempo '
+        'ao que você errou. Você vê a prévia antes de aplicar.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Agora não'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Ver prévia'),
+        ),
+      ],
+    ),
+  );
+  if (yes != true || !c.mounted) return;
+  final revision = planner.revision;
+  final inventory = await planner.inventory(goal);
+  if (!c.mounted) return;
+  if (inventory == null) {
+    c.message('Não foi possível ler o acervo. Tente novamente.');
+    return;
+  }
+  final proposal = buildPlan(
+    goal: goal,
+    routine: plan.routine,
+    now: now,
+    inventory: inventory,
+    previous: plan,
+    history: planner.allBlocks,
+  );
+  await _preview(c, goal, proposal.plan, revision, issues: proposal.issues);
 }
 
 Future<void> _blockActions(BuildContext c, StudyCalendarBlock b) async {

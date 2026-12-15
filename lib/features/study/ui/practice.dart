@@ -91,82 +91,29 @@ class _Practice extends StatelessWidget {
 }
 
 Future<void> _tool(BuildContext c, int i) async {
-  final title = entries('TOOLS')[i]['n'] as String;
-  final qs = entries('QUESTIONS');
-  // Simulado e provas por banca dependem do objetivo; sem ele, modo Geral.
-  final needs = switch (i) {
-    1 => (const [GoalField.board, GoalField.subjects], 'o simulado'),
-    4 => (const [GoalField.board], 'as provas da sua banca'),
-    _ => null,
-  };
-  if (needs != null && !await ensureGoal(c, needs.$1, needs.$2)) return;
+  // O simulado personalizado depende do objetivo; a prova real, não.
+  if (i == 1 &&
+      !await ensureGoal(c, const [
+        GoalField.board,
+        GoalField.subjects,
+      ], 'o simulado')) {
+    return;
+  }
   if (!c.mounted) return;
-  final goals = GoalScope.of(c), goal = goals.goal;
-  final board = goal?.boardLabel ?? generalBoard;
+  final goal = GoalScope.of(c).goal;
   switch (i) {
     case 0:
       c.push(
         BankPracticeScreen(subjects: goal?.levels.keys.toList() ?? const []),
       );
     case 1:
-      c.page(
-        title,
-        (c) => c.list([
-          c.panel([
-            c.hint('SIMULADO COMPLETO'),
-            c.label(goal?.title ?? 'Simulado $generalBoard'),
-            const Text('60 questões · 3 horas · gabarito ao finalizar'),
-            gap,
-            c.hint('Demonstração com 6 questões fictícias em 12 minutos.'),
-          ]),
-          c.label('Matérias'),
-          Text(
-            goal == null || goal.levels.isEmpty
-                ? 'Matérias comuns: Português, Raciocínio lógico e Informática'
-                : goal.levels.keys.map(goals.subjectName).join(', '),
-          ),
-          gap,
-          c.action(
-            'Experimentar a prova',
-            () => c.push(
-              _Quiz(
-                title: title,
-                ids: List.generate(qs.length, (i) => i),
-                exam: true,
-              ),
-            ),
-            icon: Icons.timer_outlined,
-          ),
-        ]),
-      );
+      await _openMock(c);
     case 2:
       c.push(const _Cards());
     case 3:
       _workshop(c);
     case 4:
-      c.page(
-        title,
-        (c) => c.list([
-          c.hint('Provas ilustrativas · questões fictícias'),
-          for (final (index, name) in [
-            'Prova ilustrativa A',
-            'Prova ilustrativa B',
-            'Prova ilustrativa C',
-          ].indexed)
-            c.line(
-              Icons.description_outlined,
-              name,
-              'Estilo $board · 6 exemplos',
-              i: 4,
-              tap: () => c.push(
-                _Quiz(
-                  title: name,
-                  ids: List.generate(qs.length, (j) => (j + index) % qs.length),
-                ),
-              ),
-            ),
-        ]),
-      );
+      await _openMock(c, initial: MockKind.real);
     case 5:
     case 7:
       c.push(BankPracticeScreen(mode: i == 5 ? 'errors' : 'favorites'));
@@ -176,15 +123,9 @@ Future<void> _tool(BuildContext c, int i) async {
 }
 
 class _Quiz extends StatefulWidget {
-  const _Quiz({
-    required this.title,
-    required this.ids,
-    this.exam = false,
-    this.room,
-  });
+  const _Quiz({required this.title, required this.ids, this.room});
   final List<int> ids;
   final String title;
-  final bool exam;
   final Room? room;
   @override
   State<_Quiz> createState() => _QuizState();
@@ -194,26 +135,20 @@ class _QuizState extends State<_Quiz> {
   int step = 0, points = 0;
   int? chosen;
   bool answered = false, initialized = false;
-  DateTime? end;
   Timer? timer;
-  final results = <int>[];
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (initialized) return;
     initialized = true;
     final s = context.s;
-    if (widget.exam) {
-      end = s.now().add(const Duration(minutes: 12));
-    }
     final room = widget.room;
     room?.begin(s.now());
-    if (end != null || room != null) {
+    if (room != null) {
       timer = Timer.periodic(const Duration(milliseconds: 500), (_) {
         if (!mounted) return;
         setState(() {
-          room?.advanceClock(s.now());
-          if (end != null && !s.now().isBefore(end!)) step = widget.ids.length;
+          room.advanceClock(s.now());
         });
       });
     }
@@ -245,20 +180,7 @@ class _QuizState extends State<_Quiz> {
         body: c.list([
           c.heading(room == null ? 'Resultado' : 'Resultado da turma'),
           if (room == null) ...[
-            c.panel([
-              Text('$points de $n acertos', style: c.tt.headlineSmall),
-              if (widget.exam) c.hint('Sem resposta · ${n - results.length}'),
-            ]),
-            if (widget.exam)
-              for (final (i, id) in widget.ids.indexed)
-                c.line(
-                  i < results.length &&
-                          results[i] == entries('QUESTIONS')[id]['ok']
-                      ? Icons.check
-                      : Icons.close,
-                  'Questão ${i + 1} · gabarito ${"ABCDE"[entries("QUESTIONS")[id]["ok"]]}',
-                  entries('QUESTIONS')[id]['x'],
-                ),
+            c.panel([Text('$points de $n acertos', style: c.tt.headlineSmall)]),
           ] else if (room.anonymous)
             c.panel([
               c.hint('Modo anônimo · sem ranking'),
@@ -284,7 +206,7 @@ class _QuizState extends State<_Quiz> {
         key = q['ok'] as int;
     final locked = room?.locked ?? answered,
         choice = room == null ? chosen : room.selected;
-    final remaining = room != null && room.seconds > 0 ? room.next : end;
+    final remaining = room != null && room.seconds > 0 ? room.next : null;
     void next() {
       chosen = null;
       answered = false;
@@ -301,18 +223,9 @@ class _QuizState extends State<_Quiz> {
           next();
           return;
         }
-        if (end != null && !s.now().isBefore(end!)) {
-          step = n;
-          return;
-        }
-        results.add(chosen!);
         if (chosen == key) points++;
         s.answer(id, chosen == key);
-        if (widget.exam) {
-          next();
-        } else {
-          answered = true;
-        }
+        answered = true;
       });
     }
 
