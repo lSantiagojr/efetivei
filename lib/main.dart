@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/providers.dart';
+import 'features/mock/data/mock_store.dart';
 import 'features/questions/data/practice_store.dart';
 import 'features/planner/data/plan_store.dart';
 import 'features/edital/data/notice_service.dart';
@@ -69,6 +70,10 @@ class _AppState extends ConsumerState<Efetivei> {
     PlanStore(ref.read(storageProvider)).register(session.registry);
     goals.addListener(_loadPlan);
     PracticeStore(
+      ref.read(storageProvider),
+      session.now,
+    ).register(session.registry);
+    MockStore(
       ref.read(storageProvider),
       session.now,
     ).register(session.registry);

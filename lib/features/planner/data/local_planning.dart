@@ -28,7 +28,7 @@ StudyInsights localStudyInsights({
         subjectKey: q.subjectKey,
         topic: q.topic,
         attempted: 1,
-        successful: a.expected == a.selected ? 1 : 0,
+        successful: a.mastered ? 1 : 0,
       );
     }
   }
@@ -197,7 +197,7 @@ Map<String, StudyInventory> localInventory({
       studied.add(q.topic);
       answered.add((
         attempt.answeredMillis,
-        attempt.expected == attempt.selected,
+        attempt.mastered,
         q.topic,
       ));
     }

@@ -97,6 +97,7 @@ class CatalogExam {
     this.essay,
     this.source,
     this.questions = const {},
+    this.estimatedQuestions = const {},
     this.minimums = const {},
     this.minimumTotal,
     this.durationMinutes,
@@ -134,6 +135,9 @@ class CatalogExam {
   /// Id da matéria → número de questões na prova. Vazio sem dado oficial.
   final Map<String, int> questions;
 
+  /// Divisão que o edital não informa, tirada de provas anteriores da banca.
+  final Map<String, int> estimatedQuestions;
+
   /// Id da matéria → acertos mínimos eliminatórios.
   final Map<String, int> minimums;
 
@@ -167,13 +171,17 @@ class CatalogExam {
       (sum, block) => sum + block.score,
     );
     for (final block in blocks) {
-      final counts = [for (final id in block.subjects) questions[id]];
+      var counts = [for (final id in block.subjects) questions[id]];
+      final official = !counts.contains(null);
+      if (!official) {
+        counts = [for (final id in block.subjects) estimatedQuestions[id]];
+      }
       final counted = !counts.contains(null);
       final sum = counted ? counts.fold<int>(0, (a, b) => a + b!) : 0;
       for (final (i, id) in block.subjects.indexed) {
         final part = counted ? counts[i]! / sum : 1 / block.subjects.length;
         subjects[id] = (subjects[id] ?? 0) + block.score / total * part;
-        if (!counted && block.subjects.length > 1) estimated.add(id);
+        if (!official && block.subjects.length > 1) estimated.add(id);
       }
     }
     final essay = essayScore;
@@ -324,6 +332,7 @@ class ExamCatalog {
             blocks: examBlocks(e['blocos']),
             source: e['fonte'] as String?,
             questions: counts(e['questoes']),
+            estimatedQuestions: counts(e['questoesEstimadas']),
             minimums: counts(e['minimos']),
             minimumTotal: positive(e['minimoTotal']),
             durationMinutes: positive(e['duracaoMin']),

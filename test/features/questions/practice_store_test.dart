@@ -43,6 +43,8 @@ void main() {
       final file = File.fromUri(temp.uri.resolve('db.sqlite'));
       final old = AppDatabase(NativeDatabase(file));
       await old.saveSetting('onboarding', 'done');
+      await old.customStatement('drop table mock_answers');
+      await old.customStatement('drop table mock_exams');
       await old.customStatement('drop table practice_attempts');
       await old.customStatement('drop table practice_questions');
       await old.customStatement('pragma user_version=3');
