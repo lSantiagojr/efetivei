@@ -41,27 +41,6 @@ class _Home extends StatelessWidget {
               ),
             ),
           ),
-          if (MediaQuery.sizeOf(c).width > 330)
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 9),
-              decoration: BoxDecoration(
-                color: c.tone(1).withValues(alpha: .1),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.local_fire_department_outlined,
-                    color: c.tone(1),
-                    size: 16,
-                  ),
-                  Text(
-                    ' 6 dias',
-                    style: c.tt.labelSmall?.copyWith(color: c.tone(1)),
-                  ),
-                ],
-              ),
-            ),
           IconButton(
             tooltip: 'Abrir perfil',
             onPressed: () => _profile(c),
@@ -89,78 +68,8 @@ class _Home extends StatelessWidget {
             ),
           ],
         ),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'PRÓXIMO BLOCO',
-                style: c.tt.labelSmall?.copyWith(
-                  color: c.colors.primary,
-                  letterSpacing: 1.15,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 5),
-              Text('Português · Crase', style: c.tt.titleLarge),
-              const SizedBox(height: 4),
-              c.hint('10 questões · nível médio · cerca de 20 min'),
-              gap,
-              c.action(
-                s.count('trainingDone') > 0
-                    ? 'Refazer treino'
-                    : 'Iniciar treino · 20 min',
-                () => _tool(c, 0),
-                icon: Icons.play_arrow,
-              ),
-            ],
-          ),
-        ),
+        const Padding(padding: EdgeInsets.all(16), child: _TodayPlan()),
       ], padding: EdgeInsets.zero),
-      Row(
-        children: [
-          Expanded(child: c.label('Plano de hoje')),
-          Text(
-            '${s.studied} / 45 min',
-            style: c.tt.titleSmall?.copyWith(color: c.colors.primary),
-          ),
-        ],
-      ),
-      LinearProgressIndicator(
-        value: s.studied / 45,
-        borderRadius: BorderRadius.circular(8),
-        minHeight: 8,
-      ),
-      const SizedBox(height: 5),
-      c.line(
-        Icons.check,
-        'Revisão',
-        'Caderno de erros',
-        end: '10 min',
-        i: 2,
-        tap: () => _tool(c, 5),
-      ),
-      rule,
-      c.line(
-        s.count('trainingDone') == 1 ? Icons.check : Icons.menu_book_outlined,
-        'Português',
-        'Treino de crase',
-        end: '20 min',
-        tap: () => _tool(c, 0),
-      ),
-      rule,
-      c.line(
-        s.count('cards') >= entries('FLASH').length
-            ? Icons.check
-            : Icons.copy_outlined,
-        'Flashcards',
-        'Direitos fundamentais',
-        end: '15 min',
-        i: 1,
-        tap: () => _tool(c, 2),
-      ),
-      gap,
       const _GoalCard(),
     ]);
   }

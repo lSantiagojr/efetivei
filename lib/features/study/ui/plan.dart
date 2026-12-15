@@ -34,29 +34,19 @@ class _Plan extends StatefulWidget {
 class _PlanState extends State<_Plan> {
   int mode = 1;
   DateTime? selected;
-  List<int> blocks(DateTime d) => DateUtils.isSameDay(d, context.s.now())
-      ? [0, 1, 0]
-      : const [
-          [0, 1],
-          [2, 3, 0],
-          [4, 0],
-          [1, 2],
-          [3, 4, 0],
-          [0, 1],
-          <int>[],
-        ][d.weekday - 1];
   @override
   Widget build(BuildContext context) {
     final c = context,
-        d = selected ?? DateUtils.dateOnly(c.s.now()),
-        first = DateTime(d.year, d.month);
+        planner = c.s.planner,
+        d = selected ?? planDay(c.s.now()),
+        first = DateTime.utc(d.year, d.month);
     final base = mode == 0 ? first : d.subtract(Duration(days: d.weekday - 1));
     final offset = mode == 0 ? first.weekday - 1 : 0;
-    final items = blocks(d);
-    final today = DateUtils.isSameDay(d, c.s.now());
+    final items = planner.onDay(d);
+
     void step(int n) => setState(
       () => selected = mode == 0
-          ? DateTime(d.year, d.month + n)
+          ? DateTime.utc(d.year, d.month + n)
           : d.add(Duration(days: n * (mode == 1 ? 7 : 1))),
     );
     final size = MediaQuery.textScalerOf(c).scale(14);
@@ -80,21 +70,19 @@ class _PlanState extends State<_Plan> {
         ],
       ),
       gap,
-      Wrap(
-        spacing: 12,
-        runSpacing: 6,
-        children: [
-          for (final (i, k) in subjects.indexed)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                dot(i),
-                const SizedBox(width: 5),
-                Flexible(child: c.hint(_subject(k))),
-              ],
-            ),
-        ],
-      ),
+      _PlanControl(onSaved: () => setState(() => selected = null)),
+      if (GoalScope.of(c).goal?.levels.isNotEmpty == true)
+        TextButton.icon(
+          onPressed: planner.busy || planner.loading || planner.failed
+              ? null
+              : () async {
+                  if (await _exchangePlan(c) && mounted) {
+                    setState(() => selected = null);
+                  }
+                },
+          icon: const Icon(Icons.swap_horiz),
+          label: const Text('Compartilhar ou receber cronograma'),
+        ),
       gap,
       c.panel([
         Row(
@@ -175,7 +163,9 @@ class _PlanState extends State<_Plan> {
                                         child: Wrap(
                                           spacing: 3,
                                           children: [
-                                            for (final j in blocks(day)) dot(j),
+                                            for (final b
+                                                in planner.onDay(day).take(4))
+                                              dot(b.activity.index % 5),
                                           ],
                                         ),
                                       ),
@@ -194,31 +184,13 @@ class _PlanState extends State<_Plan> {
           ),
       ], padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4)),
       c.label('${weekdays[d.weekday - 1]} · ${_date(d)}'),
-      if (items.isEmpty) c.hint('Dia de descanso.'),
-      for (final (i, k) in items.indexed) ...[
-        c.line(
-          [
-            Icons.menu_book_outlined,
-            Icons.copy,
-            Icons.computer,
-            Icons.calculate_outlined,
-            Icons.balance,
-          ][k],
-          _subject(subjects[k]),
-          today
-              ? [
-                  'Treino de crase',
-                  'Direitos fundamentais',
-                  'Caderno de erros',
-                ][i]
-              : catalog['TOPICS'][subjects[k]][(d.day + i) %
-                    (catalog['TOPICS'][subjects[k]] as List).length],
-          i: k,
-          end: '${19 + i}:00\n${today ? [20, 15, 10][i] : 30} min',
-          tap: () => _tool(c, today ? [0, 2, 5][i] : 6),
+      if (items.isEmpty && !planner.loading)
+        c.hint(
+          planner.hasWindow(d)
+              ? 'Nenhum bloco neste dia.'
+              : 'Sem cronograma para esta data.',
         ),
-        rule,
-      ],
+      for (final block in items) _BlockTile(block),
       gap,
       c.action(
         'Voltar para hoje',

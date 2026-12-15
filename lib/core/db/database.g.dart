@@ -2671,6 +2671,1133 @@ class GoalSubjectsCompanion extends UpdateCompanion<GoalSubjectRow> {
   }
 }
 
+class $PracticeQuestionsTable extends PracticeQuestions
+    with TableInfo<$PracticeQuestionsTable, PracticeQuestion> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PracticeQuestionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: const Uuid().v4,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _subjectKeyMeta = const VerificationMeta(
+    'subjectKey',
+  );
+  @override
+  late final GeneratedColumn<String> subjectKey = GeneratedColumn<String>(
+    'subject_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _subjectLabelMeta = const VerificationMeta(
+    'subjectLabel',
+  );
+  @override
+  late final GeneratedColumn<String> subjectLabel = GeneratedColumn<String>(
+    'subject_label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _topicMeta = const VerificationMeta('topic');
+  @override
+  late final GeneratedColumn<String> topic = GeneratedColumn<String>(
+    'topic',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bookmarkedMeta = const VerificationMeta(
+    'bookmarked',
+  );
+  @override
+  late final GeneratedColumn<bool> bookmarked = GeneratedColumn<bool>(
+    'bookmarked',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("bookmarked" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    subjectKey,
+    subjectLabel,
+    topic,
+    payload,
+    bookmarked,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'practice_questions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PracticeQuestion> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('subject_key')) {
+      context.handle(
+        _subjectKeyMeta,
+        subjectKey.isAcceptableOrUnknown(data['subject_key']!, _subjectKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_subjectKeyMeta);
+    }
+    if (data.containsKey('subject_label')) {
+      context.handle(
+        _subjectLabelMeta,
+        subjectLabel.isAcceptableOrUnknown(
+          data['subject_label']!,
+          _subjectLabelMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_subjectLabelMeta);
+    }
+    if (data.containsKey('topic')) {
+      context.handle(
+        _topicMeta,
+        topic.isAcceptableOrUnknown(data['topic']!, _topicMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_topicMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    if (data.containsKey('bookmarked')) {
+      context.handle(
+        _bookmarkedMeta,
+        bookmarked.isAcceptableOrUnknown(data['bookmarked']!, _bookmarkedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PracticeQuestion map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PracticeQuestion(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      subjectKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subject_key'],
+      )!,
+      subjectLabel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subject_label'],
+      )!,
+      topic: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}topic'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+      bookmarked: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}bookmarked'],
+      )!,
+    );
+  }
+
+  @override
+  $PracticeQuestionsTable createAlias(String alias) {
+    return $PracticeQuestionsTable(attachedDatabase, alias);
+  }
+}
+
+class PracticeQuestion extends DataClass
+    implements Insertable<PracticeQuestion> {
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String subjectKey;
+  final String subjectLabel;
+  final String topic;
+  final String payload;
+  final bool bookmarked;
+  const PracticeQuestion({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.subjectKey,
+    required this.subjectLabel,
+    required this.topic,
+    required this.payload,
+    required this.bookmarked,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['subject_key'] = Variable<String>(subjectKey);
+    map['subject_label'] = Variable<String>(subjectLabel);
+    map['topic'] = Variable<String>(topic);
+    map['payload'] = Variable<String>(payload);
+    map['bookmarked'] = Variable<bool>(bookmarked);
+    return map;
+  }
+
+  PracticeQuestionsCompanion toCompanion(bool nullToAbsent) {
+    return PracticeQuestionsCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      subjectKey: Value(subjectKey),
+      subjectLabel: Value(subjectLabel),
+      topic: Value(topic),
+      payload: Value(payload),
+      bookmarked: Value(bookmarked),
+    );
+  }
+
+  factory PracticeQuestion.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PracticeQuestion(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      subjectKey: serializer.fromJson<String>(json['subjectKey']),
+      subjectLabel: serializer.fromJson<String>(json['subjectLabel']),
+      topic: serializer.fromJson<String>(json['topic']),
+      payload: serializer.fromJson<String>(json['payload']),
+      bookmarked: serializer.fromJson<bool>(json['bookmarked']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'subjectKey': serializer.toJson<String>(subjectKey),
+      'subjectLabel': serializer.toJson<String>(subjectLabel),
+      'topic': serializer.toJson<String>(topic),
+      'payload': serializer.toJson<String>(payload),
+      'bookmarked': serializer.toJson<bool>(bookmarked),
+    };
+  }
+
+  PracticeQuestion copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? subjectKey,
+    String? subjectLabel,
+    String? topic,
+    String? payload,
+    bool? bookmarked,
+  }) => PracticeQuestion(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    subjectKey: subjectKey ?? this.subjectKey,
+    subjectLabel: subjectLabel ?? this.subjectLabel,
+    topic: topic ?? this.topic,
+    payload: payload ?? this.payload,
+    bookmarked: bookmarked ?? this.bookmarked,
+  );
+  PracticeQuestion copyWithCompanion(PracticeQuestionsCompanion data) {
+    return PracticeQuestion(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      subjectKey: data.subjectKey.present
+          ? data.subjectKey.value
+          : this.subjectKey,
+      subjectLabel: data.subjectLabel.present
+          ? data.subjectLabel.value
+          : this.subjectLabel,
+      topic: data.topic.present ? data.topic.value : this.topic,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      bookmarked: data.bookmarked.present
+          ? data.bookmarked.value
+          : this.bookmarked,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PracticeQuestion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('subjectKey: $subjectKey, ')
+          ..write('subjectLabel: $subjectLabel, ')
+          ..write('topic: $topic, ')
+          ..write('payload: $payload, ')
+          ..write('bookmarked: $bookmarked')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    subjectKey,
+    subjectLabel,
+    topic,
+    payload,
+    bookmarked,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PracticeQuestion &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.subjectKey == this.subjectKey &&
+          other.subjectLabel == this.subjectLabel &&
+          other.topic == this.topic &&
+          other.payload == this.payload &&
+          other.bookmarked == this.bookmarked);
+}
+
+class PracticeQuestionsCompanion extends UpdateCompanion<PracticeQuestion> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> subjectKey;
+  final Value<String> subjectLabel;
+  final Value<String> topic;
+  final Value<String> payload;
+  final Value<bool> bookmarked;
+  final Value<int> rowid;
+  const PracticeQuestionsCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.subjectKey = const Value.absent(),
+    this.subjectLabel = const Value.absent(),
+    this.topic = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.bookmarked = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PracticeQuestionsCompanion.insert({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    required String subjectKey,
+    required String subjectLabel,
+    required String topic,
+    required String payload,
+    this.bookmarked = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : subjectKey = Value(subjectKey),
+       subjectLabel = Value(subjectLabel),
+       topic = Value(topic),
+       payload = Value(payload);
+  static Insertable<PracticeQuestion> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? subjectKey,
+    Expression<String>? subjectLabel,
+    Expression<String>? topic,
+    Expression<String>? payload,
+    Expression<bool>? bookmarked,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (subjectKey != null) 'subject_key': subjectKey,
+      if (subjectLabel != null) 'subject_label': subjectLabel,
+      if (topic != null) 'topic': topic,
+      if (payload != null) 'payload': payload,
+      if (bookmarked != null) 'bookmarked': bookmarked,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PracticeQuestionsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? subjectKey,
+    Value<String>? subjectLabel,
+    Value<String>? topic,
+    Value<String>? payload,
+    Value<bool>? bookmarked,
+    Value<int>? rowid,
+  }) {
+    return PracticeQuestionsCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      subjectKey: subjectKey ?? this.subjectKey,
+      subjectLabel: subjectLabel ?? this.subjectLabel,
+      topic: topic ?? this.topic,
+      payload: payload ?? this.payload,
+      bookmarked: bookmarked ?? this.bookmarked,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (subjectKey.present) {
+      map['subject_key'] = Variable<String>(subjectKey.value);
+    }
+    if (subjectLabel.present) {
+      map['subject_label'] = Variable<String>(subjectLabel.value);
+    }
+    if (topic.present) {
+      map['topic'] = Variable<String>(topic.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (bookmarked.present) {
+      map['bookmarked'] = Variable<bool>(bookmarked.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PracticeQuestionsCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('subjectKey: $subjectKey, ')
+          ..write('subjectLabel: $subjectLabel, ')
+          ..write('topic: $topic, ')
+          ..write('payload: $payload, ')
+          ..write('bookmarked: $bookmarked, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PracticeAttemptsTable extends PracticeAttempts
+    with TableInfo<$PracticeAttemptsTable, PracticeAttempt> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PracticeAttemptsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: const Uuid().v4,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _questionIdMeta = const VerificationMeta(
+    'questionId',
+  );
+  @override
+  late final GeneratedColumn<String> questionId = GeneratedColumn<String>(
+    'question_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES practice_questions (id)',
+    ),
+  );
+  static const VerificationMeta _selectedMeta = const VerificationMeta(
+    'selected',
+  );
+  @override
+  late final GeneratedColumn<String> selected = GeneratedColumn<String>(
+    'selected',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _expectedMeta = const VerificationMeta(
+    'expected',
+  );
+  @override
+  late final GeneratedColumn<String> expected = GeneratedColumn<String>(
+    'expected',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modeMeta = const VerificationMeta('mode');
+  @override
+  late final GeneratedColumn<String> mode = GeneratedColumn<String>(
+    'mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _answeredMillisMeta = const VerificationMeta(
+    'answeredMillis',
+  );
+  @override
+  late final GeneratedColumn<int> answeredMillis = GeneratedColumn<int>(
+    'answered_millis',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    questionId,
+    selected,
+    expected,
+    mode,
+    answeredMillis,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'practice_attempts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PracticeAttempt> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('question_id')) {
+      context.handle(
+        _questionIdMeta,
+        questionId.isAcceptableOrUnknown(data['question_id']!, _questionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_questionIdMeta);
+    }
+    if (data.containsKey('selected')) {
+      context.handle(
+        _selectedMeta,
+        selected.isAcceptableOrUnknown(data['selected']!, _selectedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_selectedMeta);
+    }
+    if (data.containsKey('expected')) {
+      context.handle(
+        _expectedMeta,
+        expected.isAcceptableOrUnknown(data['expected']!, _expectedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_expectedMeta);
+    }
+    if (data.containsKey('mode')) {
+      context.handle(
+        _modeMeta,
+        mode.isAcceptableOrUnknown(data['mode']!, _modeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modeMeta);
+    }
+    if (data.containsKey('answered_millis')) {
+      context.handle(
+        _answeredMillisMeta,
+        answeredMillis.isAcceptableOrUnknown(
+          data['answered_millis']!,
+          _answeredMillisMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_answeredMillisMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PracticeAttempt map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PracticeAttempt(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      questionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}question_id'],
+      )!,
+      selected: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}selected'],
+      )!,
+      expected: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}expected'],
+      )!,
+      mode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mode'],
+      )!,
+      answeredMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}answered_millis'],
+      )!,
+    );
+  }
+
+  @override
+  $PracticeAttemptsTable createAlias(String alias) {
+    return $PracticeAttemptsTable(attachedDatabase, alias);
+  }
+}
+
+class PracticeAttempt extends DataClass implements Insertable<PracticeAttempt> {
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String questionId;
+  final String selected;
+  final String expected;
+  final String mode;
+  final int answeredMillis;
+  const PracticeAttempt({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.questionId,
+    required this.selected,
+    required this.expected,
+    required this.mode,
+    required this.answeredMillis,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['question_id'] = Variable<String>(questionId);
+    map['selected'] = Variable<String>(selected);
+    map['expected'] = Variable<String>(expected);
+    map['mode'] = Variable<String>(mode);
+    map['answered_millis'] = Variable<int>(answeredMillis);
+    return map;
+  }
+
+  PracticeAttemptsCompanion toCompanion(bool nullToAbsent) {
+    return PracticeAttemptsCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      questionId: Value(questionId),
+      selected: Value(selected),
+      expected: Value(expected),
+      mode: Value(mode),
+      answeredMillis: Value(answeredMillis),
+    );
+  }
+
+  factory PracticeAttempt.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PracticeAttempt(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      questionId: serializer.fromJson<String>(json['questionId']),
+      selected: serializer.fromJson<String>(json['selected']),
+      expected: serializer.fromJson<String>(json['expected']),
+      mode: serializer.fromJson<String>(json['mode']),
+      answeredMillis: serializer.fromJson<int>(json['answeredMillis']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'questionId': serializer.toJson<String>(questionId),
+      'selected': serializer.toJson<String>(selected),
+      'expected': serializer.toJson<String>(expected),
+      'mode': serializer.toJson<String>(mode),
+      'answeredMillis': serializer.toJson<int>(answeredMillis),
+    };
+  }
+
+  PracticeAttempt copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? questionId,
+    String? selected,
+    String? expected,
+    String? mode,
+    int? answeredMillis,
+  }) => PracticeAttempt(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    questionId: questionId ?? this.questionId,
+    selected: selected ?? this.selected,
+    expected: expected ?? this.expected,
+    mode: mode ?? this.mode,
+    answeredMillis: answeredMillis ?? this.answeredMillis,
+  );
+  PracticeAttempt copyWithCompanion(PracticeAttemptsCompanion data) {
+    return PracticeAttempt(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      questionId: data.questionId.present
+          ? data.questionId.value
+          : this.questionId,
+      selected: data.selected.present ? data.selected.value : this.selected,
+      expected: data.expected.present ? data.expected.value : this.expected,
+      mode: data.mode.present ? data.mode.value : this.mode,
+      answeredMillis: data.answeredMillis.present
+          ? data.answeredMillis.value
+          : this.answeredMillis,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PracticeAttempt(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('questionId: $questionId, ')
+          ..write('selected: $selected, ')
+          ..write('expected: $expected, ')
+          ..write('mode: $mode, ')
+          ..write('answeredMillis: $answeredMillis')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    questionId,
+    selected,
+    expected,
+    mode,
+    answeredMillis,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PracticeAttempt &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.questionId == this.questionId &&
+          other.selected == this.selected &&
+          other.expected == this.expected &&
+          other.mode == this.mode &&
+          other.answeredMillis == this.answeredMillis);
+}
+
+class PracticeAttemptsCompanion extends UpdateCompanion<PracticeAttempt> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> questionId;
+  final Value<String> selected;
+  final Value<String> expected;
+  final Value<String> mode;
+  final Value<int> answeredMillis;
+  final Value<int> rowid;
+  const PracticeAttemptsCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.questionId = const Value.absent(),
+    this.selected = const Value.absent(),
+    this.expected = const Value.absent(),
+    this.mode = const Value.absent(),
+    this.answeredMillis = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PracticeAttemptsCompanion.insert({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    required String questionId,
+    required String selected,
+    required String expected,
+    required String mode,
+    required int answeredMillis,
+    this.rowid = const Value.absent(),
+  }) : questionId = Value(questionId),
+       selected = Value(selected),
+       expected = Value(expected),
+       mode = Value(mode),
+       answeredMillis = Value(answeredMillis);
+  static Insertable<PracticeAttempt> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? questionId,
+    Expression<String>? selected,
+    Expression<String>? expected,
+    Expression<String>? mode,
+    Expression<int>? answeredMillis,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (questionId != null) 'question_id': questionId,
+      if (selected != null) 'selected': selected,
+      if (expected != null) 'expected': expected,
+      if (mode != null) 'mode': mode,
+      if (answeredMillis != null) 'answered_millis': answeredMillis,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PracticeAttemptsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? questionId,
+    Value<String>? selected,
+    Value<String>? expected,
+    Value<String>? mode,
+    Value<int>? answeredMillis,
+    Value<int>? rowid,
+  }) {
+    return PracticeAttemptsCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      questionId: questionId ?? this.questionId,
+      selected: selected ?? this.selected,
+      expected: expected ?? this.expected,
+      mode: mode ?? this.mode,
+      answeredMillis: answeredMillis ?? this.answeredMillis,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (questionId.present) {
+      map['question_id'] = Variable<String>(questionId.value);
+    }
+    if (selected.present) {
+      map['selected'] = Variable<String>(selected.value);
+    }
+    if (expected.present) {
+      map['expected'] = Variable<String>(expected.value);
+    }
+    if (mode.present) {
+      map['mode'] = Variable<String>(mode.value);
+    }
+    if (answeredMillis.present) {
+      map['answered_millis'] = Variable<int>(answeredMillis.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PracticeAttemptsCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('questionId: $questionId, ')
+          ..write('selected: $selected, ')
+          ..write('expected: $expected, ')
+          ..write('mode: $mode, ')
+          ..write('answeredMillis: $answeredMillis, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2679,6 +3806,15 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TopicsTable topics = $TopicsTable(this);
   late final $GoalsTable goals = $GoalsTable(this);
   late final $GoalSubjectsTable goalSubjects = $GoalSubjectsTable(this);
+  late final $PracticeQuestionsTable practiceQuestions =
+      $PracticeQuestionsTable(this);
+  late final $PracticeAttemptsTable practiceAttempts = $PracticeAttemptsTable(
+    this,
+  );
+  late final Index attemptsQuestion = Index(
+    'attempts_question',
+    'CREATE INDEX attempts_question ON practice_attempts (question_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2689,6 +3825,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     topics,
     goals,
     goalSubjects,
+    practiceQuestions,
+    practiceAttempts,
+    attemptsQuestion,
   ];
 }
 
@@ -4652,6 +5791,810 @@ typedef $$GoalSubjectsTableProcessedTableManager =
       GoalSubjectRow,
       PrefetchHooks Function({bool goalId, bool subjectId})
     >;
+typedef $$PracticeQuestionsTableCreateCompanionBuilder =
+    PracticeQuestionsCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      required String subjectKey,
+      required String subjectLabel,
+      required String topic,
+      required String payload,
+      Value<bool> bookmarked,
+      Value<int> rowid,
+    });
+typedef $$PracticeQuestionsTableUpdateCompanionBuilder =
+    PracticeQuestionsCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> subjectKey,
+      Value<String> subjectLabel,
+      Value<String> topic,
+      Value<String> payload,
+      Value<bool> bookmarked,
+      Value<int> rowid,
+    });
+
+final class $$PracticeQuestionsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $PracticeQuestionsTable,
+          PracticeQuestion
+        > {
+  $$PracticeQuestionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$PracticeAttemptsTable, List<PracticeAttempt>>
+  _practiceAttemptsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.practiceAttempts,
+    aliasName: 'practice_questions__id__practice_attempts__question_id',
+  );
+
+  $$PracticeAttemptsTableProcessedTableManager get practiceAttemptsRefs {
+    final manager = $$PracticeAttemptsTableTableManager(
+      $_db,
+      $_db.practiceAttempts,
+    ).filter((f) => f.questionId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _practiceAttemptsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$PracticeQuestionsTableFilterComposer
+    extends Composer<_$AppDatabase, $PracticeQuestionsTable> {
+  $$PracticeQuestionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subjectKey => $composableBuilder(
+    column: $table.subjectKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subjectLabel => $composableBuilder(
+    column: $table.subjectLabel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get topic => $composableBuilder(
+    column: $table.topic,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get bookmarked => $composableBuilder(
+    column: $table.bookmarked,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> practiceAttemptsRefs(
+    Expression<bool> Function($$PracticeAttemptsTableFilterComposer f) f,
+  ) {
+    final $$PracticeAttemptsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.practiceAttempts,
+      getReferencedColumn: (t) => t.questionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PracticeAttemptsTableFilterComposer(
+            $db: $db,
+            $table: $db.practiceAttempts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$PracticeQuestionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PracticeQuestionsTable> {
+  $$PracticeQuestionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get subjectKey => $composableBuilder(
+    column: $table.subjectKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get subjectLabel => $composableBuilder(
+    column: $table.subjectLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get topic => $composableBuilder(
+    column: $table.topic,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get bookmarked => $composableBuilder(
+    column: $table.bookmarked,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PracticeQuestionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PracticeQuestionsTable> {
+  $$PracticeQuestionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get subjectKey => $composableBuilder(
+    column: $table.subjectKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get subjectLabel => $composableBuilder(
+    column: $table.subjectLabel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get topic =>
+      $composableBuilder(column: $table.topic, builder: (column) => column);
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<bool> get bookmarked => $composableBuilder(
+    column: $table.bookmarked,
+    builder: (column) => column,
+  );
+
+  Expression<T> practiceAttemptsRefs<T extends Object>(
+    Expression<T> Function($$PracticeAttemptsTableAnnotationComposer a) f,
+  ) {
+    final $$PracticeAttemptsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.practiceAttempts,
+      getReferencedColumn: (t) => t.questionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PracticeAttemptsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.practiceAttempts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$PracticeQuestionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PracticeQuestionsTable,
+          PracticeQuestion,
+          $$PracticeQuestionsTableFilterComposer,
+          $$PracticeQuestionsTableOrderingComposer,
+          $$PracticeQuestionsTableAnnotationComposer,
+          $$PracticeQuestionsTableCreateCompanionBuilder,
+          $$PracticeQuestionsTableUpdateCompanionBuilder,
+          (PracticeQuestion, $$PracticeQuestionsTableReferences),
+          PracticeQuestion,
+          PrefetchHooks Function({bool practiceAttemptsRefs})
+        > {
+  $$PracticeQuestionsTableTableManager(
+    _$AppDatabase db,
+    $PracticeQuestionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PracticeQuestionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PracticeQuestionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PracticeQuestionsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> subjectKey = const Value.absent(),
+                Value<String> subjectLabel = const Value.absent(),
+                Value<String> topic = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<bool> bookmarked = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PracticeQuestionsCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                subjectKey: subjectKey,
+                subjectLabel: subjectLabel,
+                topic: topic,
+                payload: payload,
+                bookmarked: bookmarked,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String subjectKey,
+                required String subjectLabel,
+                required String topic,
+                required String payload,
+                Value<bool> bookmarked = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PracticeQuestionsCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                subjectKey: subjectKey,
+                subjectLabel: subjectLabel,
+                topic: topic,
+                payload: payload,
+                bookmarked: bookmarked,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PracticeQuestionsTable, PracticeQuestion>(table),
+                  $$PracticeQuestionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({practiceAttemptsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (practiceAttemptsRefs) db.practiceAttempts,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (practiceAttemptsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      PracticeQuestion,
+                      $PracticeQuestionsTable,
+                      PracticeAttempt,
+                      $PracticeAttemptsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$PracticeQuestionsTableReferences
+                          ._practiceAttemptsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$PracticeQuestionsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).practiceAttemptsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'question_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PracticeQuestionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PracticeQuestionsTable,
+      PracticeQuestion,
+      $$PracticeQuestionsTableFilterComposer,
+      $$PracticeQuestionsTableOrderingComposer,
+      $$PracticeQuestionsTableAnnotationComposer,
+      $$PracticeQuestionsTableCreateCompanionBuilder,
+      $$PracticeQuestionsTableUpdateCompanionBuilder,
+      (PracticeQuestion, $$PracticeQuestionsTableReferences),
+      PracticeQuestion,
+      PrefetchHooks Function({bool practiceAttemptsRefs})
+    >;
+typedef $$PracticeAttemptsTableCreateCompanionBuilder =
+    PracticeAttemptsCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      required String questionId,
+      required String selected,
+      required String expected,
+      required String mode,
+      required int answeredMillis,
+      Value<int> rowid,
+    });
+typedef $$PracticeAttemptsTableUpdateCompanionBuilder =
+    PracticeAttemptsCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> questionId,
+      Value<String> selected,
+      Value<String> expected,
+      Value<String> mode,
+      Value<int> answeredMillis,
+      Value<int> rowid,
+    });
+
+final class $$PracticeAttemptsTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $PracticeAttemptsTable, PracticeAttempt> {
+  $$PracticeAttemptsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PracticeQuestionsTable _questionIdTable(_$AppDatabase db) => db
+      .practiceQuestions
+      .createAlias('practice_attempts__question_id__practice_questions__id');
+
+  $$PracticeQuestionsTableProcessedTableManager get questionId {
+    final $_column = $_itemColumn<String>('question_id')!;
+
+    final manager = $$PracticeQuestionsTableTableManager(
+      $_db,
+      $_db.practiceQuestions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_questionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PracticeAttemptsTableFilterComposer
+    extends Composer<_$AppDatabase, $PracticeAttemptsTable> {
+  $$PracticeAttemptsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get selected => $composableBuilder(
+    column: $table.selected,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get expected => $composableBuilder(
+    column: $table.expected,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get answeredMillis => $composableBuilder(
+    column: $table.answeredMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PracticeQuestionsTableFilterComposer get questionId {
+    final $$PracticeQuestionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.questionId,
+      referencedTable: $db.practiceQuestions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PracticeQuestionsTableFilterComposer(
+            $db: $db,
+            $table: $db.practiceQuestions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PracticeAttemptsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PracticeAttemptsTable> {
+  $$PracticeAttemptsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get selected => $composableBuilder(
+    column: $table.selected,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get expected => $composableBuilder(
+    column: $table.expected,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get answeredMillis => $composableBuilder(
+    column: $table.answeredMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PracticeQuestionsTableOrderingComposer get questionId {
+    final $$PracticeQuestionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.questionId,
+      referencedTable: $db.practiceQuestions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PracticeQuestionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.practiceQuestions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PracticeAttemptsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PracticeAttemptsTable> {
+  $$PracticeAttemptsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get selected =>
+      $composableBuilder(column: $table.selected, builder: (column) => column);
+
+  GeneratedColumn<String> get expected =>
+      $composableBuilder(column: $table.expected, builder: (column) => column);
+
+  GeneratedColumn<String> get mode =>
+      $composableBuilder(column: $table.mode, builder: (column) => column);
+
+  GeneratedColumn<int> get answeredMillis => $composableBuilder(
+    column: $table.answeredMillis,
+    builder: (column) => column,
+  );
+
+  $$PracticeQuestionsTableAnnotationComposer get questionId {
+    final $$PracticeQuestionsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.questionId,
+          referencedTable: $db.practiceQuestions,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PracticeQuestionsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.practiceQuestions,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$PracticeAttemptsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PracticeAttemptsTable,
+          PracticeAttempt,
+          $$PracticeAttemptsTableFilterComposer,
+          $$PracticeAttemptsTableOrderingComposer,
+          $$PracticeAttemptsTableAnnotationComposer,
+          $$PracticeAttemptsTableCreateCompanionBuilder,
+          $$PracticeAttemptsTableUpdateCompanionBuilder,
+          (PracticeAttempt, $$PracticeAttemptsTableReferences),
+          PracticeAttempt,
+          PrefetchHooks Function({bool questionId})
+        > {
+  $$PracticeAttemptsTableTableManager(
+    _$AppDatabase db,
+    $PracticeAttemptsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PracticeAttemptsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PracticeAttemptsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PracticeAttemptsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> questionId = const Value.absent(),
+                Value<String> selected = const Value.absent(),
+                Value<String> expected = const Value.absent(),
+                Value<String> mode = const Value.absent(),
+                Value<int> answeredMillis = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PracticeAttemptsCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                questionId: questionId,
+                selected: selected,
+                expected: expected,
+                mode: mode,
+                answeredMillis: answeredMillis,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String questionId,
+                required String selected,
+                required String expected,
+                required String mode,
+                required int answeredMillis,
+                Value<int> rowid = const Value.absent(),
+              }) => PracticeAttemptsCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                questionId: questionId,
+                selected: selected,
+                expected: expected,
+                mode: mode,
+                answeredMillis: answeredMillis,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PracticeAttemptsTable, PracticeAttempt>(table),
+                  $$PracticeAttemptsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({questionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (questionId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.questionId,
+                        referencedTable: $$PracticeAttemptsTableReferences
+                            ._questionIdTable(db),
+                        referencedColumn: $$PracticeAttemptsTableReferences
+                            ._questionIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PracticeAttemptsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PracticeAttemptsTable,
+      PracticeAttempt,
+      $$PracticeAttemptsTableFilterComposer,
+      $$PracticeAttemptsTableOrderingComposer,
+      $$PracticeAttemptsTableAnnotationComposer,
+      $$PracticeAttemptsTableCreateCompanionBuilder,
+      $$PracticeAttemptsTableUpdateCompanionBuilder,
+      (PracticeAttempt, $$PracticeAttemptsTableReferences),
+      PracticeAttempt,
+      PrefetchHooks Function({bool questionId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4666,4 +6609,8 @@ class $AppDatabaseManager {
       $$GoalsTableTableManager(_db, _db.goals);
   $$GoalSubjectsTableTableManager get goalSubjects =>
       $$GoalSubjectsTableTableManager(_db, _db.goalSubjects);
+  $$PracticeQuestionsTableTableManager get practiceQuestions =>
+      $$PracticeQuestionsTableTableManager(_db, _db.practiceQuestions);
+  $$PracticeAttemptsTableTableManager get practiceAttempts =>
+      $$PracticeAttemptsTableTableManager(_db, _db.practiceAttempts);
 }

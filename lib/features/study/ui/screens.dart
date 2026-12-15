@@ -1,4 +1,25 @@
 import 'dart:async';
+
+import 'package:uuid/uuid.dart';
+
+import '../../../core/actions/actions.dart';
+import '../../planner/data/local_planning.dart';
+import '../../planner/data/plan_files.dart';
+import '../../planner/domain/import_week.dart';
+import '../../planner/domain/plan_exchange.dart';
+import '../../planner/ui/plan_exchange_screen.dart';
+import '../../planner/domain/plan_controller.dart';
+import '../../planner/domain/plan_edits.dart';
+import '../../planner/domain/plan_routine.dart';
+import '../../planner/domain/study_calendar.dart';
+import '../../planner/domain/study_method.dart'
+    show dailyCapMessage, emergencyMessage, feasibilityMessage;
+import '../../planner/ui/plan_setup_screen.dart';
+import '../../planner/domain/study_activity.dart';
+import '../../planner/domain/study_insights.dart';
+import '../../questions/data/practice_store.dart';
+import '../../questions/domain/practice_queue.dart';
+
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -24,7 +45,10 @@ import 'study_scope.dart';
 export 'study_scope.dart';
 part 'home.dart';
 part 'practice.dart';
+part 'bank_practice.dart';
+part 'study_suggestions.dart';
 part 'plan.dart';
+part 'plan_flow.dart';
 part 'rooms.dart';
 part 'essays.dart';
 part 'profile.dart';
