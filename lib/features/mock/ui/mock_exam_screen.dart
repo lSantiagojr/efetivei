@@ -44,7 +44,8 @@ class _MockExamScreenState extends State<MockExamScreen>
   ActionRegistry? _registry;
   DateTime Function()? _now;
   PracticeSnapshot? _bank;
-  bool _failed = false, _finishing = false, _warned = false, _dialog = false;
+  bool _failed = false, _finishing = false, _warned = false;
+  bool _expired = false;
   bool _loading = false;
   DateTime? _mark;
   Timer? _timer;
@@ -110,7 +111,7 @@ class _MockExamScreenState extends State<MockExamScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (_bank == null || _finishing) return;
+    if (_bank == null || _locked) return;
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       _sync();
@@ -173,7 +174,10 @@ class _MockExamScreenState extends State<MockExamScreen>
     });
   }
 
+  bool get _locked => _finishing || _expired;
+
   void _choose(String key) {
+    if (_locked) return;
     _sync();
     final a = _answers[_index];
     setState(() {
@@ -184,6 +188,7 @@ class _MockExamScreenState extends State<MockExamScreen>
   }
 
   void _toggleGuess() {
+    if (_locked) return;
     final a = _answers[_index];
     if (a.selected == null) return;
     _sync();
@@ -192,7 +197,7 @@ class _MockExamScreenState extends State<MockExamScreen>
   }
 
   void _go(int to) {
-    if (to < 0 || to >= _answers.length || to == _index) return;
+    if (_finishing || to < 0 || to >= _answers.length || to == _index) return;
     _sync();
     _save(_index);
     setState(() => _index = to);
@@ -210,7 +215,6 @@ class _MockExamScreenState extends State<MockExamScreen>
     ];
     final guesses = _answers.where((a) => a.guessed).length;
     final answered = _answers.where((a) => a.selected != null).length;
-    _dialog = true;
     final go = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -226,8 +230,8 @@ class _MockExamScreenState extends State<MockExamScreen>
               Text('Marcadas como chute: $guesses'),
               const SizedBox(height: 12),
               const Text(
-                'Depois de finalizar, as respostas não mudam. O gabarito '
-                'aparece no resultado.',
+                'Depois de finalizar, as respostas não mudam. O resultado '
+                'mostra o gabarito do que você errou ou deixou em branco.',
               ),
             ],
           ),
@@ -244,16 +248,19 @@ class _MockExamScreenState extends State<MockExamScreen>
         ],
       ),
     );
-    _dialog = false;
     if (go == true && mounted) _finish();
   }
 
   Future<void> _finish({bool timedOut = false}) async {
     if (_finishing) return;
-    if (_dialog) Navigator.of(context).pop();
+    // Fecha só o que estiver por cima da prova (diálogo ou grade).
+    final self = ModalRoute.of(context);
+    if (self != null && self.isActive) {
+      Navigator.of(context).popUntil((r) => r == self);
+    }
     _sync();
     _save(_index);
-    _finishing = true;
+    setState(() => _finishing = true);
     _timer?.cancel();
     await _queue;
     final result = await _registry!.run('mock.finish', widget.session.id);
@@ -271,9 +278,17 @@ class _MockExamScreenState extends State<MockExamScreen>
       );
       return;
     }
-    _finishing = false;
-    _mark = _now!();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    setState(() {
+      _finishing = false;
+      _expired = timedOut;
+    });
+    // Tempo esgotado: nada mais corre nem muda, só resta finalizar.
+    if (timedOut) {
+      _mark = null;
+    } else {
+      _mark = _now!();
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Não foi possível finalizar. Tente de novo.'),
@@ -283,7 +298,6 @@ class _MockExamScreenState extends State<MockExamScreen>
 
   Future<void> _showGrid() async {
     _sync();
-    _dialog = true;
     final picked = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
@@ -294,7 +308,6 @@ class _MockExamScreenState extends State<MockExamScreen>
         current: _index,
       ),
     );
-    _dialog = false;
     if (picked != null && mounted) _go(picked);
   }
 
@@ -409,9 +422,13 @@ class _MockExamScreenState extends State<MockExamScreen>
           contentPadding: EdgeInsets.zero,
           controlAffinity: ListTileControlAffinity.leading,
           value: a.guessed,
-          onChanged: a.selected == null ? null : (_) => _toggleGuess(),
+          onChanged: a.selected == null || _locked
+              ? null
+              : (_) => _toggleGuess(),
           title: const Text('Chutei'),
-          subtitle: const Text('Chute certo volta na revisão.'),
+          subtitle: const Text(
+            'O plano trata chute certo como assunto a revisar.',
+          ),
         ),
       const SizedBox(height: 8),
       Wrap(
@@ -436,7 +453,11 @@ class _MockExamScreenState extends State<MockExamScreen>
       const SizedBox(height: 16),
       FilledButton.icon(
         style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-        onPressed: _finishing ? null : _askFinish,
+        onPressed: _finishing
+            ? null
+            : _expired
+            ? () => _finish(timedOut: true)
+            : _askFinish,
         icon: const Icon(Icons.flag_outlined),
         label: const Text('Finalizar prova'),
       ),
@@ -450,12 +471,13 @@ class _MockExamScreenState extends State<MockExamScreen>
       child: Semantics(
         selected: chosen,
         child: OutlinedButton(
-          onPressed: () => _choose(key),
+          onPressed: _locked ? null : () => _choose(key),
           style: OutlinedButton.styleFrom(
             alignment: Alignment.centerLeft,
             padding: const EdgeInsets.all(14),
             minimumSize: const Size.fromHeight(52),
             foregroundColor: scheme.onSurface,
+            disabledForegroundColor: scheme.onSurface,
             backgroundColor: chosen ? scheme.primaryContainer : null,
             side: BorderSide(
               color: chosen ? scheme.primary : scheme.outlineVariant,

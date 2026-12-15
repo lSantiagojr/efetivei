@@ -425,7 +425,14 @@ Future<void> _openMock(
   if (done == null) return;
   final completed = await completing!;
   if (!root.mounted) return;
-  if (completed) root.message('Simulado concluído no cronograma.');
+  if (completed) {
+    root.message('Simulado concluído no cronograma.');
+  } else if (block != null || done!.planBlock != null) {
+    root.message(
+      'Simulado salvo. O bloco do cronograma não foi marcado: ele é de outro '
+      'dia ou pede outro tipo de simulado.',
+    );
+  }
   await _offerReplan(root);
 }
 

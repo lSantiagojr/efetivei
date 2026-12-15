@@ -310,6 +310,16 @@ void main() {
       expect(build(MockKind.full, goal: g)!.minutes, 200);
     });
 
+    test('full só com parte das matérias mantém o ritmo da prova', () {
+      final d = build(MockKind.full, goal: goalOf(['pt'], exam: 'bv'))!;
+      expect(d.items.length, lessThan(60));
+      expect(
+        d.minutes,
+        inInclusiveRange(d.items.length * 4 - 3, d.items.length * 4 + 3),
+      );
+      expect(d.notices.any((n) => n.contains('das 60 questões')), isTrue);
+    });
+
     test('full cai em exam.durationMinutes e depois na estimativa', () {
       expect(build(MockKind.full)!.minutes, 240);
       const noTime = CatalogExam(

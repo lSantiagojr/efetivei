@@ -68,6 +68,7 @@ class _Fake {
   late MockSession session;
   final saves = <MockSave>[];
   var finishes = 0;
+  bool finishFails = false;
 
   List<PracticeQuestion> get questions => [
     for (var i = 0; i < 3; i++)
@@ -137,6 +138,11 @@ class _Fake {
         validate: (_) => const [],
         execute: (_) async {
           finishes++;
+          if (finishFails) {
+            return const ActionFailure(
+              RuleError(code: 'disco', message: 'Falhou.'),
+            );
+          }
           final old = session;
           session = MockSession(
             id: old.id,
@@ -333,6 +339,28 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await h.tick(tester, 1);
     expect(find.text('09:44'), findsOneWidget);
+  });
+
+  testWidgets('se finalizar falha no fim do tempo, trava e espera o toque', (
+    tester,
+  ) async {
+    small(tester, width: 360);
+    final h = _Harness(_Fake(limit: 30)..finishFails = true);
+    await tester.pumpWidget(h.app(MockExamScreen(session: h.fake.session)));
+    await tester.pumpAndSettle();
+    await h.tick(tester, 40);
+    expect(h.fake.finishes, 1);
+    await tester.tap(find.text('Alfa 0'));
+    await tester.pump();
+    expect(h.fake.session.entries.first.selected, isNull);
+    h.fake.finishFails = false;
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await tester.ensureVisible(find.text('Finalizar prova'));
+    await tester.tap(find.text('Finalizar prova'));
+    await tester.pumpAndSettle();
+    expect(h.fake.finishes, 2);
+    expect(h.fake.session.elapsedSeconds, 30);
+    expect(find.textContaining('O tempo acabou'), findsOneWidget);
   });
 
   testWidgets('tempo esgotado finaliza sozinho', (tester) async {

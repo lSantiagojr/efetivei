@@ -45,6 +45,7 @@ MockDraft? buildMock({
   final keys = subjects.keys.where((k) => subjects[k]!.isNotEmpty).toList();
 
   _Plan plan;
+  _Plan? examPlan;
   if (kind == MockKind.weak) {
     final weakest = _weakest(keys, subjects, bank);
     if (weakest.isEmpty) return null;
@@ -58,17 +59,29 @@ MockDraft? buildMock({
       sizes: [count],
     );
   } else {
-    plan =
-        _examPlan(exam, goal, subjects, keys, notices) ??
-        _generalPlan(keys, notices);
+    examPlan = _examPlan(exam, goal, subjects, keys, notices);
+    plan = examPlan ?? _generalPlan(keys, notices);
   }
   if (plan.units.isEmpty) return null;
 
   final fullTotal = plan.units.fold<double>(0, (a, u) => a + u.exact).round();
-  final fullMinutes =
-      goal.durationMinutes ??
-      exam?.durationMinutes ??
-      estimatedMinutes(fullTotal, essay: goal.essay ?? exam?.essay ?? false);
+  final official = goal.durationMinutes ?? exam?.durationMinutes;
+  // Só parte das matérias da prova: o tempo acompanha, para manter o ritmo.
+  final whole = examPlan == null
+      ? fullTotal
+      : exam!.blocks.fold<int>(0, (a, b) => a + b.questions);
+  final partial = fullTotal < whole;
+  final fullMinutes = official == null
+      ? estimatedMinutes(fullTotal, essay: goal.essay ?? exam?.essay ?? false)
+      : partial
+      ? max(1, (official * fullTotal / whole).ceil())
+      : official;
+  if (partial && kind == MockKind.full) {
+    notices.add(
+      'Só com as matérias do seu objetivo: $fullTotal das $whole questões '
+      'da prova',
+    );
+  }
   final int target;
   final int draftMinutes;
   switch (kind) {

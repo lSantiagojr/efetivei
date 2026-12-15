@@ -100,10 +100,23 @@ class _MockHubScreenState extends State<MockHubScreen> {
       _ready = false;
       _failed = false;
     });
-    final list = await _registry.run('mock.list', true);
-    final bank = await _registry.run('practice.open', true);
-    final catalog = await widget.services.loadCatalog();
-    final papers = await readPapers(widget.services);
+    final ActionResult<Object?> list, bank;
+    final ExamCatalog catalog;
+    final List<ExamPaper> papers;
+    try {
+      list = await _registry.run('mock.list', true);
+      bank = await _registry.run('practice.open', true);
+      catalog = await widget.services.loadCatalog();
+      papers = await readPapers(widget.services);
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _ready = true;
+          _failed = true;
+        });
+      }
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _ready = true;
@@ -119,7 +132,9 @@ class _MockHubScreenState extends State<MockHubScreen> {
       if (_paper == null && papers.isNotEmpty) _paper = papers.first;
       _advise();
       if (widget.initial == MockKind.real) {
-        _path = _Path.real;
+        // Só na abertura: depois vale o caminho que a pessoa escolheu.
+        if (!_pickedKind) _path = _Path.real;
+        _pickedKind = true;
       } else if (!_pickedKind) {
         _kind = widget.initial ?? _advice?.kind ?? MockKind.mini;
         _pickedKind = widget.initial != null || _advice != null;
@@ -193,11 +208,17 @@ class _MockHubScreenState extends State<MockHubScreen> {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text)));
 
+  /// O bloco do cronograma só é concluído pelo tipo de simulado que ele pede;
+  /// a prova real vale como simulado completo.
+  bool _fitsPlan(MockKind kind) =>
+      kind == widget.initial ||
+      widget.initial == MockKind.full && kind == MockKind.real;
+
   Future<void> _start() async {
     final base = _preview;
     if (base == null || _starting) return;
     setState(() => _starting = true);
-    final draft = widget.planBlock == null
+    final draft = widget.planBlock == null || !_fitsPlan(base.kind)
         ? base
         : base.forPlan(widget.planBlock);
     final result = await _registry.run('mock.start', draft);
