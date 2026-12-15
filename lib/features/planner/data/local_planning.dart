@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../catalog/domain/exam_catalog.dart';
 import '../../goal/data/catalog_seed.dart';
 import '../../goal/domain/goal.dart';
+import '../../mock/domain/mock_exam.dart';
 import '../../questions/data/practice_store.dart';
 import '../../study/domain/catalog.dart';
 import '../domain/study_activity.dart';
@@ -66,6 +67,12 @@ String _canonicalTopic(String text) {
     _ => t,
   };
 }
+
+/// Simulado montado na hora pelo app; o cronograma só guarda a duração.
+const appMockId = 'app';
+
+/// Abaixo disso nem o diagnóstico mais curto se sustenta.
+const _minMockQuestions = 20;
 
 /// Matéria do objetivo → matérias do banco de questões. Vazio sem vínculo.
 Map<String, List<String>> bankSubjects(
@@ -187,6 +194,26 @@ Map<String, StudyInventory> localInventory({
     return null;
   }
 
+  final linked = links.values.expand((ids) => ids).toSet();
+  final pool = bank.questions
+      .where((q) => q.deletedAt == null && linked.contains(q.subjectKey))
+      .length;
+  final counted = exam == null
+      ? 0
+      : exam.blocks.isNotEmpty
+      ? exam.blocks.fold<int>(0, (sum, b) => sum + b.questions)
+      : exam.questions.values.fold<int>(0, (a, b) => a + b);
+  final mocks = {
+    if (pool >= _minMockQuestions)
+      appMockId:
+          goal.durationMinutes ??
+          exam?.durationMinutes ??
+          estimatedMinutes(
+            counted == 0 ? 60 : counted,
+            essay: goal.essay == true,
+          ),
+  };
+
   final result = <String, StudyInventory>{};
   for (final key in goal.levels.keys) {
     final draft = goal.draftSubjects[key];
@@ -289,6 +316,7 @@ Map<String, StudyInventory> localInventory({
           ],
       },
       spacedReviewTopics: reviews,
+      mockExams: mocks,
     );
   }
   return Map.unmodifiable(result);
