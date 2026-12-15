@@ -530,6 +530,52 @@ void main() {
       levels: {'pt': SubjectLevel.medium},
     );
 
+    testWidgets('matéria criada pela pessoa é ligada ao banco pelo nome', (
+      tester,
+    ) async {
+      final h = _Harness(_Fake());
+      h.goals
+        ..goal = const Goal(
+          exam: 'Edital lido',
+          levels: {'minha-1': SubjectLevel.medium},
+        )
+        ..subjects = const [SubjectOption('minha-1', 'Língua Portuguesa')];
+      h.fake.discarded = true;
+      Map<String, List<String>>? received;
+      await tester.pumpWidget(
+        h.app(
+          MockHubScreen(
+            services: MockServices(
+              build:
+                  ({
+                    required kind,
+                    required goal,
+                    required subjects,
+                    required bank,
+                    required catalog,
+                    required seed,
+                    minutes,
+                  }) {
+                    received = subjects;
+                    return draft();
+                  },
+              loadCatalog: ([_]) async => ExamCatalog(
+                version: 1,
+                areas: const [],
+                subjects: const [CatalogSubject('pt', 'Língua Portuguesa', [])],
+                exams: [],
+              ),
+              loadPapers: () async => '{}',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(received, {
+        'minha-1': ['pt'],
+      });
+    });
+
     testWidgets('sugere o tipo com o motivo e mostra o que vem antes', (
       tester,
     ) async {

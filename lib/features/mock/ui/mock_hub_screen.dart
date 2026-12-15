@@ -145,7 +145,16 @@ class _MockHubScreenState extends State<MockHubScreen> {
 
   bool _pickedKind = false;
 
-  Map<String, List<String>> _links(Goal goal) => bankSubjects(goal, _catalog);
+  Map<String, List<String>> _links(Goal goal) {
+    final goals = GoalScope.of(context);
+    return bankSubjects(
+      goal,
+      _catalog,
+      customNames: {
+        for (final id in goal.levels.keys) id: goals.subjectName(id),
+      },
+    );
+  }
 
   void _advise() {
     final goal = _goal, bank = _bank;
