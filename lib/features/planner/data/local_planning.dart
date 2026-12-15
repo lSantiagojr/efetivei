@@ -67,16 +67,12 @@ String _canonicalTopic(String text) {
   };
 }
 
-Map<String, StudyInventory> localInventory({
-  required Goal goal,
-  required PracticeSnapshot bank,
-  required ExamCatalog catalog,
-  Map<String, List<String>> syllabus = const {},
-  Map<String, num> weights = const {},
-  Map<String, List<String>> manualReviews = const {},
+/// Matéria do objetivo → matérias do banco de questões. Vazio sem vínculo.
+Map<String, List<String>> bankSubjects(
+  Goal goal,
+  ExamCatalog catalog, {
   Map<String, String> customNames = const {},
   Map<String, String> subjectLinks = const {},
-  String? questionProfile,
 }) {
   final initial = [
     for (final (id, name, _) in catalogSeed) SubjectOption(id, name),
@@ -89,18 +85,7 @@ Map<String, StudyInventory> localInventory({
         catalogId: subject.id,
       ).option(initial).id: subject.id,
   };
-  final topics = <String, Set<String>>{};
-  final errors = <String, Set<String>>{};
-  for (final q in bank.questions) {
-    if (q.deletedAt != null) continue;
-    if (questionProfile != null) {
-      final profiles = jsonDecode(q.payload)['profiles'] as Map?;
-      if (profiles?[questionProfile] == null) continue;
-    }
-    (topics[q.subjectKey] ??= {}).add(q.topic);
-    if (bank.missed(q.id)) (errors[q.subjectKey] ??= {}).add(q.topic);
-  }
-  final links = <String, List<String>>{
+  return <String, List<String>>{
     for (final key in goal.levels.keys)
       key: switch (subjectLinks[key] ??
           goal.draftSubjects[key]?.catalogId ??
@@ -112,6 +97,36 @@ Map<String, StudyInventory> localInventory({
         ),
       },
   };
+}
+
+Map<String, StudyInventory> localInventory({
+  required Goal goal,
+  required PracticeSnapshot bank,
+  required ExamCatalog catalog,
+  Map<String, List<String>> syllabus = const {},
+  Map<String, num> weights = const {},
+  Map<String, List<String>> manualReviews = const {},
+  Map<String, String> customNames = const {},
+  Map<String, String> subjectLinks = const {},
+  String? questionProfile,
+}) {
+  final topics = <String, Set<String>>{};
+  final errors = <String, Set<String>>{};
+  for (final q in bank.questions) {
+    if (q.deletedAt != null) continue;
+    if (questionProfile != null) {
+      final profiles = jsonDecode(q.payload)['profiles'] as Map?;
+      if (profiles?[questionProfile] == null) continue;
+    }
+    (topics[q.subjectKey] ??= {}).add(q.topic);
+    if (bank.missed(q.id)) (errors[q.subjectKey] ??= {}).add(q.topic);
+  }
+  final links = bankSubjects(
+    goal,
+    catalog,
+    customNames: customNames,
+    subjectLinks: subjectLinks,
+  );
   final exam = goal.catalogExamId == null
       ? null
       : catalog.exam(goal.catalogExamId!);
@@ -195,11 +210,7 @@ Map<String, StudyInventory> localInventory({
         continue;
       }
       studied.add(q.topic);
-      answered.add((
-        attempt.answeredMillis,
-        attempt.mastered,
-        q.topic,
-      ));
+      answered.add((attempt.answeredMillis, attempt.mastered, q.topic));
     }
     final since =
         answered.fold(0, (latest, a) => a.$1 > latest ? a.$1 : latest) -
