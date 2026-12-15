@@ -9,6 +9,8 @@ import 'package:efetivei/features/planner/domain/plan_audit.dart';
 import 'package:efetivei/features/planner/domain/study_activity.dart';
 import 'package:efetivei/features/planner/domain/study_calendar.dart';
 import 'package:efetivei/features/planner/domain/study_profile.dart';
+import 'package:efetivei/features/planner/domain/study_method.dart'
+    show optionalPrefix;
 import 'package:efetivei/features/planner/domain/study_regime.dart';
 
 typedef Subject = ({
@@ -157,7 +159,18 @@ Map<String, (int, int)> simulate(
   for (final block in blocks) {
     if (block.activity == StudyActivity.mockExam) {
       for (final subject in persona.subjects.keys) {
-        add(subject, block.topic == diagnosticTopic ? 8 : 12);
+        if (block.topic == diagnosticTopic && persona.diagnosis.isNotEmpty) {
+          continue;
+        }
+        final share = persona.parts[subject];
+        final count = share == null || share.questions == null
+            ? 8
+            : share.questions! ~/
+                  persona.parts.values
+                      .where((part) => part.name == share.name)
+                      .length;
+        final duration = persona.mockDuration ?? block.minutes;
+        add(subject, (count * block.minutes / duration).round());
       }
     } else if (block.activity == StudyActivity.questions &&
         persona.subjects.containsKey(block.subjectKey)) {
@@ -219,8 +232,7 @@ Run run(Persona persona) {
     if (persona.adaptive) {
       for (var i = 0; i < week.days.length; i++) {
         final sat = week.days[i].blocks.any(
-          (b) =>
-              b.activity == StudyActivity.mockExam && b.topic != miniMockTopic,
+          (b) => b.activity == StudyActivity.mockExam,
         );
         if (sat || emergency && i == 1) {
           kept = week.days.sublist(0, i + 1);
@@ -351,17 +363,17 @@ const cetredeNews = {
 const cetredeDiagnosis = <String, SubjectAssessment>{
   'mat': (
     diagnostic: true,
-    attempted: 10,
-    correct: 3,
-    topics: {'Porcentagem': (10, 4)},
+    attempted: 4,
+    correct: 1,
+    topics: {'Porcentagem': (4, 1)},
   ),
   'psico': (
     diagnostic: true,
-    attempted: 20,
-    correct: 11,
-    topics: {psicoIntervention: (5, 2), psicoAssessment: (5, 3)},
+    attempted: 8,
+    correct: 4,
+    topics: {psicoIntervention: (4, 1), psicoAssessment: (4, 3)},
   ),
-  'atu': (diagnostic: true, attempted: 10, correct: 4, topics: {}),
+  'atu': (diagnostic: true, attempted: 3, correct: 1, topics: {}),
 };
 
 /// Edital: P1 com 40 questões de 2,5 pontos, P2 com 20 de 5 pontos e peso 3,
@@ -450,7 +462,7 @@ Persona cetrede({
     themes: cetredeThemes,
     mockDuration: cetredeExam.durationMinutes,
     estimated: grade.estimated,
-    results: results,
+    results: results || diagnosed,
     skill: skill,
     subjects: {
       for (final MapEntry(:key, value: topics) in cetredeTopics.entries)
@@ -697,7 +709,9 @@ int sumMinutes(Iterable<StudyCalendarBlock> blocks) =>
 
 /// Plano legível para inspeção.
 void writePlan(String path, String title, Run run) {
-  final blocks = run.blocks;
+  final blocks = run.blocks
+      .where((b) => !(b.reason?.startsWith(optionalPrefix) ?? false))
+      .toList();
   final exam = run.persona.exam;
   final out = StringBuffer('# $title\n\n## Resumo\n');
   final bySubject = <String, int>{}, byActivity = <String, int>{};
@@ -711,7 +725,10 @@ void writePlan(String path, String title, Run run) {
             StudyActivity.rubric ||
             StudyActivity.grading ||
             StudyActivity.rewrite => 'Redação',
-            _ => cetredeNames[b.subjectKey]!,
+            _ =>
+              (run.persona.subjects[b.subjectKey]?.name ??
+                  cetredeNames[b.subjectKey] ??
+                  b.subjectKey),
           };
     bySubject[subject] = (bySubject[subject] ?? 0) + b.minutes;
     final activity = isCorrection(b) ? 'correction' : b.activity.name;
@@ -728,6 +745,23 @@ void writePlan(String path, String title, Run run) {
       for (final day in week.days)
         if (exam == null || day.date.isBefore(exam)) day.availableMinutes,
   ].fold(0, (a, b) => a + b);
+  final useful = run.weeks
+      .expand((w) => w.days)
+      .fold(
+        0,
+        (sum, d) =>
+            sum +
+            dayCapacity(
+              d.date,
+              d.availableMinutes,
+              exam?.difference(d.date).inDays,
+            ),
+      );
+  final optional = sumMinutes(run.blocks) - total;
+  final direct = sumMinutes(blocks.where((b) => b.subjectKey != wholeExamKey));
+  out.writeln(
+    '- Capacidade útil: $useful min. Opcional fora da conta: $optional min. Estudo direto: $direct min.',
+  );
   String percent(int value, int of) =>
       of == 0 ? '-' : '${(value * 100 / of).toStringAsFixed(1)}%';
   out.writeln(
@@ -794,11 +828,13 @@ void writePlan(String path, String title, Run run) {
       if (exam != null && day.date.isAfter(exam)) continue;
       final label = dayLabel(day.date);
       if (day.blocks.isEmpty) {
-        out.writeln('- $label: (sem estudo)');
+        out.writeln(
+          day.date == exam ? '- $label: prova' : '- $label: (sem estudo)',
+        );
       }
       for (final b in day.blocks) {
         out.writeln(
-          '- $label · ${b.minutes} min · ${cetredeNames[b.subjectKey]} · '
+          '- $label · ${b.minutes} min · ${(run.persona.subjects[b.subjectKey]?.name ?? cetredeNames[b.subjectKey] ?? b.subjectKey)} · '
           '${b.activity.name}${b.topic == null ? '' : ' (${b.topic})'} — '
           '${b.reason}',
         );

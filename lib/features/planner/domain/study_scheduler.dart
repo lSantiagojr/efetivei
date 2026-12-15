@@ -60,6 +60,10 @@ final class _Memory {
   _Memory([this.contacts = 0]);
   DateTime? first, last;
   int contacts;
+
+  /// Refações no caderno de erros.
+  DateTime? lastRedo;
+  int redone = 0;
 }
 
 final class _Mock {
@@ -128,7 +132,19 @@ final class _Planner {
     List<StudyCalendarBlock> past, {
     Map<String, double> boost = const {},
   }) : start = dates.isEmpty ? DateTime.utc(1) : dates.first {
-    final history = past.toList()..sort((a, b) => a.date.compareTo(b.date));
+    // A ordem dentro do dia importa (a correção vem depois da redação) e
+    // [List.sort] não a preserva.
+    final history = [
+      for (final (_, block)
+          in past.indexed.toList()..sort((a, b) {
+            var order = a.$2.date.compareTo(b.$2.date);
+            if (order == 0) {
+              order = a.$2.startMinute.compareTo(b.$2.startMinute);
+            }
+            return order == 0 ? a.$1.compareTo(b.$1) : order;
+          }))
+        block,
+    ];
     firstDay = history.isEmpty ? start : history.first.date;
     exam = goal.examDate == null ? null : _civil(goal.examDate!);
     preparation = exam?.difference(firstDay).inDays;
@@ -243,10 +259,19 @@ final class _Planner {
         essays.add(_Essay(date, block.topic));
         return;
       case StudyActivity.grading:
-        essays.lastOrNull?.graded = true;
+        // Com duas redações abertas, a etapa é da mais antiga com esse tema.
+        (essays.where((e) => !e.graded && e.theme == block.topic).firstOrNull ??
+                    essays.lastOrNull)
+                ?.graded =
+            true;
         return;
       case StudyActivity.rewrite:
-        essays.lastOrNull?.rewritten = true;
+        (essays
+                        .where((e) => !e.rewritten && e.theme == block.topic)
+                        .firstOrNull ??
+                    essays.lastOrNull)
+                ?.rewritten =
+            true;
         return;
       case StudyActivity.rubric:
         rubricSeen = true;
@@ -274,6 +299,10 @@ final class _Planner {
     }
     final state = memory[(subject, _key(block.topic))] ??= _Memory();
     if (state.last != date) state.contacts++;
+    if (block.reason == topicNotebookReason) {
+      state.redone++;
+      state.lastRedo = date;
+    }
     state.first ??= date;
     state.last = date;
     lastSeen[subject] = date;
@@ -306,6 +335,7 @@ final class _Planner {
     final studied = <DateTime>{};
     for (final block in past) {
       if (block.date.isBefore(from)) continue;
+      if (block.reason?.startsWith(optionalPrefix) ?? false) continue;
       if (!goal.levels.containsKey(block.subjectKey)) continue;
       studied.add(block.date);
       week.update(
@@ -419,7 +449,22 @@ final class _Planner {
 
   /// Um parcial de metade da prova no 4º ou 5º dia de estudo.
   void _planPartial(int full) {
-    if (preparation! < 4 || mocks.any((m) => m.topic == partialTopic)) return;
+    final found = _partial(full);
+    if (found == null || !dates.contains(found.date)) return;
+    final (:date, :length, :essay) = found;
+    sittings[date] = (
+      minutes: length - essay,
+      topic: partialTopic,
+      reason: essay > 0 ? partialWithEssayReason : partialReason,
+      essay: essay,
+    );
+  }
+
+  /// Data, duração e minutos de redação do parcial que ainda vai acontecer.
+  ({DateTime date, int length, int essay})? _partial(int full) {
+    if (preparation! < 4 || mocks.any((m) => m.topic == partialTopic)) {
+      return null;
+    }
     final study = <DateTime>[
       for (var i = 0; i < preparation!; i++)
         if (capacity(firstDay.add(Duration(days: i))) > 0)
@@ -430,35 +475,28 @@ final class _Planner {
       for (final date in study.skip(partialDayIndex))
         if (left(date)! > 2) date,
     ];
-    if (options.isEmpty) return;
+    if (options.isEmpty) return null;
     final date =
         options.take(2).where((d) => capacity(d) >= half).firstOrNull ??
         options.take(2).reduce((a, b) => capacity(b) > capacity(a) ? b : a);
-    if (!dates.contains(date)) return;
     final length = min(half, capacity(date));
-    if (length < minDiagnosticBlock) return;
+    if (length < minDiagnosticBlock) return null;
     final essay =
         goal.essay == true &&
             themes().isNotEmpty &&
             length >= minEssayBlock + minDiagnosticBlock
         ? minEssayBlock
         : 0;
-    sittings[date] = (
-      minutes: length - essay,
-      topic: partialTopic,
-      reason: essay > 0 ? partialWithEssayReason : partialReason,
-      essay: essay,
-    );
+    return (date: date, length: length, essay: essay);
   }
 
   /// Duração do simulado completo numa data; zero se o dia não comporta.
   int _fullLength(DateTime date, int full) {
-    final after = date.subtract(const Duration(days: 1));
-    var length = isHoliday(after) ? min(full, maxMockAfterHoliday) : full;
+    var length = full;
     final days = left(date);
     if (days != null && days <= 2) return 0;
     // Dia que não comporta a prova inteira faz a objetiva, se couber.
-    if (length > capacity(date)) length = min(full, maxMockAfterHoliday);
+    if (length > capacity(date)) length = min(full, objectiveMockMinutes);
     return length <= capacity(date) ? length : 0;
   }
 
@@ -513,11 +551,7 @@ final class _Planner {
       sittings[date] = (
         minutes: length,
         topic: length < full ? objectiveTopic : null,
-        reason: length >= full
-            ? mockExamReason
-            : isHoliday(date.subtract(const Duration(days: 1)))
-            ? holidayMockReason
-            : shortMockReason,
+        reason: length >= full ? mockExamReason : shortMockReason,
         essay: 0,
       );
     }
@@ -572,7 +606,7 @@ final class _Planner {
         continue;
       }
       DateTime? best;
-      for (final date in days) {
+      for (final date in _restOfWeek(week)) {
         if (capacity(date) < needed ||
             (left(date) ?? 99) <= 2 ||
             _afterSitting(date)) {
@@ -614,19 +648,40 @@ final class _Planner {
     return share == null || share >= essayRelevantShare ? 1 : 2;
   }
 
+  /// Dias da semana que ainda não passaram: num plano refeito no meio dela, o
+  /// melhor dia pode já ter ficado para trás.
+  List<DateTime> _restOfWeek(int week) => [
+    for (var i = 0; i < 7; i++)
+      if (firstDay.add(Duration(days: 7 * week + i)) case final date
+          when !date.isBefore(dates.first))
+        date,
+  ];
+
+  /// Minutos livres para a redação. O mini-simulado, com a correção, divide o
+  /// dia com ela: pode ser o único dia longo da semana.
+  int _essayRoom(DateTime date) {
+    final sitting = sittings[date];
+    if (sitting == null) return capacity(date);
+    if (sitting.topic != miniMockTopic) return 0;
+    return capacity(date) -
+        _ceil5((sitting.minutes * (1 + mockCorrectionShare)).ceil());
+  }
+
   bool _essayFits(DateTime date, int minimum) =>
       (left(date) ?? 99) > 2 &&
-      capacity(date) >= minimum &&
-      !sittings.containsKey(date) &&
+      _essayRoom(date) >= minimum &&
       // O dia depois de um simulado é da correção.
       !_afterSitting(date);
 
   bool _afterSitting(DateTime date) {
+    // O diagnóstico da emergência já é corrigido no próprio dia.
+    bool frees(String? topic) =>
+        topic == miniMockTopic || emergency && topic == diagnosticTopic;
     var day = date.subtract(const Duration(days: 1));
     for (var i = 0; i < 3; i++) {
       final sitting = sittings[day];
-      if (sitting != null) return sitting.topic != miniMockTopic;
-      if (mocks.any((m) => m.date == day && m.topic != miniMockTopic)) {
+      if (sitting != null) return !frees(sitting.topic);
+      if (mocks.any((m) => m.date == day && !frees(m.topic))) {
         return true;
       }
       if (capacity(day) > 0) return false;
@@ -651,11 +706,12 @@ final class _Planner {
         if (fits.isEmpty) continue;
         // Perto do meio da semana e, se der, com a correção no mesmo dia.
         int cost(DateTime d) =>
-            (capacity(d) >= minimum + minGradingBlock ? 0 : 100) +
+            (_essayRoom(d) >= minimum + minGradingBlock ? 0 : 100) +
+            (sittings.containsKey(d) ? 200 : 0) +
             (from == null ? 0 : (d.difference(from).inDays - 2).abs());
         final date = fits.reduce((a, b) => cost(b) < cost(a) ? b : a);
         if (dates.contains(date)) {
-          essayDays[date] = min(maxEssayBlock, _floor5(capacity(date)));
+          essayDays[date] = min(maxEssayBlock, _floor5(_essayRoom(date)));
         }
         return;
       }
@@ -674,18 +730,21 @@ final class _Planner {
           if (capacity(firstDay.add(Duration(days: i))) > 0)
             firstDay.add(Duration(days: i)),
       ];
-      final wanted = preparation! <= 3
+      final useful = study.fold(0, (sum, d) => sum + capacity(d));
+      final wanted = preparation! <= 3 || useful < twoEssayBudget
           ? 1
           : preparation! <= shortEssayDays
           ? shortEssayCount
           : 2;
       var have =
           essays.length + sittings.values.where((s) => s.essay > 0).length;
-      // O parcial futuro também traz uma redação.
-      if (preparation! >= 4 &&
-          have == essays.length &&
-          !dates.any(sittings.containsKey) &&
-          !mocks.any((m) => m.topic == partialTopic)) {
+      // Um parcial depois desta janela também traz uma redação, se houver
+      // simulado no acervo e tempo para os dois.
+      final full = _fullDuration ?? 0;
+      final partial = full > 0 ? _partial(full) : null;
+      if (partial != null &&
+          partial.essay > 0 &&
+          partial.date.isAfter(dates.last)) {
         have++;
       }
       // Primeiro do segundo dia de estudo em diante.
@@ -694,7 +753,7 @@ final class _Planner {
         if (!_essayFits(date, smallEssayBlock)) continue;
         if (essays.any((e) => e.date == date)) continue;
         if (dates.contains(date)) {
-          essayDays[date] = min(minEssayBlock, _floor5(capacity(date)));
+          essayDays[date] = min(minEssayBlock, _floor5(_essayRoom(date)));
         }
         have++;
       }
@@ -703,9 +762,7 @@ final class _Planner {
         if (week % _essaySpacing != 0) continue;
         if (essays.any((e) => weekOf(e.date) == week)) continue;
         final from = firstDay.add(Duration(days: 7 * week));
-        choose([
-          for (var i = 0; i < 7; i++) from.add(Duration(days: i)),
-        ], from: from);
+        choose(_restOfWeek(week), from: from);
       }
     }
     final first = [
@@ -768,7 +825,8 @@ final class _Planner {
       DateTime? best;
       for (var i = 1; i < 7; i++) {
         final date = from.add(Duration(days: i));
-        if (capacity(date) < 60 ||
+        if (date.isBefore(dates.first) ||
+            capacity(date) < 60 ||
             (left(date) ?? 99) <= lastStretchDays ||
             sittings.containsKey(date) ||
             essayDays.containsKey(date) ||
@@ -891,7 +949,9 @@ final class _Planner {
           essay.graded = true;
         }
       }
-      if (date == rubricDay) {
+      // A grade não pode tomar o lugar da própria redação.
+      final essayNeeds = essayDays.containsKey(date) ? smallEssayBlock : 0;
+      if (date == rubricDay && rest() >= rubricBlock + essayNeeds) {
         add(
           _Rank.rubric,
           whole(StudyActivity.rubric, null),
@@ -1079,7 +1139,14 @@ final class _Planner {
         study.fold(0, (total, unit) => total + of(unit));
     final excluded = <String>{};
     // Em dia de um bloco só, matéria parada há uma semana vem antes da volta.
+    final urgentPart = order.any((subject) {
+      final part = info[subject]!.part;
+      return part != null &&
+          date.difference(partLast[part] ?? firstDay).inDays >=
+              idlePartDays - 5;
+    });
     var retakesOnly =
+        !(urgentPart && target < 2 * minPracticeBlock) &&
         _coverageDue(date, const []) == 0 &&
         !(target < 2 * minPracticeBlock &&
             order.any((subject) => _idle(date, subject)));
@@ -1150,7 +1217,11 @@ final class _Planner {
       while (grew && spare >= 5) {
         grew = false;
         for (final unit in study) {
-          if (emergency && unit.subject == heaviest) continue;
+          if (emergency &&
+              unit.subject == heaviest &&
+              !info[unit.subject]!.underMinimum) {
+            continue;
+          }
           if (spare >= 5 &&
               unit.minutes + 5 <= limit(unit) &&
               _load(plan, [...study, ?wildcard], unit.subject) + 5 <=
@@ -1168,6 +1239,55 @@ final class _Planner {
     if (strategy.spacedReview && (practiced || study.isNotEmpty)) {
       final length = _floor5(min(notebook + spare, maxNotebookBlock));
       if (length >= minReviewBlock && units.length < slots && practiced) {
+        // Vincula a refação a um erro observado, sem inventar a matéria do caderno.
+        if (length <= maxReviewBlock && !emergency) {
+          final candidates =
+              [
+                for (final subject in order)
+                  if (info[subject]!.underMinimum &&
+                      _today(plan, units, subject) + length <=
+                          maxSubjectPerDay &&
+                      (units.any((u) => u.subject == subject) ||
+                          units
+                                  .where((u) => !u.whole)
+                                  .map((u) => u.subject)
+                                  .toSet()
+                                  .length <
+                              rules.subjects))
+                    for (final entry
+                        in inventory[subject]?.assessment?.topics.entries ??
+                            const <MapEntry<String, (int, int)>>[])
+                      if (entry.value.$1 > entry.value.$2)
+                        (subject, fold(entry.key)),
+              ]..sort(
+                (a, b) =>
+                    _priorityOf(b.$1, b.$2).compareTo(_priorityOf(a.$1, a.$2)),
+              );
+          for (final (subject, key) in candidates) {
+            final last = memory[(subject, key)]?.last;
+            if (last == null ||
+                date.difference(last).inDays < 2 ||
+                !_redoDue(date, memory[(subject, key)]!) ||
+                !_hasQuestions(subject, key) ||
+                _kindOf(subject, key) == SubjectKind.skill ||
+                _usedToday(plan, units, subject, key)) {
+              continue;
+            }
+            units.add(
+              _Unit.fixed(
+                _Rank.notebook,
+                _contentFor(
+                  subject,
+                  StudyActivity.review,
+                  _namesOf(subject)[key]!.practice,
+                ),
+                length,
+                topicNotebookReason,
+              ),
+            );
+            return;
+          }
+        }
         units.add(
           _Unit.fixed(
             _Rank.notebook,
@@ -1178,6 +1298,15 @@ final class _Planner {
         );
       }
     }
+  }
+
+  /// O mesmo erro volta ao caderno em intervalos crescentes, não dia sim, dia
+  /// não: depois da última refação prevista, só as questões novas o cobram.
+  bool _redoDue(DateTime date, _Memory state) {
+    final last = state.lastRedo;
+    if (last == null) return true;
+    if (state.redone > notebookRedoGaps.length) return false;
+    return date.difference(last).inDays >= notebookRedoGaps[state.redone - 1];
   }
 
   int _minutesIn(_DayPlan plan, String subject) => plan.blocks
@@ -1197,13 +1326,19 @@ final class _Planner {
           .where((u) => u.subject == subject)
           .fold(0, (sum, u) => sum + u.preferred);
 
-  /// Matéria com conteúdo há uma semana sem aparecer.
+  /// Matéria com conteúdo há tempo demais sem aparecer.
   bool _idle(DateTime date, String subject) {
     final since = lastSeen[subject] ?? studyStart;
     return since != null &&
         _namesOf(subject).isNotEmpty &&
-        date.difference(since).inDays >= 7;
+        date.difference(since).inDays >= _idleLimit(subject);
   }
+
+  /// Uma semana. Com mais matérias que dias, a de pouco peso espera até duas,
+  /// para a fila não dar a todas o mesmo tempo.
+  num _idleLimit(String subject) => info.length <= 7
+      ? 7
+      : (7 / (target[subject]! * info.length)).clamp(7, 14);
 
   /// A matéria de maior peso entre as que têm tópicos.
   late final String? heaviest = () {
@@ -1259,6 +1394,23 @@ final class _Planner {
     return total > 0 && mine / total > target[subject]!;
   }
 
+  /// Matéria da prova que ainda não apareceu recebe uma primeira dose enquanto
+  /// se pode abrir conteúdo. Começa na metade do prazo, para o que mais pesa
+  /// vir antes; sem data, depois de duas semanas. Na emergência, só as que
+  /// têm mínimo: o resto pode ficar fora.
+  bool _firstDoseDue(DateTime date, String subject, {required bool today}) =>
+      !today &&
+      lastSeen[subject] == null &&
+      (!emergency || info[subject]!.part != null) &&
+      _namesOf(subject).isNotEmpty &&
+      !_noNewContent(date) &&
+      date.difference(firstDay).inDays * 2 >=
+          (preparation == null ? 28 : preparation! - noNew);
+
+  bool _dataDrivenWeak(String subject) =>
+      (inventory[subject]?.attempted ?? 0) >= 5 &&
+      info[subject]!.gap >= weakThreshold;
+
   /// O quanto a matéria precisa do próximo bloco.
   double _need(_DayPlan plan, List<_Unit> study, String subject) {
     final total =
@@ -1270,11 +1422,43 @@ final class _Planner {
             .where((u) => u.subject == subject)
             .fold(0, (sum, u) => sum + u.preferred);
     var need = target[subject]! * (total + usualPracticeBlock) - mine;
+    if (info[subject]!.underMinimum && need > 0) need += usualPracticeBlock;
     final date = plan.date;
     final part = info[subject]!.part;
     final today = study.any((u) => u.subject == subject);
     final days = left(date);
+    if (info[subject]!.strong &&
+        !info[subject]!.ownMinimum &&
+        (inventory[subject]?.attempted ?? 0) >= 10 &&
+        !_idle(date, subject)) {
+      need -= 90;
+    }
+    if (_dataDrivenWeak(subject) &&
+        !today &&
+        info[subject]!.kind == SubjectKind.procedure &&
+        date.difference(lastSeen[subject] ?? firstDay).inDays >= 3) {
+      need += 100;
+    }
+    if (!today &&
+        days != null &&
+        days <= shortDays &&
+        priority.any((pair) {
+          final last = memory[pair]?.last;
+          return pair.$1 == subject &&
+              last != null &&
+              date.difference(last).inDays >= nearRetakeCap;
+        })) {
+      need += 100;
+    }
+    if (info[subject]!.core &&
+        info[subject]!.underMinimum &&
+        !today &&
+        days != null &&
+        days <= shortDays) {
+      need += 110;
+    }
     if (subject == heaviest && _coverageDue(date, study) > 0) need += 500;
+    if (_firstDoseDue(date, subject, today: today)) need += 400;
     if (!today && days != null) {
       // Na reta final quem mais pesa entra todo dia; na última semana, quem
       // ainda tem tema prioritário sem volta.
@@ -1292,7 +1476,7 @@ final class _Planner {
         date.difference(partLast[part] ?? firstDay).inDays >=
             idlePartDays - 5 &&
         !study.any((u) => info[u.subject]?.part == part)) {
-      need += 300;
+      need += 300 + 50 * date.difference(partLast[part] ?? firstDay).inDays;
     }
     // Toda parte com mínimo tem dois contatos de questões por semana.
     if (part != null &&
@@ -1302,8 +1486,11 @@ final class _Planner {
       need += 60;
     }
     // Quem sumiu por uma semana, ou nunca entrou nela, passa à frente.
+    // A espera pesa mais a cada semana: o atraso é perdoado em [_steady] e, com
+    // muitas matérias, a última da fila nunca teria vez.
     if (!today && _idle(date, subject)) {
-      need += 100;
+      final since = lastSeen[subject] ?? studyStart!;
+      need += 100 * (date.difference(since).inDays ~/ 7);
     } else if (!today &&
         lastSeen[subject] == null &&
         date.difference(firstDay).inDays >= 3) {
@@ -1314,9 +1501,12 @@ final class _Planner {
       final unseen = info[subject]!.topics
           .where((t) => !memory.containsKey((subject, t.key)))
           .length;
-      if (unseen > 0 && days != null) {
-        final capacity = (days - noNew) * 100;
-        if (unseen * 45 >= capacity * target[subject]! * 0.6) need += 30;
+      if (unseen > 0 && days != null && days - noNew <= 42) {
+        var room = 0;
+        for (var i = 0; i < days - noNew; i++) {
+          room += capacity(date.add(Duration(days: i)));
+        }
+        if (unseen * 45 >= room * target[subject]! * 0.6) need += 30;
       }
     }
     return need;
@@ -1509,6 +1699,35 @@ final class _Planner {
       return const [];
     }
 
+    final overdue =
+        due.where((key) {
+          final last = memory[(subject, key)]?.last;
+          return priority.contains((subject, key)) &&
+              last != null &&
+              date.difference(last).inDays >= nearRetakeCap;
+        }).toList()..sort(
+          (a, b) => memory[(subject, a)]!.last!.compareTo(
+            memory[(subject, b)]!.last!,
+          ),
+        );
+    if (overdue.isNotEmpty &&
+        !emergency &&
+        (!opening ||
+            date.difference(memory[(subject, overdue.first)]!.last!).inDays >=
+                    10 &&
+                !study.any((u) => u.subject == subject))) {
+      final retest = again(overdue);
+      if (retest.isNotEmpty) return retest;
+    }
+    // Em dia curto, não se abre outro tema com voltas em aberto na matéria:
+    // com um bloco por dia, eles nunca mais seriam vistos.
+    if (!emergency && dayRules(plan.available).subjects <= 2) {
+      final first = again([
+        for (final key in due)
+          if (memory[(subject, key)]!.contacts == 1) key,
+      ]);
+      if (first.isNotEmpty) return first;
+    }
     // Na emergência, a cota de temas novos vem antes de qualquer volta.
     final covering = subject == heaviest && _coverageDue(date, study) > 0;
     // Tema prioritário nunca visto passa à frente da volta de fim de prazo.
@@ -1572,7 +1791,9 @@ final class _Planner {
     final names = _namesOf(subject)[key]!;
     final kind = _kindOf(subject, key);
     final level = goal.levels[subject]!;
-    final weak = level == SubjectLevel.never || level == SubjectLevel.hard;
+    final weak =
+        !value.strong &&
+        (level == SubjectLevel.never || level == SubjectLevel.hard);
     final days = left(plan.date);
     final practice = _hasQuestions(subject, key);
     final reading =
@@ -1621,13 +1842,18 @@ final class _Planner {
     if (!practice) {
       return _hasReading(subject) &&
               (days == null || days > lastStretchDays) &&
-              open >= minPracticeBlock
-          ? [theory(alone: true)]
+              open >= (_tiny(plan.date) ? minTheoryBlock : minPracticeBlock)
+          ? [theory(alone: open >= minPracticeBlock)]
           : const [];
     }
     if (weak && reading && kind != SubjectKind.skill) {
+      const pair = minTheoryBlock + shortPracticeBlock;
+      // Dia que nunca comporta o par: teoria hoje, questões na volta de amanhã.
+      if (capacity(plan.date) < pair && open >= minTheoryBlock) {
+        return [theory(alone: open >= minPracticeBlock)];
+      }
       // Base fraca começa pela teoria: sem espaço para o par, fica para depois.
-      if (slots < 2 || open < minTheoryBlock + shortPracticeBlock) {
+      if (slots < 2 || open < pair) {
         return const [];
       }
       return [
@@ -1652,6 +1878,10 @@ final class _Planner {
     ];
   }
 
+  /// Dia menor que um bloco normal: vale o bloco curto, senão quem só tem 20
+  /// minutos ficaria sem plano.
+  bool _tiny(DateTime date) => capacity(date) < minPracticeBlock;
+
   /// Volta a um tópico visto, sempre puxando da memória.
   _Unit? _again(
     _DayPlan plan,
@@ -1674,7 +1904,13 @@ final class _Planner {
     final heavy = target[subject]! >= 0.2;
     // Matéria de peso começa a volta com questões; as demais, de memória.
     final turn = state.contacts.isOdd == heavy;
-    final asRecall = recall && (!practice || !turn || brief);
+    final part = value.part;
+    final needsPractice =
+        part != null &&
+        plan.date.difference(partLast[part] ?? firstDay).inDays >=
+            idlePartDays - 5;
+    final asRecall =
+        recall && !(practice && needsPractice) && (!practice || !turn || brief);
     final why = _why(subject, key);
     final priority = _priorityOf(subject, key);
     if (asRecall) {
@@ -1709,7 +1945,7 @@ final class _Planner {
       return _Unit(
         _Rank.study,
         _contentFor(subject, StudyActivity.theory, names.reading),
-        low: minPracticeBlock,
+        low: _tiny(plan.date) ? minTheoryBlock : minPracticeBlock,
         high: kind == SubjectKind.law ? maxLawTheoryBlock : maxTheoryBlock,
         reason: (_) => theoryReason(kind),
         difficulty: value.gap,
@@ -1739,7 +1975,7 @@ final class _Planner {
     return _Unit(
       _Rank.study,
       _contentFor(subject, StudyActivity.questions, names.practice),
-      low: state.contacts == 1 && !heavy
+      low: state.contacts == 1 && !heavy || _tiny(plan.date)
           ? shortPracticeBlock
           : minPracticeBlock,
       preferred: heavy ? usualPracticeBlock : minPracticeBlock,
@@ -1791,6 +2027,10 @@ final class _Planner {
     };
     if (results[key] case (final tried, final hits)) {
       final rate = hits / tried;
+      if (tried < 10) {
+        final origin = assessed.containsKey(key) ? label : 'nas suas respostas';
+        return '${_title(subject, key)}: $hits de $tried, estimativa inicial $origin. Confirme com novas questões';
+      }
       if (results.length > 1 &&
           rate < 0.6 &&
           results.values.every((r) => r.$2 / r.$1 >= rate)) {
@@ -1901,7 +2141,7 @@ final class _Planner {
       low: wildcardBlock,
       high: wildcardBlock,
       reason: (minutes) =>
-          'Reforço: ${questionsReason(minutes, 'no seu ponto mais fraco')}. '
+          'Reforço: ${questionsReason(minutes, 'em um tema que precisa de prática')}. '
           '$why',
     );
   }
@@ -1956,7 +2196,7 @@ final class _Planner {
     // Cartões (ou escrita de memória) da matéria pesada.
     final cards = <_Unit>[];
     for (final (subject, key, _) in studied) {
-      if (cards.length >= (free >= 100 && !emergency ? 3 : 2)) break;
+      if (cards.length >= (free >= 100 ? (emergency ? 5 : 3) : 2)) break;
       // Só cartões da matéria pesada na véspera.
       if (subject != heaviest) continue;
       final kind = _kindOf(subject, key);
@@ -1978,7 +2218,10 @@ final class _Planner {
       );
     }
     for (final unit in cards) {
-      if (rest() - unit.minutes < minReviewBlock) break;
+      if (rest() - unit.minutes < minReviewBlock ||
+          units.length + 1 >= dayRules(plan.available).activities) {
+        break;
+      }
       units.add(unit);
     }
     final notebook = _floor5(min(rest(), maxNotebookBlock));

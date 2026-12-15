@@ -105,8 +105,8 @@ const miniMockMinutes = 40;
 const retryBlock = 30;
 const minCorrectionBlock = 20, maxCorrectionBlock = 60;
 
-/// Depois de um feriado o simulado não passa disto.
-const maxMockAfterHoliday = 180;
+/// Dia que não comporta a prova inteira faz só a objetiva, até este tempo.
+const objectiveMockMinutes = 180;
 
 /// Intervalo entre simulados completos e antecedência do último.
 const mockSpacingMin = 10, mockSpacingMax = 14, longMockSpacing = 28;
@@ -129,6 +129,8 @@ const essayRelevantShare = 0.1;
 const peerEvery = 3;
 
 /// Redações mínimas com prazo de até [shortEssayDays] dias.
+// Dois textos completos com correção e reescrita, até 20% do tempo útil.
+const twoEssayBudget = 10 * (minEssayBlock + minGradingBlock + rewriteBlock);
 const shortEssayDays = 7, shortEssayCount = 2;
 
 // ------------------------------------------------------------- outros blocos
@@ -192,9 +194,8 @@ const mockExamReason =
     'Simulado completo no horário e na duração da prova, com a redação';
 const shortMockReason =
     'Simulado da prova objetiva no tempo real; a prova inteira não cabe no dia';
-const holidayMockReason =
-    'Simulado da prova objetiva no tempo real; mais curto por vir de um feriado';
-const diagnosticReason = 'Diagnóstico: mostra de onde você parte';
+const diagnosticReason =
+    'Diagnóstico: estime o desempenho por etapa e marque os chutes';
 const mockReviewReason =
     'Corrigir o simulado: pontuar e separar erros e chutes';
 const mockRetryReason =
@@ -205,6 +206,11 @@ const partialWithEssayReason =
     'metade da prova';
 const notebookReason =
     'Caderno de erros: refaça sem olhar os de ontem e os de 3 a 7 dias atrás';
+const topicNotebookReason =
+    'Caderno de erros: refaça sem consultar e explique a resposta.';
+
+/// Dias entre as refações do mesmo tema no caderno de erros [P].
+const notebookRedoGaps = [4, 8, 16];
 const wildcardReason =
     'Reforço: definido pelo resultado do seu último simulado';
 const strategyReason =

@@ -18,11 +18,11 @@ void main() {
     expect(studyBudget(1440), 360);
   });
 
-  test('feriado usa metade do dia e a véspera tem teto', () {
+  test('feriado é dia comum e a véspera tem teto', () {
     final common = DateTime.utc(2026, 12, 14);
     expect(dayCapacity(common, 240, 30), 240);
     expect(dayCapacity(common, 243, 30), 240);
-    expect(dayCapacity(DateTime.utc(2026, 12, 25), 240, 23), 120);
+    expect(dayCapacity(DateTime.utc(2026, 12, 25), 240, 23), 240);
     expect(dayCapacity(common, 240, 1), 120);
     expect(dayCapacity(common, 600, 1), maxEveStudy);
   });

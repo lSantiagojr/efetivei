@@ -421,7 +421,8 @@ StudyCalendar generateStudyCalendar({
   if (!reviewOnly && result.plans.isNotEmpty) {
     final (best, gaps) = _search(
       draft,
-      (candidate) => auditGaps(
+      (candidate, onViolations) => auditGaps(
+        onViolations: onViolations,
         goal: goal,
         profile: profile,
         inventory: inventory,

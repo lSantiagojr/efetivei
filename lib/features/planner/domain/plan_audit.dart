@@ -301,7 +301,7 @@ PlanAudit auditPlan({
   final partWeeks = <(String, int), int>{};
   final idle = <String, int>{};
   final studyDays = <int>[];
-  var used = 0, available = 0;
+  var used = 0, available = 0, mandatory = 0;
   var theory = 0, questions = 0, subjectStudy = 0;
   var lateTheory = 0, lateAll = 0;
   var lateNew = 0, contactCount = 0, repeats = 0;
@@ -321,6 +321,7 @@ PlanAudit auditPlan({
       final source = info[subject];
       final whole = _isWhole(block);
       total += block.minutes;
+      mandatory += block.minutes;
       final generated = block.state == CalendarBlockState.planned;
       final names = inventory[subject];
       final kind = source == null || block.topic == null
@@ -421,12 +422,13 @@ PlanAudit auditPlan({
       if (block.activity == StudyActivity.questions) {
         questions += block.minutes;
         if (source.part case final part?) {
-          partWeeks.update(
-            (part, (number - first) ~/ 7),
-            (n) => n + 1,
-            ifAbsent: () => 1,
-          );
-          touched.add(part);
+          if (touched.add(part)) {
+            partWeeks.update(
+              (part, (number - first) ~/ 7),
+              (n) => n + 1,
+              ifAbsent: () => 1,
+            );
+          }
         }
       }
       if (seen == null) {
@@ -470,10 +472,14 @@ PlanAudit auditPlan({
         broke(AuditRule.overAvailable, date, '$total de ${day.available} min');
       }
     }
-    // Véspera e feriado têm teto próprio.
-    if (room > 0 && until != 1 && !isHoliday(date)) {
+    // A véspera tem teto próprio.
+    if (room > 0 && until != 1) {
       available += room;
       used += min(total, room);
+    }
+    // Um contato em dia reduzido também encerra a sequência sem questões.
+    for (final part in touched) {
+      idle[part] = 0;
     }
     // Parte eliminatória parada.
     if (profile.strategy.schedule == ScheduleMode.cycle &&
@@ -518,7 +524,28 @@ PlanAudit auditPlan({
       0.0,
       (sum, key) => sum + (actual(key) - targets[key]!).abs(),
     );
-    parts[AuditPart.shares] = totalMinutes == 0 ? 0 : deviation(distance / 2);
+    var shortfall = 0.0;
+    for (final key in studiable) {
+      final data = info[key]!;
+      final share = data.examShare ?? 0;
+      if (!data.underMinimum || share < dominantShare || mandatory == 0) {
+        continue;
+      }
+      final direct = (minutes[key] ?? 0) / mandatory;
+      // O tempo de simulados sem composição conhecida permanece separado.
+      final floor = min(share * .5, targets[key]!);
+      shortfall += max(0.0, floor - direct);
+      if (reachesExam && studyDays.length >= 5 && direct < floor) {
+        gap(
+          AuditCriterion.partShares,
+          '$key em risco: ${(direct * 100).round()}% do tempo obrigatório direto, referência ${(floor * 100).round()}%.',
+          [key],
+        );
+      }
+    }
+    parts[AuditPart.shares] = totalMinutes == 0
+        ? 0
+        : max(0.0, deviation(distance / 2) - 200 * shortfall);
   }
 
   // Cobertura do que mais cai antes dos dias sem conteúdo novo.
@@ -569,9 +596,31 @@ PlanAudit auditPlan({
       if (examNumber! - days.last <= 7) fresh++;
     }
   }
+  if (reachesExam && opened > 0 && retaken == 0) {
+    gap(
+      AuditCriterion.priorityContacts,
+      'Nenhum tema com oportunidade de retorno foi retomado em até três dias.',
+      contacts.keys.map((key) => key.$1).toSet().toList(),
+    );
+  }
+  var longGaps = 0, intervals = 0;
+  for (final key in top) {
+    final dates = contacts[key] ?? const <int>[];
+    for (var i = 1; i < dates.length; i++) {
+      intervals++;
+      if (examNumber != null &&
+          examNumber - dates[i - 1] <= shortDays &&
+          dates[i] - dates[i - 1] > 10 &&
+          studyDays.any((d) => d > dates[i - 1] && d < dates[i])) {
+        longGaps++;
+      }
+    }
+  }
   final soon = opened == 0 ? 1.0 : retaken / opened;
   parts[AuditPart.spacing] =
-      100 * (wanted == 0 ? soon : 0.7 * soon + 0.3 * fresh / wanted);
+      100 *
+      (wanted == 0 ? soon : 0.7 * soon + 0.3 * fresh / wanted) *
+      (intervals == 0 ? 1 : 1 - longGaps / intervals);
 
   parts[AuditPart.variety] = contactCount == 0
       ? 100
@@ -627,7 +676,7 @@ PlanAudit auditPlan({
     final full = durations.values.first ?? goal.durationMinutes ?? 0;
     final fits =
         full > 0 &&
-        within.any((day) => capacity(day) >= min(full, maxMockAfterHoliday));
+        within.any((day) => capacity(day) >= min(full, objectiveMockMinutes));
     final span = within.length;
     final expected = emergency
         ? (preparation! >= 4 && reachesExam ? 1 : 0)
@@ -682,7 +731,7 @@ PlanAudit auditPlan({
         .firstOrNull;
     final spacing = share == null || share >= essayRelevantShare ? 1 : 2;
     final expected = emergency
-        ? (preparation! <= 3 ? 1 : shortEssayCount)
+        ? (preparation! <= 3 || weighted < twoEssayBudget ? 1 : shortEssayCount)
         : within.where((day) => capacity(day) >= smallEssayBlock).isEmpty
         ? 0
         : within.length ~/ (7 * spacing);
@@ -803,6 +852,7 @@ List<AuditGap> auditGaps({
   required Map<String, StudyInventory> inventory,
   required List<StudyCalendarBlock> history,
   required List<AuditDay> days,
+  void Function(int)? onViolations,
 }) {
   if (days.isEmpty) return const [];
   final start = _civil(days.map((d) => d.date).reduce(_earliest));
@@ -825,9 +875,10 @@ List<AuditGap> auditGaps({
   ];
   PlanAudit audit(List<AuditDay> list) =>
       auditPlan(days: list, goal: goal, inventory: inventory, profile: profile);
+  final combined = audit([...all, ...days]);
+  onViolations?.call(combined.violations.length);
   return [
-    ...audit([...all, ...days]).gaps
-        .where((gap) => gap.criterion != AuditCriterion.timeUse),
+    ...combined.gaps.where((gap) => gap.criterion != AuditCriterion.timeUse),
     ...audit(days).gaps.where((gap) => gap.criterion == AuditCriterion.timeUse),
   ];
 }

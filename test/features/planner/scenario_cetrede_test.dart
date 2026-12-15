@@ -76,11 +76,16 @@ void main() {
     }
   });
 
-  test('R1: a matéria que decide recebe de 40% a 50% e ninguém some', () {
+  test('R1: a matéria em risco recebe tempo direto e ninguém some', () {
     final study = blocks.where((b) => b.subjectKey != wholeExamKey).toList();
     double share(String key) =>
         sumMinutes(study.where((b) => b.subjectKey == key)) / sumMinutes(study);
-    expect(share('psico'), inInclusiveRange(.4, .52));
+    expect(
+      sumMinutes(study.where((b) => b.subjectKey == 'psico')) /
+          sumMinutes(blocks.where((b) => !_optional(b))),
+      greaterThanOrEqualTo(.30),
+    );
+    expect(share('psico'), inInclusiveRange(.4, .65));
     for (final key in _levels.keys) {
       expect(share(key), greaterThanOrEqualTo(.03), reason: key);
     }
@@ -235,14 +240,14 @@ void main() {
         .join('\n');
     expect(
       reasons('mat'),
-      contains('Você errou 6 de 10 em Porcentagem no diagnóstico'),
+      contains('Porcentagem: 1 de 4, estimativa inicial no diagnóstico'),
     );
     expect(reasons('psico'), contains('Psicopedagogia no diagnóstico'));
     expect(
       reasons('psico'),
-      contains('40% de acerto, o mais baixo da matéria'),
+      contains('Intervenção psicopedagógica: 1 de 4, estimativa inicial'),
     );
-    expect(reasons('atu'), contains('6 de 10'));
+    expect(reasons('atu'), contains('2 de 3'));
     expect(blocks.where((b) => b.reason!.startsWith('Reforço')), isNotEmpty);
   });
 
@@ -288,15 +293,8 @@ void main() {
     );
   });
 
-  test('R10: feriado leve, tempo usado e blocos de tamanho razoável', () {
+  test('R10: tempo usado e blocos de tamanho razoável', () {
     for (final day in days) {
-      if (isHoliday(day.date)) {
-        expect(
-          sumMinutes(day.blocks),
-          lessThanOrEqualTo(day.availableMinutes ~/ 2),
-          reason: dayLabel(day.date),
-        );
-      }
       for (final b in day.blocks) {
         final reason = '${dayLabel(day.date)} ${b.subjectKey} ${b.activity}';
         expect(b.minutes % 5, 0, reason: reason);
@@ -306,9 +304,7 @@ void main() {
         }
       }
     }
-    final counted = days.where(
-      (day) => _daysToExam(day.date) > 1 && !isHoliday(day.date),
-    );
+    final counted = days.where((day) => _daysToExam(day.date) > 1);
     expect(
       sumMinutes(counted.expand((day) => day.blocks)),
       greaterThanOrEqualTo(
@@ -365,8 +361,8 @@ void main() {
       opened.keys,
       containsAll([psicoAssessment, psicoDisorders, psicoIntervention]),
     );
-    expect(all.where((b) => b.activity == StudyActivity.essay), hasLength(2));
-    expect(all.where((b) => b.activity == StudyActivity.grading), hasLength(2));
+    expect(all.where((b) => b.activity == StudyActivity.essay), hasLength(1));
+    expect(all.where((b) => b.activity == StudyActivity.grading), hasLength(1));
     final rest = weekDays.first;
     expect(rest.blocks.single.reason, startsWith(optionalPrefix));
     expect(rest.blocks.single.minutes, inInclusiveRange(30, 45));

@@ -1,5 +1,5 @@
 /// O plano depende do prazo até a prova e do tempo de cada dia. Calendário:
-/// feriados e limites por dia.
+/// limites por dia. Feriado é dia comum: vale o tempo que o aluno informou.
 library;
 
 import 'dart:math' show min;
@@ -21,25 +21,6 @@ StudyRegime regimeFor(int? preparationDays) => switch (preparationDays) {
   _ => StudyRegime.long,
 };
 
-/// Feriados nacionais de data fixa (mês, dia).
-const nationalHolidays = {
-  (1, 1),
-  (4, 21),
-  (5, 1),
-  (9, 7),
-  (10, 12),
-  (11, 2),
-  (11, 15),
-  (11, 20),
-  (12, 25),
-};
-
-bool isHoliday(DateTime date) =>
-    nationalHolidays.contains((date.month, date.day));
-
-/// Parte da capacidade usada num feriado.
-const holidayShare = 0.5;
-
 /// A véspera usa de 40% a 60% do dia, com teto.
 const eveShare = 0.5;
 const maxEveStudy = 150;
@@ -48,9 +29,6 @@ const maxEveStudy = 150;
 /// prova; [daysToExam] nulo é plano sem data.
 int dayCapacity(DateTime date, int available, int? daysToExam) {
   var capacity = studyBudget(available);
-  if (isHoliday(date)) {
-    capacity = min(capacity, (available * holidayShare).floor());
-  }
   if (daysToExam == 1) {
     capacity = min(min(capacity, maxEveStudy), (available * eveShare).floor());
   }

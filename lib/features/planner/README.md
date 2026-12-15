@@ -20,7 +20,7 @@ Cada arquivo de `domain/` faz uma coisa:
 | Arquivo | Papel |
 | --- | --- |
 | `subject_kind.dart` | Tipo da matéria (cálculo, conceito, lei, atualidades, habilidade) e incidência |
-| `study_regime.dart` | Prazo, tempo por dia, feriados, véspera e dias sem conteúdo novo |
+| `study_regime.dart` | Prazo, tempo por dia, véspera e dias sem conteúdo novo |
 | `study_allocation.dart` | Prioridade dos temas e fatia de cada matéria |
 | `study_scheduler.dart` | Marca simulados e redações e preenche cada dia |
 | `study_search.dart` | Checagem final: refaz o plano com mais peso a quem ficou de fora |

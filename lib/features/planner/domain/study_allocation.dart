@@ -175,6 +175,26 @@ Map<String, SubjectInfo> subjectInfo(
               const <MapEntry<String, TopicIncidence>>[])
         fold(name): level.weight,
     };
+    final evidence = {
+      for (final e
+          in source?.assessment?.topics.entries ??
+              const <MapEntry<String, (int, int)>>[])
+        fold(e.key): e.value,
+      for (final e
+          in source?.topicResults.entries ??
+              const <MapEntry<String, (int, int)>>[])
+        fold(e.key): e.value,
+    };
+    double relativeGap(String topic) {
+      final result = evidence[topic];
+      if (result == null || result.$1 <= 0) return 1;
+      final prior = gap[key]!;
+      final errors = (result.$1 - result.$2).clamp(0, result.$1);
+      final estimate =
+          (gapPriorAnswers * prior + errors) / (gapPriorAnswers + result.$1);
+      return (estimate / max(.01, prior)).clamp(.5, 2.0);
+    }
+
     final sum = names[key]!.fold(
       0,
       (sum, topic) => sum + (levels[topic.$1] ?? TopicIncidence.medium.weight),
@@ -186,7 +206,8 @@ Map<String, SubjectInfo> subjectInfo(
         (boost[key] ?? 1);
     if (under(key)) {
       final name = partOf[key]!;
-      value *= 1 + 2 * (ratio[name]! + minimumSlack - projected[name]!);
+      final deficit = ratio[name]! - projected[name]!;
+      value *= 1 + 2 * (deficit + minimumSlack) + 6 * max(0, deficit);
     }
     final others = {
       for (final other in keys)
@@ -207,12 +228,16 @@ Map<String, SubjectInfo> subjectInfo(
           weight: level,
           incidence: part,
           shared: shared,
-          priority: value * part * (shared ? sharedTopicBoost : 1),
+          priority:
+              value *
+              part *
+              relativeGap(topic) *
+              (shared ? sharedTopicBoost : 1),
         ),
       ));
     }
     found.sort((a, b) {
-      final byLevel = b.$2.weight.compareTo(a.$2.weight);
+      final byLevel = b.$2.priority.compareTo(a.$2.priority);
       return byLevel == 0 ? a.$1.compareTo(b.$1) : byLevel;
     });
     topics[key] = [for (final entry in found) entry.$2];
@@ -232,7 +257,10 @@ Map<String, SubjectInfo> subjectInfo(
     for (final key in keys)
       key: () {
         final share = shares[key] ?? weight[key]!;
-        if (share >= dominantShare && keys.length > 1) {
+        if (share >= dominantShare && keys.length > 1 && under(key)) {
+          return (dominantFloor, .65);
+        }
+        if (share >= dominantShare && keys.length > 1 && !keys.any(under)) {
           return (dominantFloor, maxSubjectShare);
         }
         if (strong[key]! && !alone[key]!) {
@@ -308,7 +336,9 @@ List<TopicInfo> paretoTopics(SubjectInfo info) {
   if (info.topics.map((t) => t.weight).toSet().length < 2) return info.topics;
   var sum = 0.0;
   final found = <TopicInfo>[];
-  for (final topic in info.topics) {
+  final ordered = [...info.topics]
+    ..sort((a, b) => b.weight.compareTo(a.weight));
+  for (final topic in ordered) {
     if (sum >= paretoShare) break;
     found.add(topic);
     sum += topic.incidence;
