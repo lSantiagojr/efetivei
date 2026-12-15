@@ -14,6 +14,7 @@ import '../domain/question_bank.dart';
 import 'question_asset.dart';
 
 const pilotAsset = 'assets/catalogo/piloto.json';
+const papersAsset = 'assets/catalogo/provas.json';
 
 typedef PracticeSubmission = ({
   String id,
@@ -77,6 +78,7 @@ Future<Pack> bundledPractice() async => (
   files: await Future.wait([
     rootBundle.loadString(authoredAsset),
     rootBundle.loadString(pilotAsset),
+    rootBundle.loadString(papersAsset),
   ]),
 );
 
