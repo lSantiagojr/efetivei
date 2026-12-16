@@ -1190,6 +1190,1966 @@
    "f": "A escola privada pode cobrar a mais para cumprir as obrigações de inclusão da LBI?",
    "b": "Não. É vedado cobrar valores adicionais de qualquer natureza em mensalidades, anuidades e matrículas.",
    "fonte": "Lei Brasileira de Inclusão (Lei 13.146/2015), art. 28"
+  },
+  {
+   "subject": "real",
+   "topic": "Povoamento, grupos indígenas e cultura negra",
+   "f": "Em que data foi concedida a sesmaria que marca o início do povoamento de Boa Viagem (CE)?",
+   "b": "26 de junho de 1743.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Povoamento, grupos indígenas e cultura negra",
+   "f": "Quem recebeu, em 1743, a sesmaria que deu início ao povoamento de Boa Viagem?",
+   "b": "Antônio Domingos Alvarez, que recebeu três léguas de terra.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Povoamento, grupos indígenas e cultura negra",
+   "f": "Às margens de qual riacho ficava a sesmaria de 1743 que originou o povoamento de Boa Viagem?",
+   "b": "Do riacho Cavalo Morto, que deságua no rio Quixeramobim.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Qual era o nome do povoado que deu origem ao distrito de Boa Viagem?",
+   "b": "Cavalo Morto.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Qual lei criou a freguesia de Boa Viagem, em 1862?",
+   "b": "A Lei Provincial nº 1.025, de 18 de novembro de 1862.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Qual lei elevou Boa Viagem à categoria de vila pela primeira vez?",
+   "b": "A Lei Provincial nº 1.128, de 21 de novembro de 1864.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "De qual município Boa Viagem foi desmembrada em 1864?",
+   "b": "De Quixeramobim.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "O que o Decreto Estadual nº 193, de 20 de maio de 1931, determinou sobre Boa Viagem?",
+   "b": "Extinguiu o município e anexou seu território a Quixeramobim.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Qual era a situação administrativa de Boa Viagem na divisão de 1933?",
+   "b": "Era um simples distrito de Quixeramobim.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Em que ano Boa Viagem voltou à categoria de vila, depois de extinta em 1931?",
+   "b": "Em 1936, pela Lei nº 260, de 28 de dezembro, desmembrando-se de Quixeramobim.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Qual ato elevou Boa Viagem à condição de cidade?",
+   "b": "O Decreto Estadual nº 448, de 20 de dezembro de 1938.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Qual foi o primeiro distrito criado e anexado a Boa Viagem além da sede, em 1892?",
+   "b": "Olinda (atual Jacampari), pela Lei Municipal nº 1, de 10 de junho de 1892.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Qual era o antigo nome do distrito de Jacampari, em Boa Viagem?",
+   "b": "Olinda. A mudança veio com o Decreto-Lei Estadual nº 1.114, de 30 de dezembro de 1943.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Qual era o antigo nome do distrito de Ibuaçu, em Boa Viagem?",
+   "b": "Socorro. O nome Ibuaçu foi adotado em 1943.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Qual distrito de Boa Viagem foi criado pela Lei Estadual nº 1.153, de 22 de novembro de 1951?",
+   "b": "Domingos da Costa.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Em que ano foi criado o distrito de Guia, em Boa Viagem?",
+   "b": "Em 1963, pela Lei Estadual nº 6.961, de 19 de dezembro.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "O distrito de Águas Belas, criado em 1999, foi desmembrado de qual distrito de Boa Viagem?",
+   "b": "Do distrito de Guia.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 2"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "De qual distrito de Boa Viagem saíram as terras para criar Massapê dos Paes, em 2001?",
+   "b": "Do distrito de Ibuaçu.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 2"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Segundo o IBGE, quantos distritos tinha Boa Viagem na divisão territorial de 2005?",
+   "b": "12 distritos, incluída a sede.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 2"
+  },
+  {
+   "subject": "real",
+   "topic": "Patrimônio histórico e cultural",
+   "f": "Qual é a origem do nome do município de Boa Viagem, segundo o IPECE (Perfil 2016)?",
+   "b": "É a forma simplificada de Nossa Senhora de Boa Viagem, denominação de uma capela erguida em cumprimento de promessa de um casal de enamorados fugitivos.",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 5"
+  },
+  {
+   "subject": "real",
+   "topic": "Patrimônio histórico e cultural",
+   "f": "Qual é o gentílico de quem nasce em Boa Viagem (CE), conforme o IBGE?",
+   "b": "Boa-viagense.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Aspectos físicos do território",
+   "f": "Qual é a área territorial de Boa Viagem, conforme o Perfil Municipal 2016 do IPECE?",
+   "b": "2.836,8 km², o equivalente a 1,91% da área do Ceará.",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 5"
+  },
+  {
+   "subject": "real",
+   "topic": "Aspectos físicos do território",
+   "f": "Qual é o tipo de clima de Boa Viagem (CE), segundo o IPECE (Perfil 2016)?",
+   "b": "Tropical Quente Semiárido.",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 5"
+  },
+  {
+   "subject": "real",
+   "topic": "Aspectos físicos do território",
+   "f": "Qual é o período chuvoso de Boa Viagem (CE), segundo o IPECE (Perfil 2016)?",
+   "b": "De fevereiro a abril.",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 5"
+  },
+  {
+   "subject": "real",
+   "topic": "Aspectos físicos do território",
+   "f": "Em qual bacia hidrográfica está o município de Boa Viagem (CE)?",
+   "b": "Na bacia do Banabuiú.",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 5"
+  },
+  {
+   "subject": "real",
+   "topic": "Economia do estado",
+   "f": "Qual foi o PIB de Boa Viagem em 2013, a preços de mercado?",
+   "b": "Cerca de R$ 284,95 milhões (R$ 284.953 mil).",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 15"
+  },
+  {
+   "subject": "real",
+   "topic": "Economia do estado",
+   "f": "Qual setor tinha a maior participação no PIB de Boa Viagem em 2013?",
+   "b": "Serviços, com 81,83%.",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 15"
+  },
+  {
+   "subject": "real",
+   "topic": "Economia do estado",
+   "f": "Em 2015, qual atividade concentrava o maior número de empregos formais em Boa Viagem?",
+   "b": "A administração pública, com 2.045 dos 3.285 empregos formais.",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 11"
+  },
+  {
+   "subject": "real",
+   "topic": "Política e sociedade",
+   "f": "Qual era a população de Boa Viagem no Censo de 2010?",
+   "b": "52.498 habitantes.",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 7"
+  },
+  {
+   "subject": "real",
+   "topic": "Urbanização e modernização agrícola",
+   "f": "Em qual dos Censos de 1991, 2000 e 2010 a população urbana de Boa Viagem superou a rural?",
+   "b": "No de 2010: 50,68% urbana e 49,32% rural.",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 7"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Fundamentos da psicopedagogia",
+   "f": "Como a Lei 15.519/2026 trata o exercício da atividade de psicopedagogia no Brasil?",
+   "b": "É livre em todo o território nacional, observadas as disposições da lei.",
+   "fonte": "Lei 15.519/2026 (psicopedagogia), art. 1"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Fundamentos da psicopedagogia",
+   "f": "O que a Lei 15.519/2026 assegura a quem já ocupava cargo ou função de psicopedagogo?",
+   "b": "O direito de continuar no exercício das atividades, se o início se deu antes da publicação da lei.",
+   "fonte": "Lei 15.519/2026 (psicopedagogia), art. 3"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Diagnóstico e intervenção psicopedagógica",
+   "f": "Quais são os três focos da intervenção psicopedagógica previstos na Lei 15.519/2026?",
+   "b": "O indivíduo, as instituições e os grupos, nos contextos da educação e da saúde.",
+   "fonte": "Lei 15.519/2026 (psicopedagogia), art. 4"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Diagnóstico e intervenção psicopedagógica",
+   "f": "Para que finalidades a Lei 15.519/2026 prevê o uso de métodos, técnicas e instrumentos psicopedagógicos?",
+   "b": "Pesquisa, prevenção, avaliação e intervenção relacionadas com a aprendizagem.",
+   "fonte": "Lei 15.519/2026 (psicopedagogia), art. 4"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Fundamentos da psicopedagogia",
+   "f": "Em que espaços se dão a consultoria e a assessoria psicopedagógicas (Lei 15.519/2026)?",
+   "b": "Em espaços institucionais e clínicos, para identificar, compreender e analisar problemas no processo de aprendizagem.",
+   "fonte": "Lei 15.519/2026 (psicopedagogia), art. 4"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Fundamentos da psicopedagogia",
+   "f": "O exercício das atribuições da psicopedagogia prejudica as dos profissionais da saúde e da educação?",
+   "b": "Não. Elas se dão sem prejuízo das atividades e atribuições dos profissionais da saúde e da educação habilitados.",
+   "fonte": "Lei 15.519/2026 (psicopedagogia), art. 4"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Ética profissional",
+   "f": "Qual o dever do psicopedagogo quanto aos fatos que conhece no exercício da atividade?",
+   "b": "Manter sigilo sobre eles.",
+   "fonte": "Lei 15.519/2026 (psicopedagogia), art. 5"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Ética profissional",
+   "f": "Com que condição o psicopedagogo pode compartilhar informações com outros profissionais envolvidos no atendimento?",
+   "b": "Desde que o cliente autorize.",
+   "fonte": "Lei 15.519/2026 (psicopedagogia), art. 5"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Ética profissional",
+   "f": "O que configura a quebra do sigilo pelo psicopedagogo, na Lei 15.519/2026?",
+   "b": "Violação de segredo profissional, sujeitando o infrator às sanções civis e penais cabíveis.",
+   "fonte": "Lei 15.519/2026 (psicopedagogia), art. 5"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Dificuldades de aprendizagem",
+   "f": "O que o PNE 2026-2036 prevê para estudantes com rendimento escolar defasado?",
+   "b": "Acompanhá-los e ofertar práticas pedagógicas que contribuam para a recomposição de aprendizagens.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 5"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Educação inclusiva",
+   "f": "No PNE 2026-2036, em que deve se fundamentar o Plano de Atendimento Educacional Especializado?",
+   "b": "Em estudo de caso com participação do estudante e da família e, quando necessário, de equipe multidisciplinar.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 10"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Relação com alunos e famílias",
+   "f": "Que parceria o PNE 2026-2036 propõe entre escola e famílias quanto às tecnologias digitais?",
+   "b": "Promover o uso seguro, responsável, ético, crítico, criativo e equilibrado das tecnologias digitais.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 7"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Por meio do PAIC (Lei CE 14.026/2007), que cooperação o Estado pode prestar aos municípios cearenses?",
+   "b": "Cooperação técnica e financeira, em regime de colaboração, para melhorar os resultados de aprendizagem.",
+   "fonte": "Lei estadual 14.026/2007 (PAIC), art. 1"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Na redação atual da Lei CE 14.026/2007, até que ano escolar se estende a finalidade do PAIC?",
+   "b": "Até o 9º ano: que todos cheguem a ele sem distorção idade-série e com as competências adequadas.",
+   "fonte": "Lei estadual 14.026/2007 (PAIC), art. 2"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Que competências o aluno deve dominar ao chegar ao 9º ano, conforme a finalidade do PAIC?",
+   "b": "Leitura, escrita, cálculo e ciências, adequadas à idade e ao nível de escolarização.",
+   "fonte": "Lei estadual 14.026/2007 (PAIC), art. 2"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "O que o PAIC deve garantir inicialmente às crianças de 7 anos?",
+   "b": "A aquisição das competências de leitura e escrita esperadas nessa idade.",
+   "fonte": "Lei estadual 14.026/2007 (PAIC), art. 2"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Quais são os cinco eixos do PAIC na Lei CE 14.026/2007?",
+   "b": "Educação Infantil; Gestão Pedagógica (alfabetização e formação de professores); Gestão Municipal; Formação do Leitor; Avaliação Externa.",
+   "fonte": "Lei estadual 14.026/2007 (PAIC), art. 3"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Além dos municípios, com quem a Secretaria da Educação do Ceará pode firmar acordos de cooperação no PAIC?",
+   "b": "Universidades públicas, seus institutos ou fundações de pesquisa e pós-graduação e instituições de fomento à pesquisa.",
+   "fonte": "Lei estadual 14.026/2007 (PAIC), art. 4"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Para que a LC CE 297/2022 ampliou o Programa MAIS PAIC?",
+   "b": "Para a universalização do ensino fundamental em tempo integral na rede pública dos municípios do Estado.",
+   "fonte": "Lei Complementar estadual 297/2022 (Mais PAIC), art. 1"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "De que natureza é a cooperação interfederativa prevista na LC CE 297/2022 (Mais PAIC)?",
+   "b": "Técnica, pedagógica e financeira.",
+   "fonte": "Lei Complementar estadual 297/2022 (Mais PAIC), art. 1"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Por quais anos deve começar, preferencialmente, o tempo integral no Mais PAIC (LC CE 297/2022)?",
+   "b": "Pelos anos finais do ensino fundamental, com extensão gradativa da jornada.",
+   "fonte": "Lei Complementar estadual 297/2022 (Mais PAIC), art. 3"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Como se dá a participação dos municípios na cooperação para o tempo integral do Mais PAIC?",
+   "b": "Mediante adesão dos municípios interessados, conforme regulamentação própria.",
+   "fonte": "Lei Complementar estadual 297/2022 (Mais PAIC), art. 4"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "A transferência de recursos do Estado aos municípios no Mais PAIC exige convênio específico?",
+   "b": "Não. Independe de convênio específico, mas os recursos ficam sujeitos à prestação de contas.",
+   "fonte": "Lei Complementar estadual 297/2022 (Mais PAIC), art. 4"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Qual a base para definir o valor transferido a cada município no Mais PAIC?",
+   "b": "O número de alunos matriculados em tempo integral na rede pública municipal, conforme o censo escolar e regras de decreto.",
+   "fonte": "Lei Complementar estadual 297/2022 (Mais PAIC), art. 4"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Qual a duração do Plano Nacional de Educação aprovado pela Lei 15.388/2026?",
+   "b": "10 anos, contados da publicação da lei.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), art. 1"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "No PNE 2026-2036, o que são metas?",
+   "b": "Referências qualitativas e quantitativas que permitem verificar, em prazo determinado, o alcance das mudanças expressas nos objetivos.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), art. 2"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Por que instrumento Estados, DF e Municípios fazem seus planos de educação, segundo o PNE 2026-2036?",
+   "b": "Por lei específica, com duração decenal e em consonância com o PNE.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), art. 6"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Qual o prazo para os Municípios publicarem seus planos de educação após a publicação do PNE (Lei 15.388/2026)?",
+   "b": "Até 15 meses. Para Estados e DF, até 12 meses.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), art. 34"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Quem monitora as metas do PNE 2026-2036 e com que periodicidade publica os índices?",
+   "b": "O Inep, com publicação bienal, até 31 de março.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), art. 11"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Qual a meta de atendimento em creche ao final do PNE 2026-2036?",
+   "b": "Atender 100% da demanda manifesta e atingir, em nível nacional, no mínimo 60% das crianças de até 3 anos.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 1"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Até quando o PNE 2026-2036 quer universalizar a pré-escola?",
+   "b": "Até o segundo ano de vigência, para todas as crianças de 4 a 5 anos.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 1"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Qual a meta de alfabetização do PNE 2026-2036 para o quinto ano de vigência?",
+   "b": "No mínimo 80% das crianças alfabetizadas ao final do 2º ano do ensino fundamental.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 3"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Em que língua o PNE 2026-2036 incentiva que as crianças indígenas sejam alfabetizadas?",
+   "b": "Prioritariamente na língua indígena da comunidade, respeitando usos linguísticos e projetos pedagógicos próprios.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 3"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Que percentual de estudantes deve concluir o 9º ano na idade regular, segundo o PNE 2026-2036?",
+   "b": "Pelo menos 95%.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 4"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Até quando o PNE 2026-2036 quer universalizar o acesso à escola da população de 6 a 17 anos?",
+   "b": "Até o terceiro ano de vigência do plano.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 4"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Que percentual no nível adequado de aprendizagem o PNE 2026-2036 fixa para o fim dos anos iniciais?",
+   "b": "Pelo menos 70% até o 5º ano de vigência e 90% até o final do decênio, com 100% no nível básico.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 5"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Qual a jornada mínima de tempo integral na meta 6.a do PNE 2026-2036?",
+   "b": "7 horas diárias ou 35 horas semanais, preferencialmente em turno único.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 6"
+  },
+  {
+   "subject": "ped",
+   "topic": "Tecnologia na educação",
+   "f": "Quais são as três dimensões da educação digital na BNCC, retomadas pelo PNE 2026-2036?",
+   "b": "Pensamento computacional, mundo digital e cultura digital.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 7"
+  },
+  {
+   "subject": "ped",
+   "topic": "Educação inclusiva",
+   "f": "Qual a meta do PNE 2026-2036 para o AEE com salas de recursos multifuncionais?",
+   "b": "No mínimo 80% do público do AEE até o 5º ano de vigência e universalização até o final do decênio.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 10"
+  },
+  {
+   "subject": "ped",
+   "topic": "Educação inclusiva",
+   "f": "Na educação bilíngue de surdos, quais são a primeira e a segunda língua da alfabetização no PNE 2026-2036?",
+   "b": "Libras como primeira língua e português escrito como segunda.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 10"
+  },
+  {
+   "subject": "ped",
+   "topic": "Educação de Jovens e Adultos",
+   "f": "Qual a meta de alfabetização da população de 15 anos ou mais no PNE 2026-2036?",
+   "b": "97% até o quinto ano de vigência e superação do analfabetismo até o final do decênio.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 11"
+  },
+  {
+   "subject": "ped",
+   "topic": "Educação de Jovens e Adultos",
+   "f": "Em que turnos o PNE 2026-2036 quer garantir a oferta gratuita da EJA?",
+   "b": "Em todos os turnos, observadas as diretrizes do CNE.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 11"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Qual o limite de profissionais do magistério sem cargo efetivo previsto como meta no PNE 2026-2036?",
+   "b": "No máximo 30% em cada rede pública, a ser alcançado até o final do quinto ano de vigência.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 17"
+  },
+  {
+   "subject": "ped",
+   "topic": "Gestão democrática da escola",
+   "f": "Como o PNE 2026-2036 prevê a seleção dos diretores de escolas públicas?",
+   "b": "Processo seletivo com critérios técnicos de mérito e desempenho, seguido de escuta da comunidade escolar.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 18"
+  },
+  {
+   "subject": "ped",
+   "topic": "Projeto político-pedagógico",
+   "f": "Que papel o PNE 2026-2036 atribui ao projeto pedagógico na gestão da escola?",
+   "b": "Orientar a gestão escolar democrática, articulado às necessidades locais e com participação da comunidade.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 18"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Fundamentos da psicopedagogia",
+   "f": "A que objetivo geral a Psicopedagogia, como área de atuação, está associada?",
+   "b": "A melhorar a aprendizagem humana.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Fundamentos da psicopedagogia",
+   "f": "De que áreas a Psicopedagogia busca conhecimentos por seu caráter interdisciplinar?",
+   "b": "Psicologia, psicanálise, linguística, pedagogia, neurologia e áreas afins.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Fundamentos da psicopedagogia",
+   "f": "No modelo de aprendizagem de Jorge Visca, que aspectos interagem na construção do conhecimento?",
+   "b": "Aspectos cognitivos, emocionais e sociais, em interação dinâmica, numa perspectiva interacionista.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Fundamentos da psicopedagogia",
+   "f": "Que contribuição da Neurociência para a Psicopedagogia explica a reorganização do cérebro diante das experiências?",
+   "b": "A compreensão da plasticidade funcional, estrutural e sináptica, que fortalece a aprendizagem.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Fundamentos da psicopedagogia",
+   "f": "Quais são os dois momentos especiais da Psicopedagogia clínica?",
+   "b": "A fase diagnóstica e a fase de intervenção.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Fundamentos da psicopedagogia",
+   "f": "Qual é o caráter do trabalho psicopedagógico institucional, em contraste com o clínico?",
+   "b": "O clínico visa o trabalho para a cura; o institucional tem característica preventiva, e há troca recíproca entre os dois.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Fundamentos da psicopedagogia",
+   "f": "No trabalho psicopedagógico clínico, que mensagem se busca compreender?",
+   "b": "A mensagem de outro sujeito implícita no não aprender, na relação com sua história pessoal e sua modalidade de aprendizagem.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Sujeito da aprendizagem",
+   "f": "Em Piaget, o que é assimilação?",
+   "b": "O processo de integração de novas informações, motoras ou conceituais, aos esquemas já existentes.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Sujeito da aprendizagem",
+   "f": "Em Piaget, o que é acomodação?",
+   "b": "A modificação dos esquemas de assimilação sob a influência de situações exteriores (do meio) às quais se aplicam.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Sujeito da aprendizagem",
+   "f": "Para Piaget, de que interação resulta o desenvolvimento do pensamento lógico-matemático?",
+   "b": "Da interação entre maturação biológica, experiências físicas e sociais e equilibração cognitiva.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Sujeito da aprendizagem",
+   "f": "Para Piaget, que atitude do aluno torna prejudicial um ambiente escolar, razão de sua defesa do trabalho em grupo?",
+   "b": "A permanência da criança em atitude passiva e solitária.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Sujeito da aprendizagem",
+   "f": "Quais são os dois tipos de conceitos cuja aprendizagem Vygotsky distingue?",
+   "b": "Conceitos espontâneos e conceitos científicos.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Sujeito da aprendizagem",
+   "f": "Para Wallon, na interação de que dimensões se dá a construção do conhecimento?",
+   "b": "Na interação entre os aspectos afetivos, motores e cognitivos, com ênfase na dimensão emocional e social.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Sujeito da aprendizagem",
+   "f": "Para Alicia Fernández, o que o psicopedagogo considera além dos aspectos técnicos ou cognitivos?",
+   "b": "A relação única de cada sujeito com o conhecimento e o significado que o sujeito atribui ao aprender.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Sujeito da aprendizagem",
+   "f": "Que nome Alicia Fernández dá à dificuldade de aprender que manifesta um vínculo conflituoso do sujeito com o conhecimento?",
+   "b": "Metáfora sintomática.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Sujeito da aprendizagem",
+   "f": "Que processo mental permite à criança perceber que a quantidade não depende da organização, forma ou posição dos objetos?",
+   "b": "A conservação.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Dificuldades de aprendizagem",
+   "f": "O que distingue o transtorno de aprendizagem quanto à origem e à persistência?",
+   "b": "A origem é neurobiológica e o quadro persiste mesmo após a aplicação de diferentes métodos pedagógicos.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Dificuldades de aprendizagem",
+   "f": "Quais são os três grupos de sintomas que caracterizam o TDAH?",
+   "b": "Desatenção, inquietude e impulsividade.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Dificuldades de aprendizagem",
+   "f": "Que fatores externos à criança podem estar ligados às dificuldades (e não aos transtornos) de aprendizagem?",
+   "b": "Questões emocionais, ambientais e até dificuldades com a metodologia do professor; em geral são transitórias com intervenção correta.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Dificuldades de aprendizagem",
+   "f": "Na classificação de Visca, que obstáculo se manifesta no medo de aprender o novo e, com isso, confundir ou perder o que já se domina?",
+   "b": "O obstáculo epistemofílico.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Dificuldades de aprendizagem",
+   "f": "Que grupos de fatores devem ser considerados no diagnóstico de um problema de aprendizagem?",
+   "b": "Fatores orgânicos, específicos, psicógenos e ambientais.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Dificuldades de aprendizagem",
+   "f": "Que tipo de atividade é indicado para o aluno com déficit de consciência fonológica?",
+   "b": "Atividades de reconhecimento de padrões sonoros e de associação desses sons às grafias correspondentes.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Diagnóstico e intervenção psicopedagógica",
+   "f": "O que é a EOCA, conforme descrita por Visca (1987)?",
+   "b": "Instrumento em que se pede ao sujeito que mostre o que sabe fazer, o que lhe ensinaram e o que aprendeu a fazer, usando materiais dispostos sobre a mesa.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Diagnóstico e intervenção psicopedagógica",
+   "f": "Quais três aspectos devem ser observados na aplicação da EOCA?",
+   "b": "A temática, a dinâmica e o produto.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Diagnóstico e intervenção psicopedagógica",
+   "f": "O que as provas operatórias permitem investigar na avaliação psicopedagógica?",
+   "b": "O nível de desenvolvimento cognitivo já construído pelo sujeito.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Diagnóstico e intervenção psicopedagógica",
+   "f": "As técnicas projetivas psicopedagógicas investigam a rede de vínculos do sujeito em quais três domínios?",
+   "b": "O escolar, o familiar e o consigo mesmo.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Diagnóstico e intervenção psicopedagógica",
+   "f": "Qual é o objetivo do diagnóstico psicopedagógico?",
+   "b": "Obter compreensão global da forma de aprender e dos desvios no processo, que leve a um prognóstico e a um encaminhamento.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Diagnóstico e intervenção psicopedagógica",
+   "f": "Na sequência diagnóstica de Weiss (1992), o que visa a Entrevista Familiar Exploratória Situacional (EFES)?",
+   "b": "A compreensão da queixa nas dimensões da escola e da família.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Diagnóstico e intervenção psicopedagógica",
+   "f": "O que é a triangulação dos dados no diagnóstico psicopedagógico?",
+   "b": "A integração das informações obtidas por diferentes instrumentos, para uma visão mais completa e precisa do caso.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Educação inclusiva",
+   "f": "Na inclusão escolar, como o psicopedagogo pode auxiliar o professor?",
+   "b": "A identificar facilidades e dificuldades do estudante, para planejarem juntos conteúdos, materiais adaptados e sua aplicação.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Educação inclusiva",
+   "f": "Que habilidades a intervenção psicopedagógica inclusiva com o aluno autista procura promover?",
+   "b": "Autorregulação, comunicação funcional e habilidades sociais, respeitando as particularidades e os interesses do aluno.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Ética profissional",
+   "f": "Que princípio ético o psicopedagogo viola ao revelar a uma família informações obtidas sobre outros alunos, sem consentimento dos responsáveis deles?",
+   "b": "O princípio da confidencialidade.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Ética profissional",
+   "f": "Que cuidado ético o psicopedagogo deve ter com sua comunicação em redes sociais?",
+   "b": "Analisar a forma de se comunicar, pois nesses canais a exposição é bem mais intensa.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Relação com alunos e famílias",
+   "f": "Segundo Scoz (1994), que efeitos a ausência extrema dos pais pode ter sobre o aluno?",
+   "b": "Sentimentos de desvalorização e carência afetiva, que geram desconfiança, insegurança, improdutividade e desinteresse.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Relação com alunos e famílias",
+   "f": "Que exemplo de colaboração efetiva entre escola e família promove um ambiente escolar mais democrático?",
+   "b": "A participação da família na elaboração do Projeto Político-Pedagógico.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Correntes teóricas da pedagogia",
+   "f": "Que elementos sustentam a educação como prática da liberdade, de Paulo Freire?",
+   "b": "Diálogo, problematização da realidade, leitura de mundo e construção de consciência crítica.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Correntes teóricas da pedagogia",
+   "f": "Para Paulo Freire, que relação há entre saber ouvir e poder ensinar?",
+   "b": "São interdependentes: é escutando que se aprende a falar com o educando, e não a ele de cima para baixo.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Correntes teóricas da pedagogia",
+   "f": "Em Paulo Freire, há ruptura entre a curiosidade ingênua e a curiosidade crítica?",
+   "b": "Não: há superação. A curiosidade ingênua, sem deixar de ser curiosidade, se criticiza.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Correntes teóricas da pedagogia",
+   "f": "Na Pedagogia da Autonomia, que dever Paulo Freire atribui ao educador democrático em sua prática docente?",
+   "b": "Reforçar a capacidade crítica do educando, sua curiosidade e sua insubmissão.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Correntes teóricas da pedagogia",
+   "f": "Complete, segundo Paulo Freire: ensinar exige o risco, a aceitação do novo e...",
+   "b": "...a rejeição à discriminação.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Correntes teóricas da pedagogia",
+   "f": "Uma professora parte do lixo nas ruas do bairro para organizar observações e produções da turma. A que conceito freiriano isso corresponde?",
+   "b": "Aos temas geradores.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Correntes teóricas da pedagogia",
+   "f": "Em Piaget, em que faixa etária ocorre o estágio sensório-motor e o que ele favorece?",
+   "b": "De 0 a 2 anos: sentar, engatinhar e andar, entre outros comportamentos novos, favorecem maior domínio do ambiente.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Correntes teóricas da pedagogia",
+   "f": "Em que estágio de Piaget predominam o faz de conta, o pensamento mágico e o egocentrismo?",
+   "b": "No estágio pré-operatório.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Correntes teóricas da pedagogia",
+   "f": "Em que estágio de Piaget a criança começa a compreender a conservação de volume, massa e comprimento?",
+   "b": "No operacional concreto, aproximadamente dos sete aos onze anos.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Correntes teóricas da pedagogia",
+   "f": "Na perspectiva de Piaget, em que tipo de relação se desenvolve a autonomia moral?",
+   "b": "Em relações cooperativas: justificar regras, considerar outros pontos de vista e avaliar consequências pela reciprocidade e pela justiça.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Correntes teóricas da pedagogia",
+   "f": "Em Vygotsky, o que é a zona de desenvolvimento proximal?",
+   "b": "A distância entre o que a criança consegue realizar sozinha e o que consegue realizar com o apoio de outra pessoa.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Correntes teóricas da pedagogia",
+   "f": "Na tradição de Vygotsky, o que é o andaimento (scaffolding)?",
+   "b": "Assistência temporária de um adulto ou colega mais capaz, até que a criança consiga fazer a tarefa sozinha.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Correntes teóricas da pedagogia",
+   "f": "Quais são as duas funções básicas da linguagem em Vygotsky?",
+   "b": "Intercâmbio social e pensamento generalizante.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Correntes teóricas da pedagogia",
+   "f": "Para Vygotsky, pensamento e linguagem têm a mesma origem?",
+   "b": "Não. Têm origens diferentes, mas a partir de certa idade suas curvas se cruzam e o pensamento começa a se tornar verbal.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Correntes teóricas da pedagogia",
+   "f": "Segundo Wallon, em que estágio predominam o confronto, a autoafirmação e o questionamento, com apoio nos pares?",
+   "b": "Na puberdade e adolescência (11 anos em diante).",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Correntes teóricas da pedagogia",
+   "f": "Na teoria de Wallon, de que domínio funcional emoção, sentimentos e paixão são desdobramentos?",
+   "b": "Da afetividade, sem que se reduzam uns aos outros.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Correntes teóricas da pedagogia",
+   "f": "Segundo Luckesi, qual é a tarefa primordial da escola na tendência progressista crítico-social dos conteúdos?",
+   "b": "Difundir conteúdos vivos, concretos e indissociáveis das realidades sociais.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Educação de Jovens e Adultos",
+   "f": "Na EJA pensada como educação popular, que temáticas a prática pedagógica deve valorizar?",
+   "b": "As temáticas sociais e existenciais que fazem sentido para os próprios sujeitos.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Educação de Jovens e Adultos",
+   "f": "Em um programa freiriano de alfabetização de adultos, de onde são selecionados os temas geradores e como são trabalhados?",
+   "b": "Da investigação do cotidiano (entrevistas, diários de campo), trabalhados em círculos de cultura com codificação e decodificação.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Educação de Jovens e Adultos",
+   "f": "Quais são os três princípios orientadores do modelo pedagógico próprio da EJA na Resolução CNE/CEB nº 1/2000?",
+   "b": "Equidade, diferença e proporcionalidade.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Educação de Jovens e Adultos",
+   "f": "Numa turma de EJA com trajetórias desiguais e faltas por causa do trabalho, que organização do ensino é coerente?",
+   "b": "Problemas relevantes negociados, projetos comuns com apoios diferenciados e formas flexíveis de retomada, com registro dos percursos.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Avaliação escolar",
+   "f": "Que tipo de avaliação é feita no início do ano para detectar conhecimentos prévios e carências, a fim de planejar o trabalho?",
+   "b": "A avaliação diagnóstica.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Avaliação escolar",
+   "f": "Qual é a principal diferença entre avaliação formativa e avaliação somativa?",
+   "b": "A formativa é contínua e visa melhorar o ensino e a aprendizagem; a somativa é final e visa certificar a aprendizagem alcançada.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Avaliação escolar",
+   "f": "Como o erro é tratado na avaliação formativa?",
+   "b": "Como falta momentânea e oportunidade de reorientação, que ajuda o aluno a progredir.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Avaliação escolar",
+   "f": "Como Luckesi caracteriza o ato de examinar, em oposição ao ato de avaliar?",
+   "b": "Examinar é pontual, classificatório e excludente; avaliar é não pontual, diagnóstico e inclusivo.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Avaliação escolar",
+   "f": "Que risco para o currículo pode vir do uso dos resultados das avaliações em larga escala de terceira geração?",
+   "b": "O \"ensinar para o teste\": concentrar o ensino nos tópicos avaliados e desconsiderar aspectos importantes do currículo.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Planejamento escolar",
+   "f": "Quais são os elementos estruturantes do planejamento de ações de ensino?",
+   "b": "Objetivos, conteúdo, metodologia e avaliação.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Planejamento escolar",
+   "f": "Que relação os objetivos específicos mantêm com os objetivos gerais no planejamento?",
+   "b": "Os específicos operacionalizam e desdobram os objetivos gerais.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Planejamento escolar",
+   "f": "O que significa dizer, com Libâneo, que o planejamento escolar tem caráter processual?",
+   "b": "Planejar não se reduz a elaborar planos de trabalho: é uma atividade permanente de reflexão e ação.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Planejamento escolar",
+   "f": "Para Danilo Gandin, qual é o traço distintivo do planejamento participativo?",
+   "b": "Contribuir para a transformação das estruturas sociais.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Qual a diferença entre ser alfabetizado e ser letrado?",
+   "b": "Alfabetizado é quem sabe ler e escrever; letrado é quem vive na condição ou estado de quem sabe ler e escrever.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Na Psicogênese da Língua Escrita, de Ferreiro e Teberosky, por quais hipóteses a criança passa, na ordem básica?",
+   "b": "Pré-silábica, silábica e alfabética.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "O que é consciência fonológica?",
+   "b": "A capacidade de focalizar os segmentos sonoros da fala e refletir sobre eles, identificando, comparando, segmentando e manipulando sílabas, rimas e fonemas.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Ao trabalhar leitura e escrita com contos, receitas e notícias, o que o ensino deve destacar?",
+   "b": "Os gêneros em situações reais de comunicação, com a interação entre texto, público e propósito.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Currículo",
+   "f": "Para Libâneo, o que é o currículo real?",
+   "b": "O currículo experienciado: o que de fato acontece na sala de aula em decorrência do projeto pedagógico e do planejamento.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Currículo",
+   "f": "Segundo Tomaz Tadeu, o que separa as teorias tradicionais do currículo das críticas e pós-críticas?",
+   "b": "A questão do poder: as tradicionais se pretendem neutras; as críticas e pós-críticas veem toda teoria implicada em relações de poder.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Currículo",
+   "f": "Para Sacristán, em que etapa o currículo adquire definitivamente sua significação e seu valor?",
+   "b": "Na implementação, quando as ideias ganham concretude e podem ser avaliadas por seus efeitos.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Currículo",
+   "f": "O que a transposição didática faz com os conteúdos acadêmicos?",
+   "b": "Organiza-os de modo a torná-los passíveis de serem ensinados.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Projeto político-pedagógico",
+   "f": "Para Veiga, o projeto político-pedagógico deve ser considerado que tipo de processo?",
+   "b": "Um processo permanente de reflexão e discussão dos problemas da escola, em busca de alternativas viáveis à sua intencionalidade.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Projeto político-pedagógico",
+   "f": "Dê um exemplo de ação diagnóstica na elaboração do projeto político-pedagógico.",
+   "b": "Reconhecer os possíveis obstáculos à realização dos objetivos da instituição.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Gestão democrática da escola",
+   "f": "Como Libâneo caracteriza a concepção democrática-participativa de gestão escolar?",
+   "b": "Objetivos comuns assumidos por todos e decisão coletiva, sem desobrigar da responsabilidade individual.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Gestão democrática da escola",
+   "f": "No tripé eleição, colegialidade e participação (Lima, 2014), o que ocorre sem a participação da comunidade?",
+   "b": "A eleição e a colegialidade ficam esvaziadas, pois é a participação que lhes dá o sentido de poder decisório.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Gestão democrática da escola",
+   "f": "Que medida fortalece a atuação transparente do Conselho Escolar nas deliberações sobre o orçamento?",
+   "b": "Disponibilizar à comunidade, em linguagem clara, o plano de aplicação, as pesquisas de preço e as atas.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Correntes teóricas da pedagogia",
+   "f": "Para Saviani, na pedagogia histórico-crítica, qual é a função social da escola?",
+   "b": "Propiciar a aquisição dos instrumentos que dão acesso ao saber elaborado (ciência) e o próprio acesso aos rudimentos desse saber.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "ped",
+   "topic": "Avaliação escolar",
+   "f": "Nas etapas da avaliação formativa descritas por Zabala, o que a avaliação integradora oferece?",
+   "b": "Um prognóstico para as ações educativas futuras com aquele aluno.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Pontuação",
+   "f": "Em \"O tempo não é, meu amigo, aquilo que você pensou\", por que \"meu amigo\" está entre vírgulas?",
+   "b": "Porque é vocativo: termo que chama o interlocutor e se isola por vírgula(s).",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Concordância verbal e nominal",
+   "f": "Por que se escreve \"Indicaram-se os servidores aos cargos vagos\", com o verbo no plural?",
+   "b": "Voz passiva sintética: \"se\" é apassivador e o verbo concorda com o sujeito paciente \"os servidores\" (= foram indicados).",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Concordância verbal e nominal",
+   "f": "Em \"Um grupo de crianças ___ (brincar) no pátio\", qual a forma que concorda com o núcleo do sujeito?",
+   "b": "\"brincava\", no singular, concordando com o núcleo coletivo \"grupo\".",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Concordância verbal e nominal",
+   "f": "Em \"boa parte dos candidatos reagiu\", que efeito traz o singular em vez do plural \"reagiram\"?",
+   "b": "O singular (com \"parte\") reforça a ideia de conjunto agindo; o plural (com \"candidatos\") destacaria a ação dos indivíduos.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Concordância verbal e nominal",
+   "f": "Complete na norma-padrão: \"As informações coletadas pelo aplicativo ___ (formar) um grande conjunto e são ___ (usar) de maneiras diferentes.\"",
+   "b": "\"formam\" e \"usadas\": verbo e particípio concordam com o sujeito feminino plural \"as informações coletadas\".",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Regência verbal e nominal",
+   "f": "Que preposição rege o verbo pronominal \"aproveitar-se\", em \"têm acesso a dados e se aproveitam ___ eles\"?",
+   "b": "\"de\": aproveitar-se de algo (se aproveitam deles). Já \"ter acesso\" rege \"a\".",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Crase",
+   "f": "Há crase em \"A descrença é fenômeno alheio a vontade do eleitor\"? Por quê?",
+   "b": "Sim: \"alheio à vontade\". O adjetivo \"alheio\" pede a preposição \"a\" e \"vontade\" admite o artigo \"a\".",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Crase",
+   "f": "Por que há crase em \"Entreguei a chave à simpática D. Teresinha\", se \"dona\" em geral recusa artigo?",
+   "b": "Porque o adjetivo \"simpática\" determina o nome e traz o artigo \"a\", que se funde com a preposição de \"entregar a alguém\".",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Colocação pronominal",
+   "f": "Em \"Os dois presos evadiram-se da cadeia\", como se chama a posição do pronome \"se\"?",
+   "b": "Ênclise: o pronome átono vem depois do verbo, ligado por hífen.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Classes de palavras",
+   "f": "\"Justiça\" é substantivo concreto ou abstrato?",
+   "b": "Abstrato: designa um conceito, que não tem existência independente.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Classes de palavras",
+   "f": "Na norma culta, diz-se \"entre eu e a política\" ou \"entre mim e a política\"?",
+   "b": "\"Entre mim e a política\": depois de preposição usa-se o pronome oblíquo tônico (mim), não o reto (eu).",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Classes de palavras",
+   "f": "Qual é a 1ª pessoa do plural do presente do indicativo do verbo \"vir\" (Nós sempre ___ aqui)?",
+   "b": "\"vimos\": Nós sempre vimos aqui. \"Viemos\" é o pretérito perfeito.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Classes de palavras",
+   "f": "Que classe de pronome são \"minha\" e \"meu\" em \"Aquela é a minha casa e meu castelo\", e o que indicam?",
+   "b": "Pronomes possessivos; aqui indicam propriedade: a casa e o castelo pertencem a quem fala (1ª pessoa do singular).",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Classes de palavras",
+   "f": "Em \"os velhos se repetem\", qual é a função da palavra \"se\"?",
+   "b": "Pronome reflexivo: a ação recai sobre o próprio sujeito (os velhos repetem a si mesmos).",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Classes de palavras",
+   "f": "Como se forma o superlativo, sem sufixo, em \"os atletas chegavam bem cansados\"?",
+   "b": "Com um advérbio de intensidade: \"bem\" equivale a \"muito\" (bem cansados = cansadíssimos).",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Coordenação e subordinação",
+   "f": "Em \"Eu me pergunto se meu filho me escuta\", o \"se\" indica hipótese?",
+   "b": "Não. É conjunção integrante: introduz uma interrogação indireta, em oração subordinada substantiva.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Coordenação e subordinação",
+   "f": "Em \"O jornal que você trouxe é velho\", a oração \"que você trouxe\" é adjetiva de que tipo?",
+   "b": "Restritiva: delimita de qual jornal se fala e não vem isolada por vírgulas.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Coordenação e subordinação",
+   "f": "Em \"A professora considerou o relato dos alunos muito pertinente\", qual a função sintática de \"muito pertinente\"?",
+   "b": "Predicativo do objeto: atribui qualidade ao objeto \"o relato dos alunos\", com verbo de julgamento.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Reescrita de frases",
+   "f": "Como trocar a oração adjetiva de \"Morse, que inventou o telégrafo, era americano\" por um aposto equivalente?",
+   "b": "\"Morse, criador do telégrafo, era americano.\"",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Tipos e gêneros textuais",
+   "f": "Que tipo de discurso há em \"O livreiro me disse que eu o acharia apaixonante\"?",
+   "b": "Discurso indireto: o narrador relata a fala alheia com verbo de dizer + conjunção \"que\", sem reproduzi-la literalmente.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Tipos e gêneros textuais",
+   "f": "O que é uma frase interrogativa total, e o que a distingue da parcial?",
+   "b": "Total é a que pode ser respondida com sim/não (Você gostaria de morar numa pequena cidade?); a parcial pede outra informação.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Tipos e gêneros textuais",
+   "f": "Qual é o propósito central de um texto informativo?",
+   "b": "Modificar o estado de conhecimentos do destinatário, ou seja, fazê-lo saber algo.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Tipos e gêneros textuais",
+   "f": "Uma frase interrogativa pode valer como ordem? Dê um exemplo.",
+   "b": "Sim, como ordem indireta e polida: \"Os que estão presentes podem fazer silêncio, por favor?\".",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Significação das palavras",
+   "f": "Por que a oração \"Ama o filho a boa mãe\" é ambígua?",
+   "b": "A ordem invertida permite dúvida sobre quem é sujeito e quem é objeto: o filho ama a mãe ou a mãe ama o filho.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Significação das palavras",
+   "f": "Como desfazer a ambiguidade de \"Mariana pegou o ônibus correndo\", se quem corria era Mariana?",
+   "b": "\"Mariana, que estava correndo, pegou o ônibus.\"",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Significação das palavras",
+   "f": "Em \"Grandes mansões nem sempre fazem a felicidade dos moradores\", o adjetivo \"grandes\" indica tamanho ou importância?",
+   "b": "Tamanho: aqui \"grande\" mantém o seu valor semântico original, de dimensão.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Acentuação gráfica",
+   "f": "Por que levam acento \"têm\" (os usuários têm) e \"analisá-las\"?",
+   "b": "\"Têm\" leva circunflexo para marcar o plural de \"tem\"; \"analisá\" é oxítona terminada em -a diante do pronome \"las\".",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Ortografia oficial",
+   "f": "Com X ou CH: me_er, Mé_ico, en_er?",
+   "b": "mexer, México, encher. Após \"me\" usa-se em regra X; \"encher\" é com CH (deriva de \"cheio\").",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Ortografia oficial",
+   "f": "Com S ou Z, G ou J: atra_ado, privilé_io, atra_és?",
+   "b": "atrasado, privilégio e através (com S em \"atrasado\" e \"através\", G em \"privilégio\").",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "pt",
+   "topic": "Ortografia oficial",
+   "f": "Como se separam as sílabas de \"religião\"?",
+   "b": "Re-li-gi-ão.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Porcentagem",
+   "f": "Como achar o efeito líquido de um aumento de 80% seguido de um desconto de 25%?",
+   "b": "Multiplique os fatores: 1,80 × 0,75 = 1,35, ou seja, 35% mais caro. Não se subtraem as taxas.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Porcentagem",
+   "f": "Como calcular a redução total de dois descontos sucessivos, de 30% e de 20%?",
+   "b": "Multiplique o que sobra: 0,70 × 0,80 = 0,56. Paga-se 56%, logo a redução total é de 44% (e não 50%).",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Porcentagem",
+   "f": "Após reajuste de 41%, um salário passou a R$ 4.089,00. Como achar o salário anterior?",
+   "b": "Divida pelo fator do aumento: 4.089 ÷ 1,41 = R$ 2.900. Não se tira 41% do valor final.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Porcentagem",
+   "f": "O lucro de R$ 30,00 equivale a 25% do preço de venda. Como achar o preço de custo?",
+   "b": "Venda = 30 ÷ 0,25 = R$ 120. Custo = venda − lucro = 120 − 30 = R$ 90.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Porcentagem",
+   "f": "O vencedor teve 45% dos votos totais e o derrotado 35% (o resto foi branco ou nulo). Como achar o percentual do vencedor nos votos válidos?",
+   "b": "Divida pela nova base: 45 ÷ (45 + 35) = 45/80 = 56,25%.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Porcentagem",
+   "f": "Se 70% de um número valem 840, como achar 30% dele?",
+   "b": "Proporção direta: 30% = 840 × 30/70 = 360 (ou ache o todo, 1.200, e tire 30%).",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Porcentagem",
+   "f": "Qual a fórmula dos juros simples? Aplique a R$ 500,00, 5% ao mês, 6 meses.",
+   "b": "J = C · i · t (taxa e tempo na mesma unidade): 500 × 0,05 × 6 = R$ 150,00.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Porcentagem",
+   "f": "Qual a fórmula do montante a juros simples? Aplique a R$ 1.500, 4% ao mês, 6 meses.",
+   "b": "M = C · (1 + i · t) = 1.500 × (1 + 0,04 × 6) = R$ 1.860.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Razões e proporções",
+   "f": "A razão entre duas idades é 3 : 5 e a soma é 32. Qual o método para achar cada uma?",
+   "b": "Escreva 3k e 5k. Então 8k = 32, k = 4: as idades são 12 e 20.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Razões e proporções",
+   "f": "Como dividir 380 em partes inversamente proporcionais a 2, 5 e 4?",
+   "b": "Divida de forma direta a 1/2, 1/5 e 1/4, ou seja, a 10, 4 e 5. Soma 19, k = 20: partes 200, 80 e 100.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Razões e proporções",
+   "f": "Como repartir 90 mil reais de forma diretamente proporcional a dívidas de 30, 40 e 50 mil?",
+   "b": "Cada parte = total × dívida ÷ soma das dívidas. Para a de 50 mil: 90 × 50/120 = 37,5 mil.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Razões e proporções",
+   "f": "24 pessoas, 6 h/dia, fazem 1/4 de um trabalho em 10 dias. Como achar os dias para 20 pessoas, 8 h/dia, fazerem o resto?",
+   "b": "Use pessoa-hora: 1/4 = 24×6×10 = 1.440; o resto (3/4) = 4.320. Dias = 4.320 ÷ (20×8) = 27.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Regra de três",
+   "f": "Se a velocidade aumenta 50%, como fica o tempo para percorrer a mesma distância feita em 30 minutos?",
+   "b": "Grandezas inversamente proporcionais: t = 30 ÷ 1,5 = 20 minutos.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Regra de três",
+   "f": "12 médicos atendem 90 pacientes em 15 h. Como montar a regra de três composta para 16 médicos e 100 pacientes?",
+   "b": "Tempo é direto com pacientes e inverso com médicos: t = 15 × (100/90) × (12/16) = 12,5 h, ou 12 h 30 min.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Progressões aritméticas e geométricas",
+   "f": "Qual a fórmula do termo geral da PA? Ache a₁₀ se a₁ = 3 e a₄ = 12.",
+   "b": "aₙ = a₁ + (n − 1)r. De a₄: 12 = 3 + 3r, r = 3. Logo a₁₀ = 3 + 9·3 = 30.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Progressões aritméticas e geométricas",
+   "f": "Qual a fórmula da soma dos n primeiros termos da PA? Aplique a a₁ = 3, r = 4, n = 15.",
+   "b": "Sₙ = (a₁ + aₙ)·n/2. Aqui a₁₅ = 59, logo S₁₅ = (3 + 59)·15/2 = 465.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Progressões aritméticas e geométricas",
+   "f": "Como achar o número de termos de uma PA de primeiro termo 5, último 41 e razão 3?",
+   "b": "n = (aₙ − a₁)/r + 1 = (41 − 5)/3 + 1 = 13.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Progressões aritméticas e geométricas",
+   "f": "Qual a fórmula do termo geral da PG? Ache o 7º termo com a₁ = 3 e q = 2.",
+   "b": "aₙ = a₁ · qⁿ⁻¹. a₇ = 3 · 2⁶ = 192.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Progressões aritméticas e geométricas",
+   "f": "Qual a fórmula da soma dos n primeiros termos da PG? Aplique aos seis primeiros de (3, 6, 12, 24, ...).",
+   "b": "Sₙ = a₁(qⁿ − 1)/(q − 1), com q ≠ 1. S₆ = 3(2⁶ − 1)/(2 − 1) = 189.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Relações e funções",
+   "f": "Como achar o valor máximo de uma função do 2º grau com a < 0? Ex.: h(t) = −5t² + 20t + 15.",
+   "b": "Ache o vértice: t = −b/(2a) = 2 e substitua: h(2) = 35.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Relações e funções",
+   "f": "Como se calcula a função composta g∘f, com f(x) = 2x − 3 e g(x) = x² − 1?",
+   "b": "Substitua x por f(x) em g: (2x − 3)² − 1 = 4x² − 12x + 8.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Funções exponenciais e logarítmicas",
+   "f": "Qual o método para resolver a equação exponencial 3^(2x − 1) = 27?",
+   "b": "Escreva os dois lados na mesma base e iguale os expoentes: 3^(2x−1) = 3³, logo 2x − 1 = 3 e x = 2.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Sistema legal de medidas",
+   "f": "Como achar a capacidade em litros de uma caixa d’água de 2,5 m × 3,8 m × 3,2 m?",
+   "b": "Volume = comprimento × largura × altura = 30,4 m³. Como 1 m³ = 1.000 L, são 30.400 L.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Matrizes e determinantes",
+   "f": "Como calcular o determinante 3×3 de A, com linhas (1, 2, 0), (−1, 3, 1) e (2, 1, 1)?",
+   "b": "Sarrus: diagonais principais 3 + 4 + 0 = 7 menos secundárias 0 + 1 − 2 = −1. det(A) = 7 − (−1) = 8.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "mtm",
+   "topic": "Sistemas lineares",
+   "f": "Como resolver por eliminação o sistema 3I + 2M = 34 e 2I + 5M = 41?",
+   "b": "Multiplique a 1ª por 2 e a 2ª por 3 e subtraia: 11M = 55, M = 5. Substituindo, I = 8.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "atu",
+   "topic": "Temas relevantes no Brasil e no mundo",
+   "f": "Qual movimento político deu origem à criação do Estado de Israel?",
+   "b": "O sionismo.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "atu",
+   "topic": "Meio ambiente e desastres ambientais",
+   "f": "Por que furacões são raros no litoral brasileiro?",
+   "b": "As águas atlânticas do litoral não esquentam o bastante para a forte evaporação que ajuda a formar esses ciclones.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "atu",
+   "topic": "Temas relevantes no Brasil e no mundo",
+   "f": "O que significa o Brasil adotar o regime de câmbio flutuante?",
+   "b": "Que o valor das moedas estrangeiras é definido pela oferta e pela procura.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "atu",
+   "topic": "Temas relevantes no Brasil e no mundo",
+   "f": "Que tipo de fórum é o G20?",
+   "b": "Fórum plurilateral de governança global, sobretudo econômica e financeira, com número limitado de membros.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "atu",
+   "topic": "Temas relevantes no Brasil e no mundo",
+   "f": "Em direito eleitoral, em que consiste a inelegibilidade?",
+   "b": "No impedimento temporário da capacidade eleitoral passiva, isto é, do direito de ser votado.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "atu",
+   "topic": "Meio ambiente e desastres ambientais",
+   "f": "Qual é a função da camada de ozônio?",
+   "b": "Proteger a superfície terrestre dos raios ultravioleta emitidos pelo Sol.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "atu",
+   "topic": "Meio ambiente e desastres ambientais",
+   "f": "Na coleta seletiva, a cor laranja é reservada a que tipo de resíduo?",
+   "b": "Resíduos perigosos.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "atu",
+   "topic": "Temas relevantes no Brasil e no mundo",
+   "f": "O que procura o AI Act, aprovado pela União Europeia em 2024?",
+   "b": "Criar regras únicas para a inteligência artificial, por níveis de risco, com exigências maiores para sistemas sensíveis.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "atu",
+   "topic": "Mundo do trabalho e inovação",
+   "f": "Segundo a leitura crítica de Rafael Grohmann, para o que aponta a plataformização do trabalho?",
+   "b": "Para novas formas de instabilidade e de desregulamentação social do trabalho.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "atu",
+   "topic": "Meio ambiente e desastres ambientais",
+   "f": "Em escassez hídrica, que usos da água têm prioridade na Política Nacional de Recursos Hídricos?",
+   "b": "O consumo humano e a dessedentação de animais.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "atu",
+   "topic": "Meio ambiente e desastres ambientais",
+   "f": "Por que as emissões humanas de CO₂ e metano elevam a temperatura média global?",
+   "b": "Porque esses gases aumentam a retenção de radiação infravermelha pela atmosfera, intensificando o efeito estufa.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "atu",
+   "topic": "Temas relevantes no Brasil e no mundo",
+   "f": "Que ideia de desenvolvimento sustentável a Agenda 2030 da ONU reforça?",
+   "b": "A de conciliar crescimento econômico, justiça social e conservação ambiental de forma interdependente.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "atu",
+   "topic": "Meio ambiente e desastres ambientais",
+   "f": "Dê um exemplo de como a perda de biodiversidade compromete serviços ecossistêmicos.",
+   "b": "A redução de polinizadores afeta a reprodução de plantas e a produção agrícola.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "atu",
+   "topic": "Temas relevantes no Brasil e no mundo",
+   "f": "Que acontecimento é associado ao fim da Guerra Fria entre os blocos dos EUA e da URSS?",
+   "b": "A extinção da União das Repúblicas Socialistas Soviéticas (URSS).",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "atu",
+   "topic": "Temas relevantes no Brasil e no mundo",
+   "f": "Após a Revolução Chinesa de 1949, em que duas partes a China ficou dividida?",
+   "b": "República Popular da China (continental, socialista) e China Nacionalista, ou Taiwan.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "eti",
+   "topic": "Ética e moral",
+   "f": "O que distingue agir eticamente da mera observância de um código moral?",
+   "b": "Age eticamente quem justifica as próprias ações com base em princípios.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "eti",
+   "topic": "Ética e moral",
+   "f": "Como se define ética?",
+   "b": "Conjunto de valores morais e princípios que norteiam a conduta humana na sociedade.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "eti",
+   "topic": "Ética, princípios e valores",
+   "f": "Que valor nas relações de trabalho envolve apoio mútuo e disposição para ajudar os colegas em momentos de dificuldade?",
+   "b": "A solidariedade.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "eti",
+   "topic": "Ética e função pública",
+   "f": "O servidor que analisa propostas de uma licitação descobre que uma licitante é de seu irmão. O que deve fazer?",
+   "b": "Comunicar o impedimento e afastar-se da análise, conforme as regras aplicáveis.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "eti",
+   "topic": "Ética e função pública",
+   "f": "Numa atuação ética e cidadã, como o orientador social deve lidar com a diversidade dos usuários?",
+   "b": "Respeitando a diversidade cultural e social e ajustando as práticas às realidades deles.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "eti",
+   "topic": "Ética, princípios e valores",
+   "f": "Que hábito de ética profissional permite cumprir as tarefas em menos tempo, sem atrapalhar ninguém e com as demandas em ordem?",
+   "b": "A disciplina.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "eti",
+   "topic": "Ética, princípios e valores",
+   "f": "Que atitude resume o comportamento ético do trabalhador diante de suas obrigações?",
+   "b": "Cumprir as obrigações com responsabilidade e agir com transparência.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "eti",
+   "topic": "Ética, princípios e valores",
+   "f": "Qual é a relação entre ética profissional e as normas da organização em que se trabalha?",
+   "b": "É princípio da ética profissional respeitar as leis e os regulamentos internos da organização.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "eti",
+   "topic": "Ética, princípios e valores",
+   "f": "Segundo Silva, Ishii e Krasilchik (2022), a base filosófica de um código de ética dos professores envolve as relações com quem?",
+   "b": "Com os estudantes, seus pais ou responsáveis legais, a comunidade escolar e o país.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "eti",
+   "topic": "Ética e função pública",
+   "f": "Pelo Código de Ética do assistente social, em que situações se admite a quebra do sigilo profissional?",
+   "b": "Só em situações cuja gravidade possa trazer prejuízo aos interesses do usuário, de terceiros ou da coletividade, haja ou não crime.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "da",
+   "topic": "Regime jurídico-administrativo",
+   "f": "Que princípio do art. 37 da CF exige que o ato obedeça não só à lei, mas também a padrões éticos?",
+   "b": "O princípio da moralidade.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "da",
+   "topic": "Organização administrativa",
+   "f": "Como se chama a função administrativa de incentivo à iniciativa privada de utilidade pública?",
+   "b": "Fomento.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "da",
+   "topic": "Regime jurídico-administrativo",
+   "f": "Que princípio permite à Administração anular os próprios atos ilegais e revogar os inconvenientes ou inoportunos?",
+   "b": "O princípio da autotutela.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "da",
+   "topic": "Atos administrativos",
+   "f": "A certidão é um ato administrativo de que espécie?",
+   "b": "Ato enunciativo.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "da",
+   "topic": "Atos administrativos",
+   "f": "Quanto à liberdade de ação do administrador, como se classificam os atos administrativos?",
+   "b": "Em vinculados e discricionários.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "da",
+   "topic": "Regime jurídico-administrativo",
+   "f": "O que o princípio da eficiência impõe ao agente público?",
+   "b": "Um modo de atuação que produza resultados favoráveis à consecução das finalidades do Estado.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "da",
+   "topic": "Organização administrativa",
+   "f": "Qual a diferença principal entre desconcentração e descentralização?",
+   "b": "Desconcentração cria órgãos na mesma pessoa jurídica, sem personalidade; descentralização cria entidades com personalidade jurídica própria.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "da",
+   "topic": "Organização administrativa",
+   "f": "Os ministérios integram a Administração Direta ou a Indireta?",
+   "b": "A Administração Direta.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "da",
+   "topic": "Licitações",
+   "f": "Na Lei 14.133/2021, que modalidade escolhe trabalho técnico por melhor técnica, com prêmio ou remuneração ao vencedor?",
+   "b": "O concurso.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "da",
+   "topic": "Atos administrativos",
+   "f": "O que afirma a teoria dos motivos determinantes?",
+   "b": "A validade do ato se vincula à existência e à veracidade dos motivos declarados; motivo falso é defeito de legalidade, controlável.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "da",
+   "topic": "Processo administrativo",
+   "f": "Pela Lei 9.784/99, a motivação do ato pode se limitar a concordar com um parecer anterior?",
+   "b": "Sim. Deve ser explícita, clara e congruente, e pode declarar concordância com pareceres ou decisões anteriores, que passam a integrar o ato.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "da",
+   "topic": "Atos administrativos",
+   "f": "Quando o vício de competência de um ato administrativo pode ser sanado?",
+   "b": "Quando a competência não é exclusiva de uma autoridade.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "da",
+   "topic": "Improbidade administrativa",
+   "f": "Após a Lei 14.230/2021, basta a voluntariedade do agente para configurar improbidade administrativa?",
+   "b": "Não. Exige-se dolo: vontade livre e consciente de alcançar o resultado ilícito tipificado.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "da",
+   "topic": "Controle da administração pública",
+   "f": "Que ação uma pessoa física pode propor para anular ato do prefeito lesivo ao meio ambiente, e sob que condição?",
+   "b": "Ação popular, desde que comprove a qualidade de cidadão.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "da",
+   "topic": "Bens públicos",
+   "f": "Em iminente perigo público, a autoridade pode usar imóvel particular? Há indenização?",
+   "b": "Pode usar (requisição administrativa), com indenização ulterior se houver dano.",
+   "fonte": "Prova de concurso"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "Qual é a forma padrão das placas de regulamentação, e quais são as duas exceções?",
+   "b": "Circular. Exceções: R-1 Parada obrigatória (octogonal) e R-2 Dê a preferência (triangular).",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 15"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "Nas placas de regulamentação em geral, qual cor se usa no fundo, nos símbolos e na orla e tarja?",
+   "b": "Fundo branco, símbolos e legendas pretos, orla e tarja vermelhas.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 16"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "Qual é a cor do fundo e a cor das letras da placa R-1, Parada obrigatória?",
+   "b": "Fundo vermelho e letras brancas.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 16"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "Quais são as cores de fundo e de orla da placa R-2, Dê a preferência?",
+   "b": "Fundo branco e orla vermelha.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 15"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "O que significa a placa R-1, Parada obrigatória?",
+   "b": "O condutor deve parar o veículo antes de entrar ou cruzar a via ou pista.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 29"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "O que significa a placa R-2, Dê a preferência?",
+   "b": "Dar passagem a quem circula na via em que se vai entrar ou cruzar, reduzindo a velocidade ou parando se necessário.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 32"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "Qual o código da placa de Velocidade máxima permitida e a partir de onde ela vale?",
+   "b": "R-19. O limite vale a partir do ponto onde o sinal é colocado.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 35"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "Qual é o nome e o significado da placa R-3?",
+   "b": "Sentido proibido: é proibido seguir em frente ou entrar na pista ou área restringida pelo sinal.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 60"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "O que indica a placa R-4a?",
+   "b": "Proibido virar à esquerda: veda a conversão à esquerda.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 63"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "Qual é o nome da placa R-5b?",
+   "b": "Proibido retornar à direita. (A R-5a proíbe o retorno à esquerda.)",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 69"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "Qual é o código da placa Proibido estacionar?",
+   "b": "R-6a.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 131"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "O que significa a placa R-6b?",
+   "b": "Estacionamento regulamentado: é permitido estacionar, nas condições indicadas pela sinalização.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 137"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "O que a placa R-6c proíbe?",
+   "b": "A parada e o estacionamento de veículos (Proibido parar e estacionar).",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 141"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "O que significa a placa R-7?",
+   "b": "Proibido ultrapassar, no trecho regulamentado, pela(s) faixa(s) destinada(s) ao sentido oposto de circulação.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 85"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "Qual a diferença entre as placas R-8a e R-8b?",
+   "b": "R-8a proíbe mudar de faixa ou pista da esquerda para a direita; R-8b, da direita para a esquerda.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 88"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "Qual é o código da placa Proibido trânsito de veículos automotores?",
+   "b": "R-10. (A R-9 é a que proíbe o trânsito de caminhões.)",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 99"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "O que regulamenta a placa R-14?",
+   "b": "O peso bruto total máximo permitido ao veículo para transitar na área, via, pista ou faixa.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 121"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "Qual é o código da placa de Altura máxima permitida?",
+   "b": "R-15.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 123"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "Qual a diferença entre o que medem as placas R-14 e R-17?",
+   "b": "R-14 limita o peso bruto total do veículo; R-17 limita o peso por eixo.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 127"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "O que significa a placa R-20?",
+   "b": "É proibido acionar a buzina ou qualquer outro tipo de sinal sonoro no local regulamentado.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 118"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "A placa R-22 impõe o uso de corrente em quais rodas?",
+   "b": "Uso obrigatório de corrente: nas rodas do par motriz, a partir do ponto sinalizado.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 120"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "O que determina a placa R-23, Conserve-se à direita?",
+   "b": "Manter-se à direita da pista, deixando livre(s) a(s) faixa(s) da esquerda.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 92"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "Qual é o nome e o significado da placa R-24b?",
+   "b": "Passagem obrigatória: há um obstáculo e se deve passar obrigatoriamente pelo lado indicado (direita ou esquerda).",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 71"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "A placa R-25c, Siga em frente ou à esquerda, permite virar à direita?",
+   "b": "Não. São permitidos somente os movimentos indicados: seguir em frente ou à esquerda.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 77"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "O que informa a placa R-28?",
+   "b": "Duplo sentido de circulação: a via de sentido único passa a ter sentido duplo após o ponto da placa.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 56"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "A quem se dirige a placa R-29 e o que ela determina?",
+   "b": "Ao pedestre: é proibido transitar na via ou área com restrição.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 144"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "Que sentido de circulação a placa R-33 impõe na rotatória?",
+   "b": "Anti-horário.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 58"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "A quais veículos se aplica a proibição da placa R-37?",
+   "b": "Motocicletas, motonetas e ciclomotores.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 111"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "Como se dividem ciclistas e pedestres na placa R-36a?",
+   "b": "Ciclistas à esquerda e pedestres à direita. (A R-36b é o inverso.)",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 149"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "Qual a diferença entre as placas R-32 e R-38?",
+   "b": "R-32 reserva a área, via ou faixa à circulação exclusiva de ônibus; R-38 proíbe o trânsito de ônibus.",
+   "fonte": "Manual Brasileiro de Sinalização, vol. I, p. 107"
   }
  ],
  "temas": [
