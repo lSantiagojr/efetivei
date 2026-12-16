@@ -29,7 +29,7 @@ void _workshop(BuildContext c) => c.page('Oficina de redação', (c) {
     ),
     gap,
     c.hint(
-      'Textos de apoio escritos para treino. O tempo e a foto da redação somem ao fechar o app.',
+      'Temas reais trazem a prova de origem; os outros foram escritos para treino. O tempo e a foto da redação somem ao fechar o app.',
     ),
   ]);
 });
@@ -185,9 +185,12 @@ class _EssayViewState extends State<_EssayView> {
         ], color: c.colors.primaryContainer),
         c.hint(solo ? 'TEMA SORTEADO' : 'TEMA DA TURMA'),
         c.label(topic['t']),
+        if (topic['prova'] case final String exam)
+          c.hint('Tema real · ${topic['banca']} · $exam'),
         const Text(
           'Produza no papel um texto dissertativo-argumentativo de 20 a 30 linhas.',
         ),
+        if (topic['comando'] case final String command) ...[gap, Text(command)],
         gap,
         for (final text in texts)
           c.panel([

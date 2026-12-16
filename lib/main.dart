@@ -11,6 +11,7 @@ import 'features/questions/data/practice_store.dart';
 import 'features/planner/data/plan_store.dart';
 import 'features/edital/data/notice_service.dart';
 import 'core/actions/preferences.dart';
+import 'features/study/data/study_content.dart';
 import 'features/study/domain/google_profile.dart';
 import 'features/study/domain/session.dart';
 import 'features/study/ui/screens.dart';
@@ -24,6 +25,7 @@ import 'features/account/ui/account_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await loadStudyContent();
   final account = await connectAccount();
   runApp(
     ProviderScope(

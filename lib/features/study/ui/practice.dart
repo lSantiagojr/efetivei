@@ -119,7 +119,8 @@ Future<void> _tool(BuildContext c, int i) async {
     case 1:
       await _openMock(c);
     case 2:
-      c.push(const _Cards());
+      final ids = await _bankSubjects(c);
+      if (c.mounted) c.push(_Cards(subjects: ids));
     case 3:
       _workshop(c);
     case 4:
@@ -320,9 +321,14 @@ class _RoomRoundState extends State<_RoomRound> {
   }
 }
 
+const _deckSize = 20;
+
 class _Cards extends StatefulWidget {
-  const _Cards({this.scope});
+  const _Cards({this.scope, this.subjects = const []});
   final InsightScope? scope;
+
+  /// Matérias do objetivo; vazio mostra cartões de todas.
+  final List<String> subjects;
   @override
   State<_Cards> createState() => _CardsState();
 }
@@ -330,17 +336,24 @@ class _Cards extends StatefulWidget {
 class _CardsState extends State<_Cards> {
   int i = 0, ok = 0;
   bool back = false;
+  List<Map<String, dynamic>>? _deck;
+
+  /// Sorteado uma vez por rodada, para caber numa revisão curta.
+  List<Map<String, dynamic>> get deck => _deck ??= _draw();
+  List<Map<String, dynamic>> _draw() {
+    final scope = widget.scope, subjects = widget.subjects;
+    final all = entries('FLASH').where(
+      (card) => scope == null
+          ? subjects.isEmpty || subjects.contains(card['subject'])
+          : card['subject'] == scope.subjectKey &&
+                (scope.topic == null || card['topic'] == scope.topic),
+    );
+    return (all.toList()..shuffle(context.s.random)).take(_deckSize).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final c = context, scope = widget.scope;
-    final deck = entries('FLASH')
-        .where(
-          (card) =>
-              scope == null ||
-              card['subject'] == scope.subjectKey &&
-                  card['topic'] == scope.topic,
-        )
-        .toList();
+    final c = context;
     void vote(bool yes) {
       c.s.card(yes, subject: deck[i]['subject'], topic: deck[i]['topic']);
       setState(() {
@@ -358,8 +371,9 @@ class _CardsState extends State<_Cards> {
         else if (i == deck.length) ...[
           c.heading('$ok de $i lembrados'),
           c.action(
-            'Revisar novamente',
+            'Nova rodada',
             () => setState(() {
+              _deck = null;
               i = 0;
               ok = 0;
             }),

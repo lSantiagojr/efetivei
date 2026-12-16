@@ -74,7 +74,7 @@ class PracticeQueue {
         PracticeFilter.coordination =>
           details(q)['profiles']['boa-viagem-2026/79'] == 'P2',
         PracticeFilter.trueFalse => details(q)['options'].length == 2,
-        PracticeFilter.multiple => details(q)['options'].length == 5,
+        PracticeFilter.multiple => details(q)['options'].length > 2,
       };
     }).toList();
   }
