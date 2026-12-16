@@ -59,7 +59,7 @@ void main() {
           )
           .get();
       expect(indexes, hasLength(1));
-      expect(snap.questions, hasLength(4108));
+      expect(snap.questions, hasLength(4140));
       final catalog = await loadExamCatalog();
       const goal = Goal(
         exam: 'Piloto',
@@ -167,7 +167,7 @@ void main() {
       expect(picker.preferred, contains('pt'));
       expect(picker.match(PracticeFilter.coordination), hasLength(83));
       expect(picker.match(PracticeFilter.trueFalse), hasLength(72));
-      expect(picker.match(PracticeFilter.multiple), hasLength(4036));
+      expect(picker.match(PracticeFilter.multiple), hasLength(4068));
       final round = picker.start(
         picker.match(PracticeFilter.trueFalse),
         Random(123),
@@ -236,7 +236,7 @@ void main() {
       final finalState = await open(again);
       expect(finalState.attempts, hasLength(2));
       expect(finalState.missed(q.id), isFalse);
-      expect(finalState.questions, hasLength(4108));
+      expect(finalState.questions, hasLength(4140));
     },
   );
   test(

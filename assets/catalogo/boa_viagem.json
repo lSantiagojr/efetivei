@@ -29397,6 +29397,1094 @@
     "situacao": "catalogo"
    },
    "blocosPorPerfil": {}
+  },
+  {
+   "id": "f886152f-b37b-51fb-bb9c-7252b3336c54",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "psicoped",
+   "disciplina": "Psicopedagogia",
+   "assunto": "Fundamentos da psicopedagogia",
+   "enunciado": "Uma secretaria municipal implanta um serviço que trabalha com professores, coordenação e turmas do 1º ao 3º ano antes que surjam queixas de não aprendizagem, revendo rotinas e modos de ensinar. Esse trabalho caracteriza a atuação psicopedagógica",
+   "texto": null,
+   "alternativas": {
+    "A": "clínica, de caráter curativo e centrada no sintoma já instalado.",
+    "B": "institucional, de caráter preventivo.",
+    "C": "clínica, restrita à fase diagnóstica.",
+    "D": "hospitalar, voltada a crianças afastadas da escola.",
+    "E": "empresarial, voltada ao desempenho profissional."
+   },
+   "gabarito": "B",
+   "fontes": [
+    {
+     "url": null,
+     "comentario": "O trabalho clínico visa a cura; o institucional tem característica preventiva. No caso, a ação ocorre na escola e antes das queixas.",
+     "base": "Prova de concurso"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "psicoped",
+    "topico": "Fundamentos da psicopedagogia",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "59973843-81ec-571e-bbc5-8f9f04afa653",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "psicoped",
+   "disciplina": "Psicopedagogia",
+   "assunto": "Sujeito da aprendizagem",
+   "enunciado": "Lia chamava de \"cachorro\" todo animal de quatro patas. Ao ver um bezerro e ouvi-lo mugir, passou a distinguir \"cachorro\" de \"boi\". Na teoria de Piaget, a mudança no pensamento de Lia exemplifica",
+   "texto": null,
+   "alternativas": {
+    "A": "a assimilação, pois o bezerro foi integrado ao esquema sem mudá-lo.",
+    "B": "o egocentrismo, pois a criança partiu do próprio ponto de vista.",
+    "C": "a conservação, pois a quantidade de patas permaneceu a mesma.",
+    "D": "a acomodação, pois o esquema se modificou sob influência do meio.",
+    "E": "a internalização, pois um signo social substituiu a ação prática."
+   },
+   "gabarito": "D",
+   "fontes": [
+    {
+     "url": null,
+     "comentario": "Assimilar é integrar o novo ao esquema existente; acomodar é modificar o esquema diante da situação exterior.",
+     "base": "Prova de concurso"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "psicoped",
+    "topico": "Sujeito da aprendizagem",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "d2e0ee3a-b293-55a7-a243-255c386c6238",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "psicoped",
+   "disciplina": "Psicopedagogia",
+   "assunto": "Sujeito da aprendizagem",
+   "enunciado": "Caio, 10 anos, explica regras de jogos complexos e negocia bem com os colegas, mas trava sempre que é chamado a escrever na escola, desde que foi ridicularizado por um texto seu. A psicopedagoga investiga o que o ato de escrever passou a significar para ele. Na leitura de Alicia Fernández, essa dificuldade pode ser compreendida como",
+   "texto": null,
+   "alternativas": {
+    "A": "uma disgrafia motora, de origem exclusivamente visomotora.",
+    "B": "um déficit de consciência fonológica.",
+    "C": "uma metáfora sintomática, que expressa um vínculo conflituoso com o conhecimento.",
+    "D": "uma imaturidade própria do estágio pré-operatório.",
+    "E": "um transtorno do processamento auditivo central."
+   },
+   "gabarito": "C",
+   "fontes": [
+    {
+     "url": null,
+     "comentario": "Para Fernández, o não aprender ligado a experiências frustrantes pode ser uma metáfora sintomática do vínculo do sujeito com o aprender.",
+     "base": "Prova de concurso"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "psicoped",
+    "topico": "Sujeito da aprendizagem",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "ac2567f0-d71c-525c-b7eb-c5c006d02bcc",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "psicoped",
+   "disciplina": "Psicopedagogia",
+   "assunto": "Dificuldades de aprendizagem",
+   "enunciado": "Desde que trocou de escola e de método, no meio do ano, e passou por uma mudança conturbada de casa, Ana teve queda de desempenho em duas disciplinas. Antes aprendia bem e, com reorganização do ensino e apoio, vem se recuperando. O quadro é mais compatível com",
+   "texto": null,
+   "alternativas": {
+    "A": "dificuldade de aprendizagem, ligada a fatores ambientais, emocionais ou metodológicos e em geral transitória.",
+    "B": "transtorno específico de aprendizagem, de origem neurobiológica e persistente.",
+    "C": "discalculia, por envolver mais de uma disciplina.",
+    "D": "TDAH, por ter surgido após mudança de ambiente.",
+    "E": "deficiência intelectual, por comprometer o rendimento escolar."
+   },
+   "gabarito": "A",
+   "fontes": [
+    {
+     "url": null,
+     "comentario": "Início associado a mudanças externas e melhora com intervenção indicam dificuldade de aprendizagem. O transtorno persiste apesar de métodos diferentes.",
+     "base": "Prova de concurso"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "psicoped",
+    "topico": "Dificuldades de aprendizagem",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "d31d1f6c-8e6e-59d4-9cef-c848402322af",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "psicoped",
+   "disciplina": "Psicopedagogia",
+   "assunto": "Dificuldades de aprendizagem",
+   "enunciado": "Um adolescente que escreve narrativas muito bem se recusa a iniciar o estudo do texto dissertativo, dizendo ter medo de \"estragar o jeito de escrever que já tem\" se aprender outro. Na classificação de Visca, essa resistência corresponde a um obstáculo",
+   "texto": null,
+   "alternativas": {
+    "A": "epistêmico, por falta das estruturas cognitivas necessárias à tarefa.",
+    "B": "funcional, por falha em uma função sensorial.",
+    "C": "orgânico, por comprometimento neurológico.",
+    "D": "didático, por inadequação do material usado.",
+    "E": "epistemofílico, por uma relação de temor diante do conhecimento novo."
+   },
+   "gabarito": "E",
+   "fontes": [
+    {
+     "url": "https://conhecimento.fgv.br/sites/default/files/concursos/cns355e3-psicopedagogo-institucionalcns355e3-tipo-1_0.pdf",
+     "comentario": "O receio de que aprender o novo faça perder o que já se domina é o caso típico de obstáculo epistemofílico, de ordem afetiva.",
+     "base": "Prova de concurso"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "psicoped",
+    "topico": "Dificuldades de aprendizagem",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "e3902fb7-b858-5490-a474-db75b42659b1",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "psicoped",
+   "disciplina": "Psicopedagogia",
+   "assunto": "Diagnóstico e intervenção psicopedagógica",
+   "enunciado": "No primeiro encontro com Davi, 8 anos, a psicopedagoga dispõe na mesa papel, lápis, tesoura, revistas e livros e diz: \"Gostaria que você me mostrasse o que sabe fazer e o que aprendeu; use o material se precisar\". O instrumento utilizado é",
+   "texto": null,
+   "alternativas": {
+    "A": "a prova operatória de conservação.",
+    "B": "a EOCA.",
+    "C": "a técnica projetiva par educativo.",
+    "D": "a anamnese com os responsáveis.",
+    "E": "a observação sistemática em sala de aula."
+   },
+   "gabarito": "B",
+   "fontes": [
+    {
+     "url": "https://institutojkma.org/wp-content/uploads/2026/02/PAAC-PROVA-DE-PSICOPEDAGOGO.pdf",
+     "comentario": "A consigna de mostrar o que sabe, o que lhe ensinaram e o que aprendeu, com materiais à disposição, define a EOCA de Visca.",
+     "base": "Prova de concurso"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "psicoped",
+    "topico": "Diagnóstico e intervenção psicopedagógica",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "bd15a8a8-9b3b-5afc-b887-0dc8a0c69711",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "psicoped",
+   "disciplina": "Psicopedagogia",
+   "assunto": "Diagnóstico e intervenção psicopedagógica",
+   "enunciado": "Durante a avaliação, a psicopedagoga quer saber se uma criança de 7 anos já compreende que uma bola de massinha transformada em salsicha continua com a mesma quantidade. O tipo de instrumento adequado a essa investigação é",
+   "texto": null,
+   "alternativas": {
+    "A": "a técnica projetiva, que investiga a rede de vínculos.",
+    "B": "a entrevista familiar exploratória situacional.",
+    "C": "a análise do caderno escolar.",
+    "D": "a prova operatória, que investiga o nível cognitivo já construído.",
+    "E": "a devolutiva diagnóstica à família."
+   },
+   "gabarito": "D",
+   "fontes": [
+    {
+     "url": "https://institutojkma.org/wp-content/uploads/2026/02/PAAC-PROVA-DE-PSICOPEDAGOGO.pdf",
+     "comentario": "As provas operatórias, de base piagetiana, investigam o nível de desenvolvimento cognitivo construído, como a noção de conservação.",
+     "base": "Prova de concurso"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "psicoped",
+    "topico": "Diagnóstico e intervenção psicopedagógica",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "0b0de6ec-9f8b-56df-87b2-c3e19730d241",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "psicoped",
+   "disciplina": "Psicopedagogia",
+   "assunto": "Diagnóstico e intervenção psicopedagógica",
+   "enunciado": "Uma psicopedagoga conclui que um aluno tem problema de leitura com base em um único teste cronometrado. A supervisora recomenda cruzar o resultado com entrevistas, observação em aula e produções escolares antes de fechar a hipótese. A recomendação corresponde à",
+   "texto": null,
+   "alternativas": {
+    "A": "substituição dos dados qualitativos pelos quantitativos.",
+    "B": "interpretação isolada de cada instrumento.",
+    "C": "triangulação dos dados.",
+    "D": "fixação de uma hipótese definitiva e não revisável.",
+    "E": "transferência do diagnóstico para o professor regente."
+   },
+   "gabarito": "C",
+   "fontes": [
+    {
+     "url": "https://institutojkma.org/wp-content/uploads/2026/02/PACM-PSICOPEDAGOGO.pdf",
+     "comentario": "Triangular é integrar informações de diferentes instrumentos para obter uma visão mais completa e precisa do caso.",
+     "base": "Prova de concurso"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "psicoped",
+    "topico": "Diagnóstico e intervenção psicopedagógica",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "8194d335-3006-5cdd-b1c5-51c262e68f96",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "psicoped",
+   "disciplina": "Psicopedagogia",
+   "assunto": "Educação inclusiva",
+   "enunciado": "Uma professora do 4º ano recebe um aluno com baixa visão e pede ao psicopedagogo da rede \"um material pronto para ele fazer sozinho no fundo da sala\". A resposta mais coerente com o papel do psicopedagogo na inclusão é",
+   "texto": null,
+   "alternativas": {
+    "A": "identificar com a professora facilidades e dificuldades do aluno e planejar em conjunto conteúdos, materiais adaptados e sua aplicação.",
+    "B": "retirar o aluno da sala comum até que domine os conteúdos do ano.",
+    "C": "entregar um currículo paralelo, sem relação com o da turma.",
+    "D": "condicionar qualquer adaptação à conclusão de um tratamento clínico.",
+    "E": "manter o mesmo material da turma, pois adaptar fere a igualdade."
+   },
+   "gabarito": "A",
+   "fontes": [
+    {
+     "url": null,
+     "comentario": "O papel descrito é de apoio ao professor, com levantamento de facilidades e dificuldades e planejamento conjunto de materiais adaptados.",
+     "base": "Prova de concurso"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "psicoped",
+    "topico": "Educação inclusiva",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "25a861e3-b30c-5b9c-9ca8-8e57ce743585",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "psicoped",
+   "disciplina": "Psicopedagogia",
+   "assunto": "Ética profissional",
+   "enunciado": "Em uma devolutiva, a mãe de Júlia pergunta se é verdade que o colega Rafael, também atendido pelo psicopedagogo, \"tem laudo e por isso bate nos outros\". Os responsáveis por Rafael não autorizaram o compartilhamento de informações. A conduta ética é",
+   "texto": null,
+   "alternativas": {
+    "A": "confirmar apenas o laudo, sem descrever o comportamento.",
+    "B": "relatar o caso, pois a segurança de Júlia dispensa o sigilo em qualquer hipótese.",
+    "C": "responder por mensagem escrita, para que fique registrado.",
+    "D": "encaminhar à mãe o relatório de Rafael sem o sobrenome.",
+    "E": "não revelar informações sobre Rafael e tratar, na conversa, do que diz respeito a Júlia."
+   },
+   "gabarito": "E",
+   "fontes": [
+    {
+     "url": null,
+     "comentario": "Compartilhar informações de outro aluno sem consentimento de seus responsáveis viola o princípio da confidencialidade.",
+     "base": "Prova de concurso"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "psicoped",
+    "topico": "Ética profissional",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "ef878994-19a2-57dd-8377-d5968e481a66",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "psicoped",
+   "disciplina": "Psicopedagogia",
+   "assunto": "Relação com alunos e famílias",
+   "enunciado": "Pedro passou a não concluir tarefas e diz que \"ninguém liga\" para o que faz; os pais raramente estão em casa e nunca vieram à escola. Considerando o que Scoz aponta sobre a família e a aprendizagem, o psicopedagogo deve",
+   "texto": null,
+   "alternativas": {
+    "A": "limitar-se ao treino cognitivo, deixando o aspecto afetivo fora do trabalho.",
+    "B": "criar espaços de escuta para o aluno e a família e envolvê-la ativamente, visando reconstruir a confiança e a autoestima.",
+    "C": "agir de modo independente nas tarefas acadêmicas, sem abordar a dinâmica familiar.",
+    "D": "comunicar aos pais as notas por escrito e aguardar que procurem a escola.",
+    "E": "atribuir o desinteresse a um transtorno e encerrar o acompanhamento psicopedagógico."
+   },
+   "gabarito": "B",
+   "fontes": [
+    {
+     "url": null,
+     "comentario": "A ausência dos pais gera desvalorização e desinteresse; a atuação inclui escuta, fortalecimento do vínculo e participação ativa da família.",
+     "base": "Prova de concurso"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "psicoped",
+    "topico": "Relação com alunos e famílias",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "23de5944-eb0b-5d07-8d7d-d4edc987c00a",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "psicoped",
+   "disciplina": "Psicopedagogia",
+   "assunto": "Sujeito da aprendizagem",
+   "enunciado": "Uma professora percebe que um aluno resolve problemas de frações quando um colega lhe faz perguntas orientadoras, mas ainda não os resolve sozinho. Ela organiza duplas de trabalho e valoriza o diálogo durante a tarefa. Entre os autores abaixo, a intervenção se apoia mais diretamente em",
+   "texto": null,
+   "alternativas": {
+    "A": "Skinner, pelo reforço programado das respostas corretas.",
+    "B": "Gesell, pela espera da maturação biológica.",
+    "C": "Rogers, pela ausência de qualquer direção na tarefa.",
+    "D": "Vygotsky, pela mediação social na Zona de Desenvolvimento Proximal.",
+    "E": "Thorndike, pela aprendizagem por ensaio e erro individual."
+   },
+   "gabarito": "D",
+   "fontes": [
+    {
+     "url": "https://institutojkma.org/wp-content/uploads/2026/02/PACM-PSICOPEDAGOGO.pdf",
+     "comentario": "O que o aluno faz com ajuda e ainda não faz sozinho situa-se na ZDP, onde atua a mediação social.",
+     "base": "Prova de concurso"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "psicoped",
+    "topico": "Sujeito da aprendizagem",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "8483b370-75ee-57e3-9b96-31a944447a00",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "Um candidato recebe a descrição de uma placa de regulamentação que não é nem a R-1 nem a R-2. De acordo com o Manual Brasileiro de Sinalização de Trânsito, é correto esperar que essa placa tenha a forma:",
+   "texto": null,
+   "alternativas": {
+    "A": "quadrada, com um vértice voltado para baixo.",
+    "B": "retangular, com o lado maior na horizontal.",
+    "C": "circular.",
+    "D": "octogonal.",
+    "E": "triangular, com um vértice voltado para cima."
+   },
+   "gabarito": "C",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "A forma padrão da regulamentação é a circular; só R-1 e R-2 fogem dela.",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 15"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "0bd2d679-c6a9-5c03-8761-178cf803e37b",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "As cores que compõem a sinalização vertical de regulamentação, segundo o Manual Brasileiro de Sinalização de Trânsito, são:",
+   "texto": null,
+   "alternativas": {
+    "A": "vermelha, preta e branca.",
+    "B": "amarela, preta e branca.",
+    "C": "azul, branca e preta.",
+    "D": "verde, branca e vermelha.",
+    "E": "laranja, preta e branca."
+   },
+   "gabarito": "A",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "Vermelho na orla e na tarja, preto nos símbolos, branco no fundo (o R-1 tem fundo vermelho).",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 15"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "da043e18-18c6-55de-b883-f20aff1280bf",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "Uma prefeitura encomendou placas de \"Parada obrigatória\". Para atender ao padrão do Manual, o fabricante deve produzir a placa com:",
+   "texto": null,
+   "alternativas": {
+    "A": "fundo branco e letras vermelhas.",
+    "B": "fundo amarelo e letras pretas.",
+    "C": "fundo preto e letras brancas.",
+    "D": "fundo vermelho e letras brancas.",
+    "E": "fundo branco e letras pretas."
+   },
+   "gabarito": "D",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "O R-1 é a exceção de cores: fundo vermelho com letras brancas.",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 16"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "6e51f74c-c144-5d1d-bb0b-70a6a0da2d46",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "Um técnico quer acrescentar uma placa adicional com horário de validade a alguns sinais de um bairro. Para qual dos sinais abaixo o Manual veda o acréscimo de informação complementar?",
+   "texto": null,
+   "alternativas": {
+    "A": "R-6a, Proibido estacionar.",
+    "B": "R-2, Dê a preferência.",
+    "C": "R-19, Velocidade máxima permitida.",
+    "D": "R-23, Conserve-se à direita.",
+    "E": "R-6b, Estacionamento regulamentado."
+   },
+   "gabarito": "B",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "R-1 e R-2 não admitem informação complementar.",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 13"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "84ea9b8b-26e0-505f-aee3-4ec8df46a10f",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "Ao se aproximar de uma via com a placa R-2, um condutor vê que nenhum veículo circula nem se aproxima pela via em que vai entrar. A conduta compatível com o significado do sinal é:",
+   "texto": null,
+   "alternativas": {
+    "A": "parar obrigatoriamente por três segundos antes de entrar.",
+    "B": "acelerar para entrar antes que surja outro veículo.",
+    "C": "acionar a buzina e entrar sem alterar a velocidade.",
+    "D": "aguardar a autorização de um agente de trânsito.",
+    "E": "dar a preferência a quem circula na via, reduzindo ou parando somente se for necessário."
+   },
+   "gabarito": "E",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "O R-2 manda dar a preferência, reduzindo a velocidade ou parando se necessário; a parada obrigatória é do R-1.",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 32"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "7767764d-24d1-50cc-953d-d933096e6f0a",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "Em um cruzamento sem semáforo e totalmente vazio de madrugada, um motorista encontra a placa R-1. Nessa situação, ele deve:",
+   "texto": null,
+   "alternativas": {
+    "A": "apenas reduzir a velocidade, já que não há outros veículos.",
+    "B": "parar somente se houver pedestres atravessando.",
+    "C": "parar o veículo antes de entrar ou cruzar a via.",
+    "D": "seguir normalmente, pois o sinal só vale de dia.",
+    "E": "dar a preferência apenas aos veículos vindos da esquerda."
+   },
+   "gabarito": "C",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "O R-1 determina parar antes de entrar ou cruzar a via, sem condicionar à presença de outros veículos.",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 29"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "e87bd86b-68a0-5911-8814-aa1ecc9ae328",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "Para impedir que carros façam até mesmo uma breve parada de desembarque na aproximação de uma interseção crítica, o órgão de trânsito deve implantar a placa:",
+   "texto": null,
+   "alternativas": {
+    "A": "R-6c.",
+    "B": "R-6a.",
+    "C": "R-6b.",
+    "D": "R-23.",
+    "E": "R-3."
+   },
+   "gabarito": "A",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "R-6c proíbe parar e estacionar; R-6a proíbe só o estacionamento e R-6b o permite de forma regulamentada.",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 141"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "889ab67a-81f9-5dc8-96f8-708138516e77",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "Uma farmácia solicita uma vaga em que o estacionamento seja permitido por no máximo 15 minutos, informação que constará em mensagem complementar. O sinal adequado é:",
+   "texto": null,
+   "alternativas": {
+    "A": "R-6a, Proibido estacionar.",
+    "B": "R-6c, Proibido parar e estacionar.",
+    "C": "R-24b, Passagem obrigatória.",
+    "D": "R-6b, Estacionamento regulamentado.",
+    "E": "R-26, Siga em frente."
+   },
+   "gabarito": "D",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "O R-6b permite o estacionamento e regulamenta suas condições por informação complementar, como o tempo de permanência.",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 137"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "93b29c4b-caf4-5480-8c47-28936968f24e",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "Uma rua passou a ter mão única, e é preciso avisar a quem chega pela outra ponta que não pode mais entrar por ali. O sinal de regulamentação próprio para isso é:",
+   "texto": null,
+   "alternativas": {
+    "A": "R-28, Duplo sentido de circulação.",
+    "B": "R-3, Sentido proibido.",
+    "C": "R-7, Proibido ultrapassar.",
+    "D": "R-5a, Proibido retornar à esquerda.",
+    "E": "R-33, Sentido de circulação na rotatória."
+   },
+   "gabarito": "B",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "O R-3 proíbe seguir em frente ou entrar na pista ou área restringida.",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 60"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "75a51879-be10-55cb-b73e-e51338c5eaa0",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "Em uma rodovia de pista simples e mão dupla, há uma curva sem visibilidade. O engenheiro quer proibir que os veículos ultrapassem usando a faixa do sentido oposto. Deve utilizar a placa de código:",
+   "texto": null,
+   "alternativas": {
+    "A": "R-8a.",
+    "B": "R-27.",
+    "C": "R-23.",
+    "D": "R-24b.",
+    "E": "R-7."
+   },
+   "gabarito": "E",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "R-7 é o Proibido ultrapassar, referente à(s) faixa(s) do sentido oposto.",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 85"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "f8c4ae68-05a5-5a04-9917-0f987a38b017",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "Em um túnel com duas faixas no mesmo sentido, um motorista na faixa da direita vê a placa R-8b. Isso significa que, naquele trecho:",
+   "texto": null,
+   "alternativas": {
+    "A": "ele é obrigado a passar para a faixa da esquerda.",
+    "B": "é proibido circular pela faixa da direita.",
+    "C": "é proibido mudar de faixa da direita para a esquerda.",
+    "D": "é proibido mudar de faixa da esquerda para a direita.",
+    "E": "a faixa da direita é exclusiva de ônibus."
+   },
+   "gabarito": "C",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "R-8b proíbe a mudança da direita para a esquerda; a R-8a, o inverso.",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 90"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "8c830521-a3bb-5c0f-ba55-3048c583f66f",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "Um viaduto antigo oferece pouco espaço livre entre a pista e a estrutura, e caminhões com carga empilhada têm batido nele. O sinal de regulamentação indicado é:",
+   "texto": null,
+   "alternativas": {
+    "A": "R-15, Altura máxima permitida.",
+    "B": "R-16, Largura máxima permitida.",
+    "C": "R-18, Comprimento máximo permitido.",
+    "D": "R-14, Peso bruto total máximo permitido.",
+    "E": "R-17, Peso máximo permitido por eixo."
+   },
+   "gabarito": "A",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "O obstáculo limita a altura dos veículos: R-15.",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 123"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "b7b71aa4-7240-5161-9b0e-9e342a396293",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "O pavimento de uma via suporta o peso total de certos caminhões, mas se deteriora quando a carga se concentra em poucos eixos. Para restringir essa situação, usa-se a placa:",
+   "texto": null,
+   "alternativas": {
+    "A": "R-14.",
+    "B": "R-16.",
+    "C": "R-18.",
+    "D": "R-17.",
+    "E": "R-15."
+   },
+   "gabarito": "D",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "R-17 limita o peso por eixo; R-14 limita o peso bruto total.",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 127"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "a8c92a19-4103-5b60-a899-dfa1ad46863e",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "Ao chegar a uma rotatória sinalizada com a placa R-33, o condutor que deseja sair pela via à sua esquerda deve:",
+   "texto": null,
+   "alternativas": {
+    "A": "contornar a rotatória pela esquerda, no sentido horário, por ser o caminho mais curto.",
+    "B": "contornar a rotatória no sentido anti-horário até alcançar a saída.",
+    "C": "retornar, pois a placa proíbe o ingresso na rotatória.",
+    "D": "escolher qualquer sentido, desde que sinalize com a seta.",
+    "E": "parar no centro da rotatória e aguardar o fluxo cessar."
+   },
+   "gabarito": "B",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "O R-33 obriga o movimento no sentido anti-horário.",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 58"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "39305be6-9dc7-51a6-8677-025636038577",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "Em uma interseção, um motorista encontra a placa R-25d. Entre os movimentos abaixo, o único vedado por esse sinal é:",
+   "texto": null,
+   "alternativas": {
+    "A": "seguir em frente, pela mesma via.",
+    "B": "virar à direita na interseção.",
+    "C": "prosseguir reto após reduzir a velocidade.",
+    "D": "entrar na transversal do lado direito.",
+    "E": "virar à esquerda na interseção."
+   },
+   "gabarito": "E",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "R-25d é \"Siga em frente ou à direita\": só os movimentos indicados são permitidos.",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 80"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "ec80a6c9-7063-5300-8ef3-925bb2682333",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "Há uma ilha de concreto no meio da pista, e o órgão de trânsito quer obrigar os veículos a contorná-la por um lado determinado. A placa apropriada é:",
+   "texto": null,
+   "alternativas": {
+    "A": "R-4b, Proibido virar à direita.",
+    "B": "R-28, Duplo sentido de circulação.",
+    "C": "R-24a, Sentido de circulação da via/pista.",
+    "D": "R-24b, Passagem obrigatória.",
+    "E": "R-8a, Proibido mudar de faixa da esquerda para a direita."
+   },
+   "gabarito": "D",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "R-24b indica obstáculo com passagem obrigatória por um dos lados.",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 71"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "69dde975-ffef-551c-af6c-4f725bb9e4b5",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "Na rua de um hospital, moradores reclamam que motoristas presos na fila usam sinais sonoros a toda hora. O sinal de regulamentação que trata desse comportamento é o:",
+   "texto": null,
+   "alternativas": {
+    "A": "R-10.",
+    "B": "R-20.",
+    "C": "R-21.",
+    "D": "R-22.",
+    "E": "R-29."
+   },
+   "gabarito": "B",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "R-20 proíbe acionar buzina ou qualquer outro sinal sonoro no local.",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 118"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "0c18e631-7f94-5e72-88cb-2323015726da",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "Uma avenida ganhou uma faixa destinada somente aos ônibus do transporte coletivo. Qual placa regulamenta essa faixa?",
+   "texto": null,
+   "alternativas": {
+    "A": "R-38, Proibido trânsito de ônibus.",
+    "B": "R-27, Ônibus, caminhões e veículos de grande porte mantenham-se à direita.",
+    "C": "R-32, Circulação exclusiva de ônibus.",
+    "D": "R-39, Circulação exclusiva de caminhão.",
+    "E": "R-6b, Estacionamento regulamentado."
+   },
+   "gabarito": "C",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "R-32 reserva a faixa aos ônibus; a R-38 faz o contrário, proíbe ônibus.",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 107"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "9b67f14a-36fd-5e6c-9859-343d7904b7da",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "Sobre a regra geral de posicionamento lateral das placas de sinalização de regulamentação, ressalvadas as exceções previstas no Manual, é correto afirmar que elas devem ser colocadas:",
+   "texto": null,
+   "alternativas": {
+    "A": "no lado direito da via, no sentido do fluxo de tráfego que devem regulamentar.",
+    "B": "no lado esquerdo da via, no sentido do fluxo de tráfego que devem regulamentar.",
+    "C": "no canteiro central, voltadas para os dois sentidos.",
+    "D": "sempre suspensas sobre o eixo da pista.",
+    "E": "no lado da via em que houver maior número de edificações."
+   },
+   "gabarito": "A",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "A regra geral é o lado direito, no sentido do fluxo regulamentado.",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 21"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
+  },
+  {
+   "id": "3932e1dc-e448-5a19-973f-8b30c0698f68",
+   "banca": "Autoral",
+   "autor": "Claude",
+   "estiloBanca": "CETREDE",
+   "tipo": "multipla",
+   "materia": "legtran",
+   "disciplina": "Legislação de trânsito",
+   "assunto": "Sinalização",
+   "enunciado": "Um fiscal confere a instalação de uma placa de regulamentação na lateral de uma via urbana. Pelo Manual, a borda inferior da placa deve ficar a uma altura livre, em relação ao solo, de:",
+   "texto": null,
+   "alternativas": {
+    "A": "0,5 a 1,0 m.",
+    "B": "1,0 a 1,5 m.",
+    "C": "3,0 a 3,5 m.",
+    "D": "4,6 a 5,5 m.",
+    "E": "2,0 a 2,5 m."
+   },
+   "gabarito": "E",
+   "fontes": [
+    {
+     "url": "https://www.gov.br/dnit/pt-br/rodovias/operacoes-rodoviarias/faixa-de-dominio/regulamentacao-atual/microsoft-word-01-mbst-vol-i-sin-vert-regulamenta_347_343o.pdf",
+     "comentario": "Em via urbana, a placa lateral fica com 2,0 a 2,5 m de altura livre; 4,6 m é o mínimo das suspensas.",
+     "base": "Manual Brasileiro de Sinalização, vol. I, p. 22"
+    }
+   ],
+   "status": "conferida às cegas",
+   "tag": {
+    "materia": "legtran",
+    "topico": "Sinalização",
+    "situacao": "catalogo"
+   },
+   "blocosPorPerfil": {}
   }
  ]
 }
