@@ -1,10 +1,10 @@
 create table public.materials (
-  id uuid primary key,
+  id uuid not null,
   owner uuid not null references auth.users(id) on delete cascade,
   title text not null check (char_length(title) between 1 and 200),
   drive_file_id text not null check (drive_file_id ~ '^[A-Za-z0-9_-]{10,128}$'),
   bytes bigint not null check (bytes > 0),
-  unique (owner, id)
+  primary key (owner, id)
 );
 
 create table public.material_shares (
@@ -13,7 +13,7 @@ create table public.material_shares (
   friend_id uuid not null references auth.users(id) on delete cascade,
   user_low uuid generated always as (least(owner, friend_id)) stored,
   user_high uuid generated always as (greatest(owner, friend_id)) stored,
-  primary key (material_id, friend_id),
+  primary key (owner, material_id, friend_id),
   foreign key (owner, material_id) references public.materials(owner, id) on delete cascade,
   foreign key (user_low, user_high) references public.friendships(user_low, user_high) on delete cascade,
   check (owner <> friend_id)
@@ -21,7 +21,6 @@ create table public.material_shares (
 
 create index material_shares_friend_idx on public.material_shares(friend_id);
 create index material_shares_friendship_idx on public.material_shares(user_low, user_high);
-create index material_shares_material_owner_idx on public.material_shares(owner, material_id);
 
 alter table public.materials enable row level security;
 alter table public.materials force row level security;
@@ -63,11 +62,7 @@ begin
   insert into public.materials as m (id, owner, title, drive_file_id, bytes)
   values (id, actor, trim(title), drive_file_id, bytes)
   on conflict on constraint materials_pkey do update
-    set title = excluded.title, drive_file_id = excluded.drive_file_id, bytes = excluded.bytes
-    where m.owner = actor;
-  if not found then
-    raise exception 'material_indisponivel';
-  end if;
+    set title = excluded.title, drive_file_id = excluded.drive_file_id, bytes = excluded.bytes;
 
   delete from public.material_shares s
   where s.material_id = share_material.id and s.owner = actor and not (s.friend_id = any(friends));

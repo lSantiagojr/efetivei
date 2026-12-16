@@ -1,6 +1,6 @@
 create table public.rooms (
   id uuid primary key default gen_random_uuid(),
-  created_by uuid not null references auth.users(id) on delete cascade,
+  created_by uuid references auth.users(id) on delete set null,
   host uuid references auth.users(id) on delete set null,
   ended_by uuid references auth.users(id) on delete set null,
   code text not null unique check (code ~ '^[2-9A-HJ-NP-Z]{6}$'),
@@ -185,7 +185,8 @@ begin
       and r.phase <> 'done' and private.room_is_current(r, instant)) < 5
   order by m.joined_at, m.user_id limit 1;
 
-  if item.host is distinct from successor then
+  -- Sem ninguém presente, o anfitrião continua o mesmo até alguém voltar.
+  if successor is not null and item.host is distinct from successor then
     update public.rooms set host = successor, version = version + 1
     where id = item.id returning * into item;
   end if;
@@ -341,7 +342,8 @@ begin
   if name is null or char_length(trim(name)) not between 1 and 80
     or visibility is null or visibility not in ('anonymous', 'open')
     or pace is null or pace not in ('timed', 'host', 'exam')
-    or (starts_at is not null and (not isfinite(starts_at) or starts_at <= instant - interval '168 hours'))
+    or (starts_at is not null and (not isfinite(starts_at)
+      or starts_at not between instant - interval '168 hours' and instant + interval '1 year'))
     or (pace = 'exam' and (exam_minutes is null or exam_minutes <= 0))
     or (pace <> 'exam' and exam_minutes is not null)
     or (pace = 'timed' and (seconds_per_question is null or seconds_per_question not in (30, 60, 90)))
@@ -439,6 +441,12 @@ begin
     delete from public.room_members where room_id = item.id and user_id = actor;
   else
     update public.room_members set left_at = instant where room_id = item.id and user_id = actor;
+  end if;
+  if item.phase <> 'done' and not exists (
+    select 1 from public.room_members m where m.room_id = item.id and m.left_at is null
+  ) then
+    item := private.finish_room(item.id, actor, instant);
+    return jsonb_build_object('version', item.version);
   end if;
   item := private.refresh_room(item, instant);
   return jsonb_build_object('version', private.bump_room(item.id));

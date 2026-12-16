@@ -119,7 +119,7 @@ test('amizade, limites e retirada imediata de material nos dois sentidos', async
   }
   const { code } = await rpc(db, friend, 'my_friend_code');
   assert.deepEqual(await rpc(db, owner, 'request_friend', ''), await rpc(db, owner, 'request_friend', code));
-  assert.equal((await rpc(db, owner, 'list_friends'))[0].direction, 'outgoing');
+  assert.deepEqual(await rpc(db, owner, 'list_friends'), []);
   assert.equal((await rpc(db, friend, 'list_friends'))[0].direction, 'incoming');
   assert.deepEqual(await rpc(db, stranger, 'list_friends'), []);
   await deny(owner, 'answer_friend', 'pedido_inexistente', friend, true);
@@ -133,7 +133,10 @@ test('amizade, limites e retirada imediata de material nos dois sentidos', async
   await deny(owner, 'share_material', 'material_invalido', material, 'PDF', 'https://bad', 321, [friend]);
   await deny(owner, 'share_material', 'amizade_necessaria', material, 'PDF', '1234567890', 321, [stranger]);
   await rpc(db, owner, 'share_material', material, 'PDF', '1234567890', 321, [friend, friend]);
-  await deny(stranger, 'share_material', 'material_indisponivel', material, 'Outro', '1234567890', 1, []);
+  await rpc(db, stranger, 'share_material', material, 'Outro', '1234567890', 1, []);
+  assert.equal((await rpc(db, owner, 'my_shared_materials'))[0].title, 'PDF');
+  await rpc(db, stranger, 'delete_material', material);
+  assert.equal((await rpc(db, owner, 'my_shared_materials')).length, 1);
   const reverse = '01000000-0000-4000-8000-000000000002';
   await rpc(db, friend, 'share_material', reverse, 'Volta', '1234567890', 321, [owner]);
   assert.deepEqual((await rpc(db, owner, 'my_shared_materials'))[0].friends, [friend]);
@@ -211,6 +214,50 @@ test('lobby, convite, canal privado, permissões de membro e fechamento', async 
   await rpc(db, owner, 'close_room', room.id);
   assert.equal((await state(room, friend)).phase, 'done');
   assert.deepEqual(await rpc(db, stranger, 'join_room', room.code), { message: 'sala_indisponivel' });
+});
+
+test('sair sozinho encerra a sala e não abre brecha na cota', async () => {
+  const room = await createRoom(db);
+  await rpc(db, owner, 'leave_room', room.id);
+  assert.equal((await db.query('select phase from public.rooms where id = $1', [room.id])).rows[0].phase, 'done');
+});
+
+test('anfitrião que volta sozinho depois de horas continua anfitrião', async () => {
+  const room = await createRoom(db, owner, { pace: 'host' });
+  await db.query("update public.room_members set last_seen_at = last_seen_at - interval '1 day' where room_id = $1", [room.id]);
+  await rpc(db, owner, 'start_room', room.id, makeQuestions(1));
+  assert.equal((await state(room)).host, owner);
+  await rpc(db, owner, 'end_room', room.id);
+});
+
+test('sala não aceita data sem limite', async () => {
+  await deny(owner, 'create_room', 'sala_invalida', 'Longe', '9999-01-01T00:00:00Z', 'open', 'host', null, null, 'none', null, null);
+});
+
+test('foto do perfil não pode ser trocada pelo cliente e o Google vinculado depois vale', async () => {
+  await assert.rejects(asUser(db, owner, "update public.profiles set avatar_url = 'https://x.example/a.png' where id = $1", [owner]),
+    /permission denied/);
+  await db.query(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({
+    sub: owner, is_anonymous: false, app_metadata: { provider: 'email', providers: ['email', 'google'] },
+  })]);
+  assert.equal((await db.query('select private.google_session() as ok')).rows[0].ok, true);
+});
+
+test('pedido cruzado vira amizade e desfazer apaga os convites', async () => {
+  const mine = (await rpc(db, owner, 'my_friend_code')).code;
+  const theirs = (await rpc(db, friend, 'my_friend_code')).code;
+  await rpc(db, owner, 'remove_friend', friend);
+  await rpc(db, owner, 'request_friend', theirs);
+  await rpc(db, friend, 'request_friend', mine);
+  assert.equal((await rpc(db, owner, 'list_friends'))[0].status, 'accepted');
+  const room = await createRoom(db);
+  await rpc(db, owner, 'invite_to_room', room.id, [friend]);
+  const listed = async () => (await rpc(db, friend, 'my_rooms')).some(({ id }) => id === room.id);
+  assert.equal(await listed(), true);
+  await rpc(db, owner, 'remove_friend', friend);
+  assert.equal(await listed(), false);
+  await rpc(db, owner, 'leave_room', room.id);
+  await acceptFriendship();
 });
 
 test('transferência respeita a cota e mantém o canal inacessível para quem saiu', async () => {
@@ -544,14 +591,16 @@ test('redação antecipada e exclusão da própria conta em cascata', async () =
   for (const [table, column, id] of [
     ['auth.users', 'id', owner], ['public.profiles', 'id', owner], ['public.friend_codes', 'user_id', owner],
     ['public.materials', 'id', material], ['public.material_shares', 'material_id', material],
-    ['public.rooms', 'id', room.id], ['public.room_members', 'room_id', room.id],
-    ['public.room_answers', 'room_id', room.id], ['public.room_questions', 'room_id', room.id],
-    ['private.room_keys', 'room_id', room.id], ['private.social_limits', 'user_id', owner],
+    ['public.rooms', 'created_by', owner], ['public.rooms', 'host', owner],
+    ['public.room_members', 'user_id', owner], ['public.room_answers', 'user_id', owner],
+    ['private.social_limits', 'user_id', owner],
   ]) {
     assert.deepEqual((await db.query(`select 1 from ${table} where ${column} = $1`, [id])).rows, []);
   }
   assert.deepEqual(await rpc(db, friend, 'list_friends'), []);
   assert.deepEqual(await rpc(db, friend, 'shared_with_me'), []);
-  await deny(friend, 'room_state', 'sala_indisponivel', room.id);
+  // A sala segue para quem ficou, com outro anfitrião.
+  assert.equal((await state(room, friend)).host, friend);
+  assert.deepEqual((await state(room, friend)).my_answers.map(({ choice }) => choice), [1]);
   assert.match((await rpc(db, friend, 'my_friend_code')).code, /^[2-9A-HJ-NP-Z]{8}$/);
 });

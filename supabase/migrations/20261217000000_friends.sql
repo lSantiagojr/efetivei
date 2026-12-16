@@ -4,7 +4,9 @@ language sql stable
 set search_path = ''
 as $$
   select auth.uid() is not null
-    and coalesce(auth.jwt() -> 'app_metadata' ->> 'provider' = 'google', false)
+    -- providers lista todos os vínculos; provider traz só o primeiro.
+    and (coalesce(auth.jwt() -> 'app_metadata' -> 'providers' ? 'google', false)
+      or coalesce(auth.jwt() -> 'app_metadata' ->> 'provider' = 'google', false))
     and coalesce(auth.jwt() ->> 'is_anonymous', 'false') = 'false';
 $$;
 
@@ -76,6 +78,8 @@ alter table private.social_limits force row level security;
 revoke all on public.friend_codes, public.friendships, private.social_limits
   from public, anon, authenticated;
 revoke all on public.profiles from public, anon;
+-- A foto vem do Google. Um endereço escolhido pela pessoa revelaria o IP de quem a vê.
+revoke update (avatar_url) on public.profiles from authenticated;
 
 create policy "perfil: sessão Google" on public.profiles as restrictive
   for all to authenticated
@@ -159,7 +163,9 @@ begin
   if target is not null and target <> actor then
     insert into public.friendships(user_low, user_high, requested_by, status)
     values (least(actor, target), greatest(actor, target), actor, 'pending')
-    on conflict do nothing;
+    -- Pedido cruzado: os dois se adicionaram, então já são amigos.
+    on conflict (user_low, user_high) do update set status = 'accepted'
+      where friendships.status = 'pending' and friendships.requested_by = target;
   end if;
   return '{"ok":true}'::jsonb;
 end;
@@ -202,6 +208,8 @@ declare
 begin
   delete from public.friendships f
   where f.user_low = least(actor, "user") and f.user_high = greatest(actor, "user");
+  delete from public.room_invites i
+  where (i.user_id = actor and i.invited_by = "user") or (i.user_id = "user" and i.invited_by = actor);
   return '{"ok":true}'::jsonb;
 end;
 $$;
@@ -222,6 +230,8 @@ begin
     from public.friendships f
     join public.profiles p on p.id = case when f.user_low = actor then f.user_high else f.user_low end
     where actor in (f.user_low, f.user_high) and p.deleted_at is null
+      -- Sem aceite, mostrar o perfil confirmaria que o código existe.
+      and (f.status = 'accepted' or f.requested_by <> actor)
   ), '[]'::jsonb);
 end;
 $$;
