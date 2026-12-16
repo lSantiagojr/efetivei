@@ -1190,6 +1190,531 @@
    "f": "A escola privada pode cobrar a mais para cumprir as obrigações de inclusão da LBI?",
    "b": "Não. É vedado cobrar valores adicionais de qualquer natureza em mensalidades, anuidades e matrículas.",
    "fonte": "Lei Brasileira de Inclusão (Lei 13.146/2015), art. 28"
+  },
+  {
+   "subject": "real",
+   "topic": "Povoamento, grupos indígenas e cultura negra",
+   "f": "Em que data foi concedida a sesmaria que marca o início do povoamento de Boa Viagem (CE)?",
+   "b": "26 de junho de 1743.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Povoamento, grupos indígenas e cultura negra",
+   "f": "Quem recebeu, em 1743, a sesmaria que deu início ao povoamento de Boa Viagem?",
+   "b": "Antônio Domingos Alvarez, que recebeu três léguas de terra.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Povoamento, grupos indígenas e cultura negra",
+   "f": "Às margens de qual riacho ficava a sesmaria de 1743 que originou o povoamento de Boa Viagem?",
+   "b": "Do riacho Cavalo Morto, que deságua no rio Quixeramobim.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Qual era o nome do povoado que deu origem ao distrito de Boa Viagem?",
+   "b": "Cavalo Morto.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Qual lei criou a freguesia de Boa Viagem, em 1862?",
+   "b": "A Lei Provincial nº 1.025, de 18 de novembro de 1862.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Qual lei elevou Boa Viagem à categoria de vila pela primeira vez?",
+   "b": "A Lei Provincial nº 1.128, de 21 de novembro de 1864.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "De qual município Boa Viagem foi desmembrada em 1864?",
+   "b": "De Quixeramobim.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "O que o Decreto Estadual nº 193, de 20 de maio de 1931, determinou sobre Boa Viagem?",
+   "b": "Extinguiu o município e anexou seu território a Quixeramobim.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Qual era a situação administrativa de Boa Viagem na divisão de 1933?",
+   "b": "Era um simples distrito de Quixeramobim.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Em que ano Boa Viagem voltou à categoria de vila, depois de extinta em 1931?",
+   "b": "Em 1936, pela Lei nº 260, de 28 de dezembro, desmembrando-se de Quixeramobim.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Qual ato elevou Boa Viagem à condição de cidade?",
+   "b": "O Decreto Estadual nº 448, de 20 de dezembro de 1938.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Qual foi o primeiro distrito criado e anexado a Boa Viagem além da sede, em 1892?",
+   "b": "Olinda (atual Jacampari), pela Lei Municipal nº 1, de 10 de junho de 1892.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Qual era o antigo nome do distrito de Jacampari, em Boa Viagem?",
+   "b": "Olinda. A mudança veio com o Decreto-Lei Estadual nº 1.114, de 30 de dezembro de 1943.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Qual era o antigo nome do distrito de Ibuaçu, em Boa Viagem?",
+   "b": "Socorro. O nome Ibuaçu foi adotado em 1943.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Qual distrito de Boa Viagem foi criado pela Lei Estadual nº 1.153, de 22 de novembro de 1951?",
+   "b": "Domingos da Costa.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Em que ano foi criado o distrito de Guia, em Boa Viagem?",
+   "b": "Em 1963, pela Lei Estadual nº 6.961, de 19 de dezembro.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "O distrito de Águas Belas, criado em 1999, foi desmembrado de qual distrito de Boa Viagem?",
+   "b": "Do distrito de Guia.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 2"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "De qual distrito de Boa Viagem saíram as terras para criar Massapê dos Paes, em 2001?",
+   "b": "Do distrito de Ibuaçu.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 2"
+  },
+  {
+   "subject": "real",
+   "topic": "Formação histórico-territorial",
+   "f": "Segundo o IBGE, quantos distritos tinha Boa Viagem na divisão territorial de 2005?",
+   "b": "12 distritos, incluída a sede.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 2"
+  },
+  {
+   "subject": "real",
+   "topic": "Patrimônio histórico e cultural",
+   "f": "Qual é a origem do nome do município de Boa Viagem, segundo o IPECE (Perfil 2016)?",
+   "b": "É a forma simplificada de Nossa Senhora de Boa Viagem, denominação de uma capela erguida em cumprimento de promessa de um casal de enamorados fugitivos.",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 5"
+  },
+  {
+   "subject": "real",
+   "topic": "Patrimônio histórico e cultural",
+   "f": "Qual é o gentílico de quem nasce em Boa Viagem (CE), conforme o IBGE?",
+   "b": "Boa-viagense.",
+   "fonte": "IBGE, histórico de Boa Viagem, p. 1"
+  },
+  {
+   "subject": "real",
+   "topic": "Aspectos físicos do território",
+   "f": "Qual é a área territorial de Boa Viagem, conforme o Perfil Municipal 2016 do IPECE?",
+   "b": "2.836,8 km², o equivalente a 1,91% da área do Ceará.",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 5"
+  },
+  {
+   "subject": "real",
+   "topic": "Aspectos físicos do território",
+   "f": "Qual é o tipo de clima de Boa Viagem (CE), segundo o IPECE (Perfil 2016)?",
+   "b": "Tropical Quente Semiárido.",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 5"
+  },
+  {
+   "subject": "real",
+   "topic": "Aspectos físicos do território",
+   "f": "Qual é o período chuvoso de Boa Viagem (CE), segundo o IPECE (Perfil 2016)?",
+   "b": "De fevereiro a abril.",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 5"
+  },
+  {
+   "subject": "real",
+   "topic": "Aspectos físicos do território",
+   "f": "Em qual bacia hidrográfica está o município de Boa Viagem (CE)?",
+   "b": "Na bacia do Banabuiú.",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 5"
+  },
+  {
+   "subject": "real",
+   "topic": "Economia do estado",
+   "f": "Qual foi o PIB de Boa Viagem em 2013, a preços de mercado?",
+   "b": "Cerca de R$ 284,95 milhões (R$ 284.953 mil).",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 15"
+  },
+  {
+   "subject": "real",
+   "topic": "Economia do estado",
+   "f": "Qual setor tinha a maior participação no PIB de Boa Viagem em 2013?",
+   "b": "Serviços, com 81,83%.",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 15"
+  },
+  {
+   "subject": "real",
+   "topic": "Economia do estado",
+   "f": "Em 2015, qual atividade concentrava o maior número de empregos formais em Boa Viagem?",
+   "b": "A administração pública, com 2.045 dos 3.285 empregos formais.",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 11"
+  },
+  {
+   "subject": "real",
+   "topic": "Política e sociedade",
+   "f": "Qual era a população de Boa Viagem no Censo de 2010?",
+   "b": "52.498 habitantes.",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 7"
+  },
+  {
+   "subject": "real",
+   "topic": "Urbanização e modernização agrícola",
+   "f": "Em qual dos Censos de 1991, 2000 e 2010 a população urbana de Boa Viagem superou a rural?",
+   "b": "No de 2010: 50,68% urbana e 49,32% rural.",
+   "fonte": "IPECE, Perfil Básico Municipal 2016, p. 7"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Fundamentos da psicopedagogia",
+   "f": "Como a Lei 15.519/2026 trata o exercício da atividade de psicopedagogia no Brasil?",
+   "b": "É livre em todo o território nacional, observadas as disposições da lei.",
+   "fonte": "Lei 15.519/2026 (psicopedagogia), art. 1"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Fundamentos da psicopedagogia",
+   "f": "O que a Lei 15.519/2026 assegura a quem já ocupava cargo ou função de psicopedagogo?",
+   "b": "O direito de continuar no exercício das atividades, se o início se deu antes da publicação da lei.",
+   "fonte": "Lei 15.519/2026 (psicopedagogia), art. 3"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Diagnóstico e intervenção psicopedagógica",
+   "f": "Quais são os três focos da intervenção psicopedagógica previstos na Lei 15.519/2026?",
+   "b": "O indivíduo, as instituições e os grupos, nos contextos da educação e da saúde.",
+   "fonte": "Lei 15.519/2026 (psicopedagogia), art. 4"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Diagnóstico e intervenção psicopedagógica",
+   "f": "Para que finalidades a Lei 15.519/2026 prevê o uso de métodos, técnicas e instrumentos psicopedagógicos?",
+   "b": "Pesquisa, prevenção, avaliação e intervenção relacionadas com a aprendizagem.",
+   "fonte": "Lei 15.519/2026 (psicopedagogia), art. 4"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Fundamentos da psicopedagogia",
+   "f": "Em que espaços se dão a consultoria e a assessoria psicopedagógicas (Lei 15.519/2026)?",
+   "b": "Em espaços institucionais e clínicos, para identificar, compreender e analisar problemas no processo de aprendizagem.",
+   "fonte": "Lei 15.519/2026 (psicopedagogia), art. 4"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Fundamentos da psicopedagogia",
+   "f": "O exercício das atribuições da psicopedagogia prejudica as dos profissionais da saúde e da educação?",
+   "b": "Não. Elas se dão sem prejuízo das atividades e atribuições dos profissionais da saúde e da educação habilitados.",
+   "fonte": "Lei 15.519/2026 (psicopedagogia), art. 4"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Ética profissional",
+   "f": "Qual o dever do psicopedagogo quanto aos fatos que conhece no exercício da atividade?",
+   "b": "Manter sigilo sobre eles.",
+   "fonte": "Lei 15.519/2026 (psicopedagogia), art. 5"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Ética profissional",
+   "f": "Com que condição o psicopedagogo pode compartilhar informações com outros profissionais envolvidos no atendimento?",
+   "b": "Desde que o cliente autorize.",
+   "fonte": "Lei 15.519/2026 (psicopedagogia), art. 5"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Ética profissional",
+   "f": "O que configura a quebra do sigilo pelo psicopedagogo, na Lei 15.519/2026?",
+   "b": "Violação de segredo profissional, sujeitando o infrator às sanções civis e penais cabíveis.",
+   "fonte": "Lei 15.519/2026 (psicopedagogia), art. 5"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Dificuldades de aprendizagem",
+   "f": "O que o PNE 2026-2036 prevê para estudantes com rendimento escolar defasado?",
+   "b": "Acompanhá-los e ofertar práticas pedagógicas que contribuam para a recomposição de aprendizagens.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 5"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Educação inclusiva",
+   "f": "No PNE 2026-2036, em que deve se fundamentar o Plano de Atendimento Educacional Especializado?",
+   "b": "Em estudo de caso com participação do estudante e da família e, quando necessário, de equipe multidisciplinar.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 10"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Relação com alunos e famílias",
+   "f": "Que parceria o PNE 2026-2036 propõe entre escola e famílias quanto às tecnologias digitais?",
+   "b": "Promover o uso seguro, responsável, ético, crítico, criativo e equilibrado das tecnologias digitais.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 7"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Por meio do PAIC (Lei CE 14.026/2007), que cooperação o Estado pode prestar aos municípios cearenses?",
+   "b": "Cooperação técnica e financeira, em regime de colaboração, para melhorar os resultados de aprendizagem.",
+   "fonte": "Lei estadual 14.026/2007 (PAIC), art. 1"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Na redação atual da Lei CE 14.026/2007, até que ano escolar se estende a finalidade do PAIC?",
+   "b": "Até o 9º ano: que todos cheguem a ele sem distorção idade-série e com as competências adequadas.",
+   "fonte": "Lei estadual 14.026/2007 (PAIC), art. 2"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Que competências o aluno deve dominar ao chegar ao 9º ano, conforme a finalidade do PAIC?",
+   "b": "Leitura, escrita, cálculo e ciências, adequadas à idade e ao nível de escolarização.",
+   "fonte": "Lei estadual 14.026/2007 (PAIC), art. 2"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "O que o PAIC deve garantir inicialmente às crianças de 7 anos?",
+   "b": "A aquisição das competências de leitura e escrita esperadas nessa idade.",
+   "fonte": "Lei estadual 14.026/2007 (PAIC), art. 2"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Quais são os cinco eixos do PAIC na Lei CE 14.026/2007?",
+   "b": "Educação Infantil; Gestão Pedagógica (alfabetização e formação de professores); Gestão Municipal; Formação do Leitor; Avaliação Externa.",
+   "fonte": "Lei estadual 14.026/2007 (PAIC), art. 3"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Além dos municípios, com quem a Secretaria da Educação do Ceará pode firmar acordos de cooperação no PAIC?",
+   "b": "Universidades públicas, seus institutos ou fundações de pesquisa e pós-graduação e instituições de fomento à pesquisa.",
+   "fonte": "Lei estadual 14.026/2007 (PAIC), art. 4"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Para que a LC CE 297/2022 ampliou o Programa MAIS PAIC?",
+   "b": "Para a universalização do ensino fundamental em tempo integral na rede pública dos municípios do Estado.",
+   "fonte": "Lei Complementar estadual 297/2022 (Mais PAIC), art. 1"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "De que natureza é a cooperação interfederativa prevista na LC CE 297/2022 (Mais PAIC)?",
+   "b": "Técnica, pedagógica e financeira.",
+   "fonte": "Lei Complementar estadual 297/2022 (Mais PAIC), art. 1"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Por quais anos deve começar, preferencialmente, o tempo integral no Mais PAIC (LC CE 297/2022)?",
+   "b": "Pelos anos finais do ensino fundamental, com extensão gradativa da jornada.",
+   "fonte": "Lei Complementar estadual 297/2022 (Mais PAIC), art. 3"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Como se dá a participação dos municípios na cooperação para o tempo integral do Mais PAIC?",
+   "b": "Mediante adesão dos municípios interessados, conforme regulamentação própria.",
+   "fonte": "Lei Complementar estadual 297/2022 (Mais PAIC), art. 4"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "A transferência de recursos do Estado aos municípios no Mais PAIC exige convênio específico?",
+   "b": "Não. Independe de convênio específico, mas os recursos ficam sujeitos à prestação de contas.",
+   "fonte": "Lei Complementar estadual 297/2022 (Mais PAIC), art. 4"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Qual a base para definir o valor transferido a cada município no Mais PAIC?",
+   "b": "O número de alunos matriculados em tempo integral na rede pública municipal, conforme o censo escolar e regras de decreto.",
+   "fonte": "Lei Complementar estadual 297/2022 (Mais PAIC), art. 4"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Qual a duração do Plano Nacional de Educação aprovado pela Lei 15.388/2026?",
+   "b": "10 anos, contados da publicação da lei.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), art. 1"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "No PNE 2026-2036, o que são metas?",
+   "b": "Referências qualitativas e quantitativas que permitem verificar, em prazo determinado, o alcance das mudanças expressas nos objetivos.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), art. 2"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Por que instrumento Estados, DF e Municípios fazem seus planos de educação, segundo o PNE 2026-2036?",
+   "b": "Por lei específica, com duração decenal e em consonância com o PNE.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), art. 6"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Qual o prazo para os Municípios publicarem seus planos de educação após a publicação do PNE (Lei 15.388/2026)?",
+   "b": "Até 15 meses. Para Estados e DF, até 12 meses.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), art. 34"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Quem monitora as metas do PNE 2026-2036 e com que periodicidade publica os índices?",
+   "b": "O Inep, com publicação bienal, até 31 de março.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), art. 11"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Qual a meta de atendimento em creche ao final do PNE 2026-2036?",
+   "b": "Atender 100% da demanda manifesta e atingir, em nível nacional, no mínimo 60% das crianças de até 3 anos.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 1"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Até quando o PNE 2026-2036 quer universalizar a pré-escola?",
+   "b": "Até o segundo ano de vigência, para todas as crianças de 4 a 5 anos.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 1"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Qual a meta de alfabetização do PNE 2026-2036 para o quinto ano de vigência?",
+   "b": "No mínimo 80% das crianças alfabetizadas ao final do 2º ano do ensino fundamental.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 3"
+  },
+  {
+   "subject": "ped",
+   "topic": "Alfabetização e letramento",
+   "f": "Em que língua o PNE 2026-2036 incentiva que as crianças indígenas sejam alfabetizadas?",
+   "b": "Prioritariamente na língua indígena da comunidade, respeitando usos linguísticos e projetos pedagógicos próprios.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 3"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Que percentual de estudantes deve concluir o 9º ano na idade regular, segundo o PNE 2026-2036?",
+   "b": "Pelo menos 95%.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 4"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Até quando o PNE 2026-2036 quer universalizar o acesso à escola da população de 6 a 17 anos?",
+   "b": "Até o terceiro ano de vigência do plano.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 4"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Que percentual no nível adequado de aprendizagem o PNE 2026-2036 fixa para o fim dos anos iniciais?",
+   "b": "Pelo menos 70% até o 5º ano de vigência e 90% até o final do decênio, com 100% no nível básico.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 5"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Qual a jornada mínima de tempo integral na meta 6.a do PNE 2026-2036?",
+   "b": "7 horas diárias ou 35 horas semanais, preferencialmente em turno único.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 6"
+  },
+  {
+   "subject": "ped",
+   "topic": "Tecnologia na educação",
+   "f": "Quais são as três dimensões da educação digital na BNCC, retomadas pelo PNE 2026-2036?",
+   "b": "Pensamento computacional, mundo digital e cultura digital.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 7"
+  },
+  {
+   "subject": "ped",
+   "topic": "Educação inclusiva",
+   "f": "Qual a meta do PNE 2026-2036 para o AEE com salas de recursos multifuncionais?",
+   "b": "No mínimo 80% do público do AEE até o 5º ano de vigência e universalização até o final do decênio.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 10"
+  },
+  {
+   "subject": "ped",
+   "topic": "Educação inclusiva",
+   "f": "Na educação bilíngue de surdos, quais são a primeira e a segunda língua da alfabetização no PNE 2026-2036?",
+   "b": "Libras como primeira língua e português escrito como segunda.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 10"
+  },
+  {
+   "subject": "ped",
+   "topic": "Educação de Jovens e Adultos",
+   "f": "Qual a meta de alfabetização da população de 15 anos ou mais no PNE 2026-2036?",
+   "b": "97% até o quinto ano de vigência e superação do analfabetismo até o final do decênio.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 11"
+  },
+  {
+   "subject": "ped",
+   "topic": "Educação de Jovens e Adultos",
+   "f": "Em que turnos o PNE 2026-2036 quer garantir a oferta gratuita da EJA?",
+   "b": "Em todos os turnos, observadas as diretrizes do CNE.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 11"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Qual o limite de profissionais do magistério sem cargo efetivo previsto como meta no PNE 2026-2036?",
+   "b": "No máximo 30% em cada rede pública, a ser alcançado até o final do quinto ano de vigência.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 17"
+  },
+  {
+   "subject": "ped",
+   "topic": "Gestão democrática da escola",
+   "f": "Como o PNE 2026-2036 prevê a seleção dos diretores de escolas públicas?",
+   "b": "Processo seletivo com critérios técnicos de mérito e desempenho, seguido de escuta da comunidade escolar.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 18"
+  },
+  {
+   "subject": "ped",
+   "topic": "Projeto político-pedagógico",
+   "f": "Que papel o PNE 2026-2036 atribui ao projeto pedagógico na gestão da escola?",
+   "b": "Orientar a gestão escolar democrática, articulado às necessidades locais e com participação da comunidade.",
+   "fonte": "PNE 2026-2036 (Lei 15.388/2026), Objetivo 18"
   }
  ],
  "temas": [

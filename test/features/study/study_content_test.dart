@@ -19,7 +19,7 @@ void main() {
     await loadStudyContent();
     expect(entries('FLASH'), hasLength(cards));
     expect(entries('TEMAS'), hasLength(themes));
-    expect(cards, greaterThan(150));
+    expect(cards, greaterThan(240));
     expect(themes, 11);
 
     final exams = await loadExamCatalog();
