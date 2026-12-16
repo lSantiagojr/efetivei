@@ -1,5 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme/ritmo_tokens.dart';
+import '../../../app/widgets/app_panel.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 /// Importa um plano em texto e compartilha o modelo, sem gravar nada.
@@ -171,56 +175,77 @@ class _PlanExchangeScreenState extends State<PlanExchangeScreen> {
       appBar: AppBar(title: const Text('Compartilhar cronograma')),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(
+            RitmoTokens.pageInset,
+            12,
+            RitmoTokens.pageInset,
+            24,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Mandar para um amigo', style: titleStyle),
-              const SizedBox(height: 4),
-              if (template != null) ...[
-                const Text(
-                  'Vai só a sua rotina de estudos: matérias, dias e tempos. '
-                  'Seu nome e seus resultados ficam no seu celular.',
+              AppPanel(
+                margin: EdgeInsets.zero,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('Mandar para um amigo', style: titleStyle),
+                    const SizedBox(height: 8),
+                    if (template != null) ...[
+                      const Text(
+                        'Vai só a sua rotina de estudos: matérias, dias e tempos. '
+                        'Seu nome e seus resultados ficam no seu celular.',
+                      ),
+                      const SizedBox(height: 8),
+                      FilledButton.tonalIcon(
+                        onPressed: _busy ? null : () => _share(template),
+                        icon: const Icon(Icons.send_outlined),
+                        label: const Text('Enviar meu cronograma'),
+                      ),
+                      TextButton.icon(
+                        onPressed: _busy
+                            ? null
+                            : () => _copy(
+                                template,
+                                'Código copiado. Cole numa conversa para enviar.',
+                              ),
+                        icon: const Icon(Icons.copy_outlined),
+                        label: const Text('Copiar como código'),
+                      ),
+                    ] else
+                      Text(
+                        widget.exportWarning ??
+                            'Crie seu cronograma primeiro para poder enviá-lo.',
+                      ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                FilledButton.tonalIcon(
-                  onPressed: _busy ? null : () => _share(template),
-                  icon: const Icon(Icons.send_outlined),
-                  label: const Text('Enviar meu cronograma'),
-                ),
-                TextButton.icon(
-                  onPressed: _busy
-                      ? null
-                      : () => _copy(
-                          template,
-                          'Código copiado. Cole numa conversa para enviar.',
-                        ),
-                  icon: const Icon(Icons.copy_outlined),
-                  label: const Text('Copiar como código'),
-                ),
-              ] else
-                Text(
-                  widget.exportWarning ??
-                      'Crie seu cronograma primeiro para poder enviá-lo.',
-                ),
-              const SizedBox(height: 24),
-              Text('Montar com uma IA', style: titleStyle),
-              const SizedBox(height: 4),
-              const Text(
-                'Escolha a sua IA. Ela vai conversar com você sobre sua rotina '
-                'e no fim te dar um código. Copie esse código e cole aqui embaixo.',
               ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final name in _sites.keys)
-                    OutlinedButton(
-                      onPressed: _busy ? null : () => _ask(name),
-                      child: Text(name),
+              const SizedBox(height: 24),
+              AppPanel(
+                margin: EdgeInsets.zero,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('Montar com uma IA', style: titleStyle),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Escolha a sua IA. Ela vai conversar com você sobre sua rotina '
+                      'e no fim te dar um código. Copie esse código e cole aqui embaixo.',
                     ),
-                ],
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final name in _sites.keys)
+                          OutlinedButton(
+                            onPressed: _busy ? null : () => _ask(name),
+                            child: Text(name),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 24),
               Text('Recebeu um cronograma?', style: titleStyle),
@@ -279,7 +304,7 @@ class _PlanExchangeScreenState extends State<PlanExchangeScreen> {
                 onPressed: _busy ? null : _preview,
                 child: const Text('Ver como fica'),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
               Text(
                 'Nada muda até você confirmar.',
                 style: hint,

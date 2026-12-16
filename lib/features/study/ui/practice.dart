@@ -16,57 +16,51 @@ class _Practice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context, tools = entries('TOOLS');
-    Widget tile(int i) => Material(
-      color: c.colors.surfaceContainerLow,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: c.colors.outlineVariant),
-      ),
-      child: InkWell(
-        onTap: () => _tool(c, i),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              c.iconBox(_icons[i], i),
-              gap,
-              Text(
-                tools[i]['n'],
-                style: c.tt.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              c.hint(tools[i]['d']),
-            ],
-          ),
-        ),
+    final look = RitmoTokens.of(c);
+    Widget tile(int i) => AppPanel(
+      margin: EdgeInsets.zero,
+      onTap: () => _tool(c, i),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          c.iconBox(_icons[i], i),
+          gap,
+          Text(tools[i]['n'], style: c.tt.titleMedium),
+          c.hint(tools[i]['d']),
+        ],
       ),
     );
     return c.list([
       c.heading('Praticar'),
-      InkWell(
-        onTap: () => _tool(c, 0),
-        child: c.panel([
+      c.panel(
+        tap: () => _tool(c, 0),
+        color: look.highlight,
+        radius: RitmoTokens.highlightRadius,
+        padding: const EdgeInsets.all(20),
+        [
           Row(
             children: [
-              Icon(Icons.menu_book_outlined, color: c.colors.primary),
-              gapX,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Banco de questões',
-                      style: c.tt.titleSmall?.copyWith(color: c.colors.primary),
+                      style: c.tt.titleLarge?.copyWith(color: look.onHighlight),
                     ),
-                    c.hint('Treinar por matéria e consultar histórico'),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Treinar por matéria e consultar histórico',
+                      style: c.tt.bodyMedium?.copyWith(color: look.onHighlight),
+                    ),
                   ],
                 ),
               ),
-              Icon(Icons.arrow_forward, color: c.colors.primary),
+              gapX,
+              Icon(Icons.arrow_forward, color: look.onHighlight),
             ],
           ),
-        ], color: c.colors.primaryContainer),
+        ],
       ),
       for (int i = 0; i < 8; i += 2) ...[
         if (MediaQuery.textScalerOf(c).scale(14) > 22) ...[
@@ -145,6 +139,8 @@ class _RoomRound extends StatefulWidget {
 class _RoomRoundState extends State<_RoomRound> {
   bool initialized = false, failed = false;
   Timer? timer;
+  final scroll = ScrollController();
+  late int shown = room.index;
   Room get room => widget.room;
 
   @override
@@ -189,6 +185,7 @@ class _RoomRoundState extends State<_RoomRound> {
   @override
   void dispose() {
     timer?.cancel();
+    scroll.dispose();
     super.dispose();
   }
 
@@ -225,13 +222,20 @@ class _RoomRoundState extends State<_RoomRound> {
       );
     }
     final index = room.index, d = room.questions[index];
+    // Avançada pelo anfitrião ou pelo relógio, a questão começa do topo.
+    if (shown != index) {
+      shown = index;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (scroll.hasClients) scroll.jumpTo(0);
+      });
+    }
     final options = Map<String, String>.from(d['options']);
     final locked = room.locked, choice = room.selected;
     final remaining = room.seconds > 0 ? room.next : null;
 
     return Scaffold(
       appBar: title,
-      body: c.list([
+      body: c.list(scroll: scroll, [
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           spacing: 12,
@@ -248,7 +252,7 @@ class _RoomRoundState extends State<_RoomRound> {
           ],
         ),
         gap,
-        LinearProgressIndicator(value: (index + 1) / n),
+        SmoothProgress((index + 1) / n),
         gap,
         c.hint(
           room.anonymous
@@ -262,32 +266,20 @@ class _RoomRoundState extends State<_RoomRound> {
           c.panel([ExamText(text, style: c.tt.bodyMedium)]),
         ],
         gap,
-        ExamText(d['prompt'], style: c.tt.titleMedium, figure: d['figure']),
+        ExamText(d['prompt'], style: c.tt.bodyLarge, figure: d['figure']),
         gap,
         for (final item in options.entries)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: OutlinedButton(
-              onPressed: locked
+            child: OptionTile(
+              leading: Text(item.key),
+              state: choice == item.key
+                  ? OptionState.selected
+                  : OptionState.neutral,
+              onTap: locked
                   ? null
                   : () => setState(() => room.selected = item.key),
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.all(14),
-                minimumSize: const Size.fromHeight(52),
-                disabledForegroundColor: c.colors.onSurface,
-                backgroundColor: choice == item.key
-                    ? c.colors.primaryContainer
-                    : null,
-              ),
-              child: Row(
-                children: [
-                  Text(item.key),
-                  gapX,
-                  Expanded(child: Text(item.value, style: c.tt.bodyMedium)),
-                  if (choice == item.key)
-                    const Icon(Icons.radio_button_checked),
-                ],
-              ),
+              child: Text(item.value),
             ),
           ),
         c.action(
@@ -381,10 +373,9 @@ class _CardsState extends State<_Cards> {
         ] else ...[
           c.hint('Cartão ${i + 1} de ${deck.length}'),
           gap,
-          InkWell(
-            onTap: () => setState(() => back = !back),
-            child: c.panel([
-              c.hint(back ? 'VERSO' : 'FRENTE'),
+          c.panel(
+            [
+              c.panelHint(back ? 'Verso' : 'Frente'),
               const SizedBox(height: 56),
               Text(
                 deck[i][back ? 'b' : 'f'],
@@ -393,22 +384,19 @@ class _CardsState extends State<_Cards> {
               ),
               const SizedBox(height: 56),
               const Center(child: Text('Toque para virar')),
-            ], color: c.colors.primaryContainer),
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: c.action(
-                  'Não lembrei',
-                  back ? () => vote(false) : null,
-                  soft: true,
-                ),
-              ),
-              gapX,
-              Expanded(
-                child: c.action('Lembrei', back ? () => vote(true) : null),
-              ),
             ],
+            color: c.colors.primaryContainer,
+            tap: () => setState(() => back = !back),
+          ),
+          const SizedBox(height: 8),
+          actionPair(
+            c.action(
+              'Não lembrei',
+              back ? () => vote(false) : null,
+              soft: true,
+            ),
+            c.action('Lembrei', back ? () => vote(true) : null),
+            gapX.width!,
           ),
         ],
       ]),

@@ -58,11 +58,11 @@ class _PlanState extends State<_Plan> {
     return c.list([
       c.heading('Plano'),
       Wrap(
-        spacing: 5,
+        spacing: 8,
         children: [
           for (final (i, name) in ['Mensal', 'Semanal', 'Diário'].indexed)
             ChoiceChip(
-              showCheckmark: false,
+              showCheckmark: true,
               label: Text(name),
               selected: mode == i,
               onSelected: (_) => setState(() => mode = i),
@@ -133,29 +133,59 @@ class _PlanState extends State<_Plan> {
                         Builder(
                           builder: (_) {
                             final day = base.add(Duration(days: i)),
-                                active = DateUtils.isSameDay(day, d);
+                                active = DateUtils.isSameDay(day, d),
+                                today = DateUtils.isSameDay(
+                                  day,
+                                  planDay(c.s.now()),
+                                );
                             return Semantics(
                               selected: active,
                               label: MaterialLocalizations.of(c)
                                   .formatFullDate(day),
                               child: InkWell(
                                 onTap: () => setState(() => selected = day),
-                                child: Container(
+                                borderRadius: BorderRadius.circular(
+                                  RitmoTokens.actionRadius,
+                                ),
+                                child: AnimatedContainer(
+                                  duration: Motion.of(c),
+                                  curve: Motion.curve,
                                   width: width,
                                   padding: const EdgeInsets.symmetric(
                                     vertical: 10,
                                   ),
+                                  foregroundDecoration: active
+                                      ? BoxDecoration(
+                                          border: Border.all(
+                                            color: c.colors.primary,
+                                            width: 2,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            RitmoTokens.actionRadius,
+                                          ),
+                                        )
+                                      : null,
                                   decoration: BoxDecoration(
                                     color: active
                                         ? c.colors.primaryContainer
-                                        : null,
-                                    borderRadius: BorderRadius.circular(13),
+                                        : c.colors.primaryContainer.withValues(
+                                            alpha: 0,
+                                          ),
+                                    borderRadius: BorderRadius.circular(
+                                      RitmoTokens.actionRadius,
+                                    ),
                                   ),
                                   child: Column(
                                     children: [
                                       Text(
                                         '${day.day}',
-                                        style: c.tt.titleSmall,
+                                        style: c.tt.titleSmall?.copyWith(
+                                          color: active
+                                              ? c.colors.onPrimaryContainer
+                                              : today
+                                              ? c.colors.primary
+                                              : null,
+                                        ),
                                       ),
                                       const SizedBox(height: 6),
                                       SizedBox(
@@ -190,7 +220,10 @@ class _PlanState extends State<_Plan> {
               ? 'Nenhum bloco neste dia.'
               : 'Sem cronograma para esta data.',
         ),
-      for (final block in items) _BlockTile(block),
+      if (items.isNotEmpty)
+        c.panel([
+          _Trail(items),
+        ], padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6)),
       gap,
       c.action(
         'Voltar para hoje',

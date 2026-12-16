@@ -4,7 +4,7 @@ void _workshop(BuildContext c) => c.page('Oficina de redação', (c) {
   final s = c.s;
   return c.list([
     c.panel([
-      c.hint('PRÁTICA INDIVIDUAL'),
+      c.panelHint('Prática individual'),
       c.label('Escreva do zero'),
       const Text('Leia os textos de apoio antes de iniciar o relógio.'),
       gap,
@@ -50,7 +50,7 @@ class _CompleteState extends State<_Complete> {
     return Scaffold(
       appBar: AppBar(title: const Text('Complete o texto')),
       body: c.list([
-        c.hint('DESENVOLVIMENTO · INCLUSÃO DIGITAL'),
+        c.hint('Desenvolvimento · inclusão digital'),
         c.heading('Da tese ao argumento'),
         c.panel([
           c.label('Introdução fornecida'),
@@ -164,10 +164,10 @@ class _EssayViewState extends State<_EssayView> {
         c.panel([
           c.hint(
             e.saved
-                ? 'FOTO GUARDADA'
+                ? 'Foto guardada'
                 : latePhoto && !solo
-                ? 'ENTREGA DA FOTO'
-                : 'TEMPO DE ESCRITA',
+                ? 'Entrega da foto'
+                : 'Tempo de escrita',
           ),
           c.heading(
             e.saved
@@ -183,14 +183,17 @@ class _EssayViewState extends State<_EssayView> {
               icon: Icons.timer_outlined,
             ),
         ], color: c.colors.primaryContainer),
-        c.hint(solo ? 'TEMA SORTEADO' : 'TEMA DA TURMA'),
+        c.hint(solo ? 'Tema sorteado' : 'Tema da turma'),
         c.label(topic['t']),
         if (topic['prova'] case final String exam)
           c.hint('Tema real · ${topic['banca']} · $exam'),
         const Text(
           'Produza no papel um texto dissertativo-argumentativo de 20 a 30 linhas.',
         ),
-        if (topic['comando'] case final String command) ...[gap, Text(command)],
+        if (topic['comando'] case final String command) ...[
+          gap,
+          Text(command, style: c.tt.bodyLarge),
+        ],
         gap,
         for (final text in texts)
           c.panel([
@@ -198,6 +201,7 @@ class _EssayViewState extends State<_EssayView> {
             gap,
             Text(text['p']),
           ]),
+        const SizedBox(height: 12),
         c.label('Foto da folha'),
         if (e.image != null) Image.memory(e.image!, height: 240),
         if (!e.saved && !closed) ...[

@@ -39,9 +39,9 @@ Future<void> _profile(BuildContext c) async {
     builder: (sheet) => StatefulBuilder(
       builder: (context, refresh) => SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
-          20,
+          RitmoTokens.pageInset,
           0,
-          20,
+          RitmoTokens.pageInset,
           MediaQuery.viewInsetsOf(context).bottom + 28,
         ),
         child: Column(
@@ -138,7 +138,7 @@ class _Menu extends StatelessWidget {
     return Drawer(
       child: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(RitmoTokens.pageInset),
           children: [
             Row(
               children: [
@@ -297,7 +297,7 @@ class _StatsState extends State<_Stats> {
           else ...[
             c.panel([
               c.heading('$right de $total acertos'),
-              LinearProgressIndicator(value: right / total),
+              SmoothProgress(right / total),
             ]),
             for (final (i, name) in names.indexed)
               c.line(

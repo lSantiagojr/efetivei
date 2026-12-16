@@ -112,6 +112,51 @@ void main() {
     expect(find.text('6 de 6 acertos'), findsOneWidget);
   });
 
+  testWidgets('código errado avisa e código certo abre a sala', (tester) async {
+    session.rooms.add(Room('Minha sala', t, code: 'ABC234'));
+    await open(tester);
+    await tester.tap(find.text('Inserir código'));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
+    tester.testTextInput.enterText('zzzzzz');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(
+      find.text('Nenhuma sala com esse código neste aparelho.'),
+      findsOneWidget,
+    );
+    await tester.enterText(find.byType(TextField), ' abc234 ');
+    await tester.tap(find.byTooltip('Entrar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Código · ABC234'), findsOneWidget);
+  });
+
+  testWidgets('ao avançar a rodada, a questão nova começa do topo', (
+    tester,
+  ) async {
+    final room = Room('Minha sala', t, code: 'ABC234', active: true);
+    session.rooms.add(room);
+    await open(tester);
+    await tester.tap(find.text('Entrar na sala'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Entrar na rodada'));
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(500, 400);
+    await tester.pumpAndSettle();
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).last)
+        .position;
+    room.selected = 'A';
+    room.confirm(t);
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(position.pixels, greaterThan(0));
+    await tester.tap(find.text('Avançar questão'));
+    await tester.pumpAndSettle();
+    expect(room.index, 1);
+    expect(position.pixels, 0);
+  });
+
   test('tempo de hoje soma só o que foi cronometrado hoje', () {
     var now = DateTime(2026, 12, 14, 20);
     final s = Session(registry, () => now, Random(1), () {});

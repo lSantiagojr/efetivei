@@ -3,6 +3,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/widgets/app_panel.dart';
+import '../../../app/widgets/icon_badge.dart';
+import '../../../app/widgets/option_tile.dart';
+import '../../../app/widgets/smooth_progress.dart';
+
 import '../../../app/theme/ritmo_tokens.dart';
 import '../../../core/actions/actions.dart';
 import '../../account/domain/account.dart';
@@ -169,12 +174,19 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
   List<Widget> _paths(TextTheme text) {
     final value = ref.watch(examCatalogProvider);
     final catalog = value.asData?.value ?? ExamCatalog.empty;
-    Widget card(IconData icon, String label, VoidCallback action) => Card(
-      child: ListTile(
-        leading: Icon(icon),
-        title: Text(label),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: busy ? null : action,
+    final colors = Theme.of(context).colorScheme;
+    Widget card(IconData icon, String label, VoidCallback action) => AppPanel(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      radius: RitmoTokens.optionRadius,
+      onTap: busy ? null : action,
+      child: Row(
+        children: [
+          IconBadge(icon, color: colors.primary),
+          const SizedBox(width: 12),
+          Expanded(child: Text(label, style: text.titleSmall)),
+          const Icon(Icons.chevron_right),
+        ],
       ),
     );
     return [
@@ -529,19 +541,16 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                               atStart ? Icons.close : Icons.arrow_back,
                             ),
                           ),
-                        const Spacer(),
                         if (!widget.editing)
-                          Flexible(
-                            child: TextButton(
-                              onPressed: busy ? null : _skip,
-                              child: const Text(
-                                'Pular por enquanto',
-                                overflow: TextOverflow.ellipsis,
+                          Expanded(
+                            child: Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: TextButton(
+                                onPressed: busy ? null : _skip,
+                                child: const Text('Pular por enquanto'),
                               ),
                             ),
-                          )
-                        else
-                          const SizedBox(width: 12),
+                          ),
                       ],
                     ),
                   ),
@@ -551,13 +560,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                     ),
                     child: Semantics(
                       label: 'Etapa ${step + 1} de 4',
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(99),
-                        child: LinearProgressIndicator(
-                          value: (step + 1) / 4,
-                          minHeight: RitmoTokens.progressHeight,
-                        ),
-                      ),
+                      child: SmoothProgress((step + 1) / 4),
                     ),
                   ),
                   Expanded(
@@ -576,7 +579,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                             color: colors.primary,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         ...switch (step) {
                           0 => _you(text, colors),
                           1 => _paths(text),
@@ -594,8 +597,10 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                         RitmoTokens.pageInset,
                         RitmoTokens.pageInset,
                       ),
-                      child: SizedBox(
-                        height: RitmoTokens.actionHeight,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: RitmoTokens.actionHeight,
+                        ),
                         child: FilledButton(
                           onPressed: busy || !canGo ? null : _next,
                           child: Text(step < 3 ? 'Continuar' : 'Concluir'),
@@ -612,19 +617,19 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
   }
 
   Widget _title(TextTheme text, String title, String hint) => Padding(
-    padding: const EdgeInsets.only(bottom: RitmoTokens.sectionGap),
+    padding: const EdgeInsets.only(bottom: 16),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(title, style: text.headlineSmall),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Text(hint, style: text.bodyMedium),
       ],
     ),
   );
 
   Widget _label(TextTheme text, String label) => Padding(
-    padding: const EdgeInsets.only(top: RitmoTokens.sectionGap, bottom: 8),
+    padding: const EdgeInsets.only(top: 24, bottom: 8),
     child: Text(label, style: text.titleSmall),
   );
 
@@ -677,16 +682,20 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
       if (n.roles.length > 1) ...[
         _label(text, 'Escolha o cargo'),
         for (final (i, r) in n.roles.indexed)
-          ListTile(
-            selected: i == selected,
-            leading: Icon(
-              i == selected
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_off,
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: OptionTile(
+              leading: IconBadge(Icons.work_outline, color: colors.primary),
+              state: i == selected ? OptionState.selected : OptionState.neutral,
+              onTap: () => setState(() => _role(i)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(r.name ?? 'Cargo ${i + 1}'),
+                  if (n.check(r.name)) const Text('Confira'),
+                ],
+              ),
             ),
-            title: Text(r.name ?? 'Cargo ${i + 1}'),
-            subtitle: n.check(r.name) ? const Text('Confira') : null,
-            onTap: () => setState(() => _role(i)),
           ),
       ],
       if (n.check(n.agency)) const Text('Órgão · confira'),

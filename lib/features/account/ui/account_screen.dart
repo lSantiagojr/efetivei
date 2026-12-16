@@ -1,4 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme/ritmo_tokens.dart';
+import '../../../app/widgets/app_panel.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/actions/actions.dart';
@@ -88,22 +92,35 @@ class _AccountScreenState extends State<_AccountForm> {
                   child: Text(title),
                 );
                 return ListView(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.fromLTRB(
+                    RitmoTokens.pageInset,
+                    12,
+                    RitmoTokens.pageInset,
+                    24,
+                  ),
                   children: [
-                    if (widget.currentEmail != null)
-                      _Identity(
-                        name: account?.name,
-                        email: widget.currentEmail!,
-                        photoUrl: account?.photoUrl,
-                      )
-                    else
-                      Text(
-                        'Estude sem conta',
-                        style: Theme.of(context).textTheme.headlineSmall,
+                    AppPanel(
+                      margin: EdgeInsets.zero,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (widget.currentEmail != null)
+                            _Identity(
+                              name: account?.name,
+                              email: widget.currentEmail!,
+                              photoUrl: account?.photoUrl,
+                            )
+                          else
+                            Text(
+                              'Estude sem conta',
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Seu progresso fica neste dispositivo. Entrar ou sair não transfere nem apaga seus estudos.',
+                          ),
+                        ],
                       ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Seu progresso fica neste dispositivo. Entrar ou sair não transfere nem apaga seus estudos.',
                     ),
                     const SizedBox(height: 24),
                     if (account == null)
@@ -120,7 +137,7 @@ class _AccountScreenState extends State<_AccountForm> {
                       if (account.googleEnabled)
                         button('Continuar com Google', LoginStep.google),
                       if (account.codeEnabled) ...[
-                        const SizedBox(height: 20),
+                        if (account.googleEnabled) const SizedBox(height: 24),
                         TextField(
                           controller: email,
                           enabled: !busy && !sent,
@@ -129,7 +146,8 @@ class _AccountScreenState extends State<_AccountForm> {
                             labelText: 'E-mail',
                           ),
                         ),
-                        if (sent)
+                        if (sent) ...[
+                          const SizedBox(height: 12),
                           TextField(
                             controller: code,
                             enabled: !busy,
@@ -138,7 +156,8 @@ class _AccountScreenState extends State<_AccountForm> {
                               labelText: 'Código',
                             ),
                           ),
-                        const SizedBox(height: 14),
+                        ],
+                        const SizedBox(height: 12),
                         if (sent) ...[
                           button('Confirmar código', LoginStep.verify),
                           TextButton(
@@ -155,8 +174,14 @@ class _AccountScreenState extends State<_AccountForm> {
                           button('Receber código', LoginStep.send),
                       ],
                     ],
-                    if (busy) const LinearProgressIndicator(),
-                    if (info != null) Text(info!),
+                    if (busy) ...[
+                      const SizedBox(height: 8),
+                      const LinearProgressIndicator(),
+                    ],
+                    if (info != null) ...[
+                      const SizedBox(height: 8),
+                      Text(info!),
+                    ],
                   ],
                 );
               },

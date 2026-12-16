@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -25,6 +27,12 @@ import 'features/account/ui/account_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    for (final font in ['AtkinsonHyperlegibleNext', 'BricolageGrotesque']) {
+      final text = await rootBundle.loadString('assets/fonts/$font-OFL.txt');
+      yield LicenseEntryWithLineBreaks([font], text);
+    }
+  });
   await loadStudyContent();
   final account = await connectAccount();
   runApp(
@@ -165,6 +173,7 @@ class _AppState extends ConsumerState<Efetivei> {
           listenable: session,
           builder: (context, child) {
             final a = session.appearance;
+            final icons = a.dark ? Brightness.light : Brightness.dark;
             return MaterialApp.router(
               locale: const Locale('pt', 'BR'),
               supportedLocales: const [Locale('pt', 'BR')],
@@ -176,10 +185,24 @@ class _AppState extends ConsumerState<Efetivei> {
               darkTheme: a.buildTheme(true),
               themeMode: a.dark ? ThemeMode.dark : ThemeMode.light,
               routerConfig: router,
-              builder: (_, child) => StudyScope(
-                session: session,
-                child: GoalScope(goals: goals, child: child!),
-              ),
+              builder: (context, child) =>
+                  AnnotatedRegion<SystemUiOverlayStyle>(
+                    value: SystemUiOverlayStyle(
+                      statusBarIconBrightness: icons,
+                      statusBarBrightness: a.dark
+                          ? Brightness.dark
+                          : Brightness.light,
+                      systemNavigationBarColor: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerLow,
+                      systemNavigationBarIconBrightness: icons,
+                      systemNavigationBarContrastEnforced: false,
+                    ),
+                    child: StudyScope(
+                      session: session,
+                      child: GoalScope(goals: goals, child: child!),
+                    ),
+                  ),
             );
           },
         );

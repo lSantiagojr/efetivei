@@ -88,7 +88,8 @@ class _StudySuggestionsState extends State<StudySuggestions> {
       _ => 'Experimentar outro horário',
     };
     return c.panel([
-      c.label([label, ?scope.topic].join(' · ')),
+      Text([label, ?scope.topic].join(' · '), style: c.tt.titleMedium),
+      const SizedBox(height: 8),
       c.hint(
         '${cards ? "Cartões lembrados" : "Acertos"} · ${score.successful} de ${score.attempted} em ${score.activeDates} dias',
       ),

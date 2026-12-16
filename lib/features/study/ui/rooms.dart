@@ -11,6 +11,22 @@ class _Rooms extends StatefulWidget {
 class _RoomsState extends State<_Rooms> {
   bool code = false;
   String input = '';
+  final field = FocusNode();
+
+  @override
+  void dispose() {
+    field.dispose();
+    super.dispose();
+  }
+
+  /// Mostra o campo, se ainda não estiver na tela, e já abre o teclado.
+  void askCode() {
+    setState(() => code = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) field.requestFocus();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context, s = c.s;
@@ -37,7 +53,7 @@ class _RoomsState extends State<_Rooms> {
             alignment: WrapAlignment.spaceBetween,
             children: [
               Text(
-                '● AO VIVO',
+                '● Ao vivo',
                 style: c.tt.labelSmall?.copyWith(color: c.tone(2)),
               ),
               c.hint('1 participante'),
@@ -45,7 +61,9 @@ class _RoomsState extends State<_Rooms> {
           ),
           c.label(r.name),
           Text(
-            r.mode == 0 ? 'Questões · rodada em grupo' : 'Redação em andamento',
+            r.essay == null
+                ? 'Questões · rodada em grupo'
+                : 'Redação em andamento',
           ),
           gap,
           c.action(
@@ -55,69 +73,77 @@ class _RoomsState extends State<_Rooms> {
           ),
         ]),
       c.panel([
-        Row(
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            Expanded(
-              child: c.action(
-                'Criar sala',
-                () => c.push(const _Create()),
-                icon: Icons.add,
-              ),
+            FilledButton.icon(
+              onPressed: () => c.push(const _Create()),
+              icon: const Icon(Icons.add),
+              label: const Text('Criar sala'),
             ),
-            gapX,
-            Expanded(
-              child: c.action(
-                'Inserir código',
-                () => setState(() => code = !code),
-                soft: true,
-              ),
+            FilledButton.tonal(
+              onPressed: askCode,
+              child: const Text('Inserir código'),
             ),
           ],
         ),
         if (code || live.isEmpty) ...[
           gap,
-          TextField(
-            decoration: InputDecoration(
-              labelText: 'Código da sala',
-              border: const OutlineInputBorder(),
-              suffixIcon: IconButton(
-                onPressed: join,
-                tooltip: 'Entrar',
-                icon: const Icon(Icons.arrow_forward),
-              ),
-            ),
-            textCapitalization: TextCapitalization.characters,
-            onChanged: (v) => input = v,
-            onSubmitted: (_) => join(),
+          LayoutBuilder(
+            builder: (context, box) {
+              const label = 'Código da sala';
+              final above =
+                  textWidth(context, label, c.tt.bodyLarge) >
+                  box.maxWidth - RitmoTokens.minimumTapSize - 24;
+              return TextField(
+                focusNode: field,
+                decoration: InputDecoration(
+                  labelText: label,
+                  floatingLabelBehavior: above
+                      ? FloatingLabelBehavior.always
+                      : null,
+                  border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    onPressed: join,
+                    tooltip: 'Entrar',
+                    icon: const Icon(Icons.arrow_forward),
+                  ),
+                ),
+                textCapitalization: TextCapitalization.characters,
+                onChanged: (v) => input = v,
+                onSubmitted: (_) => join(),
+              );
+            },
           ),
         ],
       ]),
       c.label('Próximos encontros'),
-      if (upcoming.isEmpty) c.hint('Nenhum encontro agendado.'),
+      if (upcoming.isEmpty) ...[
+        c.hint('Nenhum encontro agendado.'),
+        const SizedBox(height: 24),
+      ],
       for (final r in upcoming.take(2))
-        InkWell(
-          onTap: () => _lobby(c, r),
-          child: c.panel([
-            Row(
-              children: [
-                Icon(Icons.calendar_today_outlined, color: c.colors.primary),
-                gapX,
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(r.name, style: c.tt.titleMedium),
-                      c.hint(
-                        '${_date(r.start)} às ${_hour(r.start)} · ${_modes[r.mode]}',
-                      ),
-                    ],
-                  ),
+        c.panel([
+          Row(
+            children: [
+              Icon(Icons.calendar_today_outlined, color: c.colors.primary),
+              gapX,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(r.name, style: c.tt.titleMedium),
+                    c.hint(
+                      '${_date(r.start)} às ${_hour(r.start)} · ${_modes[r.mode]}',
+                    ),
+                  ],
                 ),
-                const Icon(Icons.chevron_right),
-              ],
-            ),
-          ], color: c.colors.primaryContainer),
-        ),
+              ),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+        ], tap: () => _lobby(c, r)),
       c.panel([
         c.label('Minhas salas'),
         if (s.rooms.isEmpty) c.hint('Você ainda não criou nenhuma sala.'),
@@ -252,39 +278,34 @@ class _CreateState extends State<_Create> {
         ),
         c.label('Redação'),
         for (final (i, t) in _modes.indexed)
-          InkWell(
-            onTap: () => setState(() {
-              mode = i;
-              if (i == 2) schedule = true;
-            }),
-            child: c.panel([
-              Row(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: OptionTile(
+              leading: Icon(switch (i) {
+                0 => Icons.quiz_outlined,
+                1 => Icons.edit_outlined,
+                _ => Icons.schedule,
+              }),
+              state: i == mode ? OptionState.selected : OptionState.neutral,
+              onTap: () => setState(() {
+                mode = i;
+                if (i == 2) schedule = true;
+              }),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    i == mode
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_unchecked,
-                    color: c.colors.primary,
-                  ),
-                  gapX,
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(t, style: c.tt.titleMedium),
-                        c.hint(
-                          [
-                            'Apenas questões em grupo.',
-                            'Mesmo tema e tempo para todos na rodada.',
-                            'Cada pessoa escreve antes da reunião.',
-                          ][i],
-                        ),
-                      ],
-                    ),
+                  Text(t),
+                  const SizedBox(height: 8),
+                  Text(
+                    [
+                      'Apenas questões em grupo.',
+                      'Mesmo tema e tempo para todos na rodada.',
+                      'Cada pessoa escreve antes da reunião.',
+                    ][i],
                   ),
                 ],
               ),
-            ], color: i == mode ? c.colors.primaryContainer : null),
+            ),
           ),
         if (mode != 0) ...[
           c.label('Duração da redação'),

@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/ritmo_tokens.dart';
+import '../../../app/widgets/app_panel.dart';
+import '../../../app/widgets/smooth_progress.dart';
+
 import '../../../core/actions/actions.dart';
 import '../../goal/ui/goal_scope.dart';
 import '../../questions/data/practice_store.dart';
@@ -67,7 +71,8 @@ class _MockResultScreenState extends State<MockResultScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context), scheme = theme.colorScheme;
+    final theme = Theme.of(context);
+    final tokens = RitmoTokens.of(context);
     final session = widget.session, result = MockResult(session);
     final total = result.total, minimums = result.reachedMinimums;
     final review = [
@@ -86,7 +91,7 @@ class _MockResultScreenState extends State<MockResultScreen> {
       ),
     );
     Widget section(String title) => Padding(
-      padding: const EdgeInsets.only(top: 20, bottom: 8),
+      padding: const EdgeInsets.only(top: 24, bottom: 8),
       child: Text(title, style: theme.textTheme.titleMedium),
     );
     return Scaffold(
@@ -102,7 +107,12 @@ class _MockResultScreenState extends State<MockResultScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 620),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+              padding: const EdgeInsets.fromLTRB(
+                RitmoTokens.pageInset,
+                12,
+                RitmoTokens.pageInset,
+                24,
+              ),
               children: [
                 Text(
                   originLabel(session.kind),
@@ -116,15 +126,15 @@ class _MockResultScreenState extends State<MockResultScreen> {
                   ),
                 ],
                 const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
+                AppPanel(
+                  margin: EdgeInsets.zero,
+                  color: tokens.highlight,
+                  radius: RitmoTokens.highlightRadius,
                   child: Text(
                     '${total.correct} de ${total.total} acertos',
-                    style: theme.textTheme.headlineSmall,
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      color: tokens.onHighlight,
+                    ),
                   ),
                 ),
                 if (minimums != null) ...[
@@ -163,9 +173,6 @@ class _MockResultScreenState extends State<MockResultScreen> {
                 stat(Icons.block, 'Anuladas: ${total.annulled}'),
                 const SizedBox(height: 16),
                 FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                  ),
                   onPressed: review.isEmpty || _bank == null
                       ? null
                       : () => Navigator.of(context).push(
@@ -211,10 +218,20 @@ class _BlockRow extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              '${block.name}: ${tally.correct} de ${tally.total}'
-              '${block.minimum == null ? '' : ' · mínimo ${block.minimum}'
-                        '${reached! ? ' atingido' : ' não atingido'}'}',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${block.name}: ${tally.correct} de ${tally.total}'
+                  '${block.minimum == null ? '' : ' · mínimo ${block.minimum}'
+                            '${reached! ? ' atingido' : ' não atingido'}'}',
+                ),
+                const SizedBox(height: 8),
+                SmoothProgress(
+                  tally.total == 0 ? 0 : tally.correct / tally.total,
+                  label: block.name,
+                ),
+              ],
             ),
           ),
         ],
@@ -230,7 +247,7 @@ class _ReviewScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context), scheme = theme.colorScheme;
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Revisar erros')),
       body: SafeArea(
@@ -239,7 +256,12 @@ class _ReviewScreen extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 620),
             child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+              padding: const EdgeInsets.fromLTRB(
+                RitmoTokens.pageInset,
+                12,
+                RitmoTokens.pageInset,
+                24,
+              ),
               itemCount: entries.length,
               separatorBuilder: (_, _) => const Divider(height: 32),
               itemBuilder: (c, i) {
@@ -291,13 +313,9 @@ class _ReviewScreen extends StatelessWidget {
                     ),
                     if (d?['explanation'] case final String text) ...[
                       const SizedBox(height: 10),
-                      Container(
-                        width: double.infinity,
+                      AppPanel(
                         padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: scheme.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
+                        margin: EdgeInsets.zero,
                         child: Text('Comentário: $text'),
                       ),
                     ],

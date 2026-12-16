@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'exam_text.dart';
+import '../../../../app/widgets/app_panel.dart';
+import 'exam_text.dart' show ExamText;
 
 /// Enunciado de uma questão do banco (`payload`), sem alternativas nem
 /// gabarito. Mostra a banca e o selo "autoral" quando a fonte indicar.
@@ -40,21 +41,15 @@ class QuestionView extends StatelessWidget {
           ),
         if (passage != null && passage.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerLow,
-              border: Border.all(color: scheme.outlineVariant),
-              borderRadius: BorderRadius.circular(16),
-            ),
+          AppPanel(
+            margin: EdgeInsets.zero,
             child: ExamText(passage, style: theme.textTheme.bodyMedium),
           ),
         ],
         const SizedBox(height: 12),
         ExamText(
           (details['prompt'] as String?) ?? '',
-          style: theme.textTheme.titleMedium,
+          style: theme.textTheme.bodyLarge,
           figure: details['figure'] as String?,
         ),
       ],

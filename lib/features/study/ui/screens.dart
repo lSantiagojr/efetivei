@@ -29,9 +29,16 @@ import 'package:image_picker/image_picker.dart';
 import 'package:go_router/go_router.dart' hide GoRouterHelper;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/theme/adaptive_layout.dart';
 import '../../../app/theme/appearance.dart';
 import '../../../app/theme/appearance_screen.dart';
 import '../../../app/theme/illustrations.dart';
+import '../../../app/theme/motion.dart';
+import '../../../app/theme/ritmo_tokens.dart';
+import '../../../app/widgets/app_panel.dart';
+import '../../../app/widgets/icon_badge.dart';
+import '../../../app/widgets/option_tile.dart';
+import '../../../app/widgets/smooth_progress.dart';
 import '../../account/domain/account.dart';
 import '../../catalog/data/catalog_asset.dart';
 import '../domain/catalog.dart';
@@ -57,14 +64,15 @@ part 'essays.dart';
 part 'profile.dart';
 
 enum StudyTab {
-  hoje('Hoje', Icons.home_outlined),
-  praticar('Praticar', Icons.track_changes),
-  plano('Plano', Icons.calendar_month_outlined),
-  salas('Salas', Icons.people_outline);
+  hoje('Hoje', Icons.home_outlined, Icons.home_rounded),
+  praticar('Praticar', Icons.bolt_outlined, Icons.bolt),
+  plano('Plano', Icons.calendar_month_outlined, Icons.calendar_month),
+  salas('Salas', Icons.people_outline, Icons.people);
 
-  const StudyTab(this.label, this.icon);
+  const StudyTab(this.label, this.icon, this.activeIcon);
   final String label;
   final IconData icon;
+  final IconData activeIcon;
 }
 
 Widget studyView(StudyTab tab) => switch (tab) {
@@ -100,33 +108,24 @@ extension _Look on BuildContext {
     padding: const EdgeInsets.only(top: 12, bottom: 10),
     child: Text(text, style: tt.titleMedium),
   );
-  Widget hint(String text) => Text(
+  Widget hint(String text, {Color? color}) => Text(
     text,
-    style: tt.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.45),
+    style: tt.bodySmall?.copyWith(color: color ?? colors.onSurfaceVariant),
   );
-  Widget iconBox(IconData icon, int i) => Container(
-    width: 42,
-    height: 42,
-    decoration: BoxDecoration(
-      color: tone(i).withValues(alpha: .11),
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: Icon(icon, color: tone(i), size: 23),
-  );
+  Widget panelHint(String text) =>
+      hint(text, color: Illustration.panelHint(colors));
+  Widget iconBox(IconData icon, int i) => IconBadge(icon, color: tone(i));
   Widget panel(
     List<Widget> children, {
     EdgeInsets padding = const EdgeInsets.all(16),
     Color? color,
-  }) => Container(
-    width: double.infinity,
-    clipBehavior: Clip.antiAlias,
-    margin: const EdgeInsets.only(bottom: 14),
-    decoration: BoxDecoration(
-      color: color ?? colors.surfaceContainerLow,
-      border: Border.all(color: colors.outlineVariant),
-      borderRadius: BorderRadius.circular(20),
-    ),
+    double radius = RitmoTokens.panelRadius,
+    VoidCallback? tap,
+  }) => AppPanel(
     padding: padding,
+    color: color,
+    radius: radius,
+    onTap: tap,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: children,
@@ -141,8 +140,9 @@ extension _Look on BuildContext {
     VoidCallback? tap,
   }) => InkWell(
     onTap: tap,
+    borderRadius: BorderRadius.circular(RitmoTokens.actionRadius),
     child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 11),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
           iconBox(icon, i),
@@ -151,10 +151,7 @@ extension _Look on BuildContext {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                ),
+                Text(title, style: tt.titleSmall),
                 hint(sub),
               ],
             ),
@@ -163,7 +160,7 @@ extension _Look on BuildContext {
             gapX,
             hint(end),
           ] else if (tap != null)
-            const Icon(Icons.chevron_right, size: 20),
+            Icon(Icons.chevron_right, size: 20, color: colors.onSurfaceVariant),
         ],
       ),
     ),
@@ -189,12 +186,18 @@ extension _Look on BuildContext {
     );
   }
 
-  Widget list(List<Widget> children) => Align(
+  Widget list(List<Widget> children, {ScrollController? scroll}) => Align(
     alignment: Alignment.topCenter,
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 620),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(19, 14, 19, 30),
+        controller: scroll,
+        padding: const EdgeInsets.fromLTRB(
+          RitmoTokens.pageInset,
+          12,
+          RitmoTokens.pageInset,
+          28,
+        ),
         children: children,
       ),
     ),
@@ -230,24 +233,47 @@ Future<Uint8List?> _image(BuildContext c, ImageSource src) async {
   }
 }
 
-class StudyShell extends StatelessWidget {
+class StudyShell extends StatefulWidget {
   const StudyShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
   @override
+  State<StudyShell> createState() => _StudyShellState();
+}
+
+class _StudyShellState extends State<StudyShell>
+    with SingleTickerProviderStateMixin {
+  late final fade = AnimationController(vsync: this, value: 1);
+
+  @override
+  void didUpdateWidget(StudyShell old) {
+    super.didUpdateWidget(old);
+    if (old.shell.currentIndex != widget.shell.currentIndex) {
+      fade
+        ..duration = Motion.of(context)
+        ..forward(from: .3);
+    }
+  }
+
+  @override
+  void dispose() {
+    fade.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => Scaffold(
     drawer: const _Menu(),
-    body: SafeArea(child: shell),
+    body: SafeArea(
+      child: FadeTransition(opacity: fade, child: widget.shell),
+    ),
     bottomNavigationBar: NavigationBar(
-      height: 68,
-      indicatorColor: context.colors.primaryContainer,
-      backgroundColor: context.colors.surfaceContainerLow,
-      selectedIndex: shell.currentIndex,
-      onDestinationSelected: (i) => shell.goBranch(i),
+      selectedIndex: widget.shell.currentIndex,
+      onDestinationSelected: (i) => widget.shell.goBranch(i),
       destinations: [
         for (final t in StudyTab.values)
           NavigationDestination(
             icon: Icon(t.icon),
-            selectedIcon: Icon(t.icon, color: context.colors.primary),
+            selectedIcon: Icon(t.activeIcon),
             label: t.label,
           ),
       ],

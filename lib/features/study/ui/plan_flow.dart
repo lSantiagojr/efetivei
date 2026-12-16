@@ -33,9 +33,16 @@ String _blockTitle(BuildContext c, StudyCalendarBlock b) {
       : '${_kind(b.activity)} · $subject';
 }
 
+/// Até uma hora em minutos; daí em diante, horas e minutos.
+String _span(int minutes) => minutes < 60
+    ? '$minutes min'
+    : minutes % 60 == 0
+    ? '${minutes ~/ 60} h'
+    : '${minutes ~/ 60} h ${minutes % 60} min';
+
 String _details(StudyCalendarBlock b) => [
   ?b.topic,
-  '${b.minutes} min',
+  _span(b.minutes),
   if (b.state == CalendarBlockState.fixed) 'Fixado',
   if (b.state == CalendarBlockState.completed) 'Concluído',
 ].join(' · ');
@@ -80,13 +87,15 @@ class _TodayPlan extends StatelessWidget {
         ] else ...[
           c.hint(
             next != null
-                ? 'PRÓXIMO BLOCO'
+                ? 'Próximo bloco'
                 : total == 0
-                ? 'SEM BLOCOS HOJE'
-                : 'DIA CONCLUÍDO',
+                ? 'Sem blocos hoje'
+                : 'Dia concluído',
           ),
           if (next != null) ...[
+            const SizedBox(height: 2),
             Text(_blockTitle(c, next), style: c.tt.titleLarge),
+            const SizedBox(height: 4),
             c.hint(_summary(next)),
             gap,
             c.action(
@@ -96,11 +105,12 @@ class _TodayPlan extends StatelessWidget {
             ),
           ],
           if (total > 0) ...[
-            gap,
-            c.hint('$done de $total min planejados concluídos'),
-            gap,
-            LinearProgressIndicator(value: done / total),
-            for (final block in items) _BlockTile(block),
+            const SizedBox(height: 20),
+            c.hint('${_span(done)} de ${_span(total)} concluídos'),
+            const SizedBox(height: 8),
+            SmoothProgress(done / total, label: 'Plano de hoje'),
+            const SizedBox(height: 8),
+            _Trail(items, next: next),
           ],
           TextButton(
             onPressed: () => GoRouter.of(c).go('/plano'),
@@ -309,22 +319,98 @@ Future<bool> _preview(
   return saved;
 }
 
-class _BlockTile extends StatelessWidget {
-  const _BlockTile(this.block);
-  final StudyCalendarBlock block;
+IconData _activityIcon(StudyActivity a) => switch (a) {
+  StudyActivity.questions => Icons.bolt_outlined,
+  StudyActivity.theory => Icons.menu_book_outlined,
+  StudyActivity.review => Icons.replay,
+  StudyActivity.flashcards => Icons.style_outlined,
+  StudyActivity.mockExam => Icons.timer_outlined,
+  StudyActivity.essay => Icons.edit_outlined,
+  StudyActivity.freeStudy => Icons.schedule,
+  StudyActivity.rubric => Icons.checklist,
+  StudyActivity.grading => Icons.rate_review_outlined,
+  StudyActivity.rewrite => Icons.edit_note,
+  StudyActivity.strategy => Icons.flag_outlined,
+};
+
+/// O dia como uma trilha: os blocos na ordem, ligados por uma linha que fica
+/// cheia nos trechos concluídos. O próximo bloco aparece preenchido.
+class _Trail extends StatelessWidget {
+  const _Trail(this.blocks, {this.next});
+  final List<StudyCalendarBlock> blocks;
+  final StudyCalendarBlock? next;
+
   @override
   Widget build(BuildContext c) {
-    final b = block;
-    return c.line(
-      switch (b.state) {
-        CalendarBlockState.completed => Icons.check_circle_outline,
-        CalendarBlockState.fixed => Icons.push_pin_outlined,
-        _ => Icons.schedule,
-      },
-      _blockTitle(c, b),
-      _summary(b),
-      i: b.activity.index % 5,
-      tap: () => _blockActions(c, b),
+    final look = RitmoTokens.of(c);
+    bool done(int i) =>
+        i >= 0 &&
+        i < blocks.length &&
+        blocks[i].state == CalendarBlockState.completed;
+    Widget segment(int from) => Expanded(
+      child: from < 0 || from >= blocks.length - 1
+          ? const SizedBox.shrink()
+          : ColoredBox(
+              color: done(from) && done(from + 1)
+                  ? look.onCompletedContainer
+                  : c.colors.outlineVariant,
+            ),
+    );
+    return Column(
+      children: [
+        for (final (i, b) in blocks.indexed)
+          Stack(
+            children: [
+              Positioned(
+                left: 21,
+                top: 0,
+                bottom: 0,
+                width: 2,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [segment(i - 1), segment(i)],
+                ),
+              ),
+              InkWell(
+                onTap: () => _blockActions(c, b),
+                borderRadius: BorderRadius.circular(RitmoTokens.actionRadius),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(
+                    children: [
+                      IconBadge(
+                        done(i)
+                            ? Icons.check_rounded
+                            : b.state == CalendarBlockState.fixed
+                            ? Icons.push_pin_outlined
+                            : _activityIcon(b.activity),
+                        color: done(i)
+                            ? look.onCompletedContainer
+                            : c.tone(b.activity.index % 5),
+                        solid: done(i) || identical(b, next),
+                      ),
+                      gapX,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(_blockTitle(c, b), style: c.tt.titleSmall),
+                            c.hint(_summary(b)),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right,
+                        size: 20,
+                        color: c.colors.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+      ],
     );
   }
 }

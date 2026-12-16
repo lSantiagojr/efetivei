@@ -4,6 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../../app/widgets/app_panel.dart';
+import '../../../../app/widgets/smooth_progress.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
@@ -252,10 +256,19 @@ class _ReaderState extends ConsumerState<NoticeReader> {
       ),
       if (stage > 0) ...[
         const SizedBox(height: 16),
-        LinearProgressIndicator(value: stage / 6),
-        Text(
-          'Passo $stage de 6 · $message',
-          style: Theme.of(context).textTheme.titleMedium,
+        AppPanel(
+          margin: const EdgeInsets.only(bottom: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SmoothProgress(stage / 6),
+              const SizedBox(height: 8),
+              Text(
+                'Passo $stage de 6 · $message',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+            ],
+          ),
         ),
       ],
       if (!busy) ...[

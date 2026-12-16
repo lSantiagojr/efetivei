@@ -82,7 +82,7 @@ class _BankPracticeState extends State<BankPracticeScreen> {
         appBar: AppBar(title: const Text('Histórico de respostas')),
         body: SafeArea(
           child: ListView.builder(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(RitmoTokens.pageInset),
             itemCount: attempts.length,
             itemBuilder: (c, i) {
               final a = attempts[i], q = bank.byId[a.questionId];
@@ -166,7 +166,7 @@ class _BankPracticeState extends State<BankPracticeScreen> {
           '${list.length} ${list.length == 1 ? 'questão' : 'questões'}',
           style: c.tt.headlineSmall,
         ),
-        c.hint(switch (q.mode) {
+        c.panelHint(switch (q.mode) {
           'errors' =>
             'Ao acertar uma questão, ela sai da lista. O histórico permanece.',
           'favorites' => 'Use a estrela durante o treino para salvar questões.',
@@ -196,7 +196,11 @@ class _BankPracticeState extends State<BankPracticeScreen> {
           children: [
             for (final f in labels.keys)
               ChoiceChip(
-                label: Text(labels[f]!),
+                label: Text(
+                  labels[f]!,
+                  maxLines: f == PracticeFilter.coordination ? 3 : null,
+                  softWrap: f == PracticeFilter.coordination ? true : null,
+                ),
                 selected: filter == f,
                 onSelected: (_) => setState(() {
                   filter = f;
@@ -381,7 +385,7 @@ class _BankRoundState extends State<_BankRound> {
     final style = d['style'] == null ? '' : ' · estilo ${d['style']}';
     return Scaffold(
       appBar: AppBar(
-        title: Text('Questão ${step + 1} de $n'),
+        title: questionTitle(step + 1, n),
         actions: [
           IconButton(
             tooltip: marked ? 'Remover favorita' : 'Favoritar questão',
@@ -396,73 +400,81 @@ class _BankRoundState extends State<_BankRound> {
             constraints: const BoxConstraints(maxWidth: 620),
             child: ListView(
               controller: scroll,
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(RitmoTokens.pageInset),
               children: [
-                LinearProgressIndicator(value: (step + 1) / n),
+                SmoothProgress((step + 1) / n),
                 gap,
-                c.hint('${q.subjectLabel} · ${q.topic}'),
-                c.hint('${d['source']}$style'),
-                if (d['notice'] != null) c.hint(d['notice']),
-                if (d['passage'] case final String text) ...[
-                  gap,
-                  c.panel([ExamText(text, style: c.tt.bodyMedium)]),
-                ],
-                gap,
-                ExamText(
-                  d['prompt'],
-                  style: c.tt.titleMedium,
-                  figure: d['figure'],
-                ),
-                gap,
-                for (final item in options.entries)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.all(14),
-                        minimumSize: const Size.fromHeight(50),
-                        backgroundColor: choice == item.key
-                            ? c.colors.primaryContainer
-                            : null,
-                        disabledForegroundColor: c.colors.onSurface,
-                      ),
-                      onPressed: answered || saving
-                          ? null
-                          : () => setState(() => choice = item.key),
-                      child: Row(
-                        children: [
-                          Text(item.key),
-                          gapX,
-                          Expanded(
-                            child: Text(item.value, style: c.tt.bodyMedium),
-                          ),
-                          if (answered && item.key == d['answer'])
-                            const Icon(Icons.check_circle)
-                          else if (choice == item.key)
-                            Icon(
-                              answered
-                                  ? Icons.cancel
-                                  : Icons.radio_button_checked,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                if (answered)
-                  c.panel([
-                    Text(
-                      choice == d['answer']
-                          ? 'Resposta correta'
-                          : 'Resposta incorreta',
-                      style: c.tt.titleMedium,
-                    ),
-                    gap,
-                    Text('Gabarito · ${d['answer']} — ${options[d['answer']]}'),
-                    if (d['explanation'] case final String explanation) ...[
+                AnimatedSwitcher(
+                  duration: Motion.of(c, Motion.fast),
+                  reverseDuration: Duration.zero,
+                  child: Column(
+                    key: ValueKey(step),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      c.hint('${q.subjectLabel} · ${q.topic}'),
+                      c.hint('${d['source']}$style'),
+                      if (d['notice'] != null) c.hint(d['notice']),
+                      if (d['passage'] case final String text) ...[
+                        gap,
+                        c.panel([ExamText(text, style: c.tt.bodyMedium)]),
+                      ],
                       gap,
-                      Text(explanation),
+                      ExamText(
+                        d['prompt'],
+                        style: c.tt.bodyLarge,
+                        figure: d['figure'],
+                      ),
+                      gap,
+
+                      for (final item in options.entries)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: OptionTile(
+                            leading: Text(item.key),
+                            state: switch ((
+                              answered,
+                              item.key == choice,
+                              item.key == d['answer'],
+                            )) {
+                              (true, _, true) => OptionState.correct,
+                              (true, true, false) => OptionState.incorrect,
+                              (false, true, _) => OptionState.selected,
+                              _ => OptionState.neutral,
+                            },
+                            onTap: answered || saving
+                                ? null
+                                : () => setState(() => choice = item.key),
+                            child: Text(item.value),
+                          ),
+                        ),
+                      AnimatedSize(
+                        alignment: Alignment.topCenter,
+                        duration: Motion.of(c),
+                        curve: Motion.curve,
+                        child: answered
+                            ? c.panel([
+                                Text(
+                                  choice == d['answer']
+                                      ? 'Resposta correta'
+                                      : 'Resposta incorreta',
+                                  style: c.tt.titleMedium,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Gabarito · ${d['answer']} — ${options[d['answer']]}',
+                                ),
+                                if (d['explanation']
+                                    case final String explanation) ...[
+                                  const SizedBox(height: 8),
+                                  Text(explanation),
+                                ],
+                              ])
+                            : const SizedBox.shrink(),
+                      ),
                     ],
-                  ]),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 c.action(
                   answered
                       ? (step + 1 == n ? 'Ver resultado' : 'Próxima questão')

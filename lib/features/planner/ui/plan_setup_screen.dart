@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/ritmo_tokens.dart';
+import '../../../app/widgets/app_panel.dart';
+
 import '../domain/plan_routine.dart';
 import '../domain/study_profile.dart';
 
@@ -228,7 +231,12 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
       appBar: AppBar(title: const Text('Configurar rotina')),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          padding: const EdgeInsets.fromLTRB(
+            RitmoTokens.pageInset,
+            12,
+            RitmoTokens.pageInset,
+            24,
+          ),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
@@ -236,6 +244,7 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _heading('Tempo de estudo', key: _availabilityHeading),
+                  const SizedBox(height: 8),
                   const Text(
                     'Informe os minutos de cada dia. Use 0 para descansar.',
                   ),
@@ -271,6 +280,7 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
                   Text(_weeklySummary(dailyMinutes)),
                   const SizedBox(height: 24),
                   _heading('Organização', key: _scheduleHeading),
+                  const SizedBox(height: 8),
                   _choices(
                     _scheduleOptions,
                     _schedule,
@@ -292,6 +302,7 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
                     for (final day in activeDays) _fixedDay(day),
                   const SizedBox(height: 24),
                   _heading('Foco do estudo'),
+                  const SizedBox(height: 8),
                   _choices(
                     _focusOptions,
                     _focus,
@@ -325,12 +336,21 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
                     onChanged: (value) => setState(() => _reviewOnly = value),
                   ),
                   const SizedBox(height: 24),
-                  _heading('Resumo da rotina'),
-                  Text(_weeklySummary(dailyMinutes)),
-                  Text(
-                    '${_scheduleOptions[_schedule]!.$1} · ${_focusOptions[_focus]!.$1}',
+                  AppPanel(
+                    margin: EdgeInsets.zero,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _heading('Resumo da rotina'),
+                        const SizedBox(height: 8),
+                        Text(_weeklySummary(dailyMinutes)),
+                        Text(
+                          '${_scheduleOptions[_schedule]!.$1} · ${_focusOptions[_focus]!.$1}',
+                        ),
+                        if (_reviewOnly) const Text('Só revisar esta semana'),
+                      ],
+                    ),
                   ),
-                  if (_reviewOnly) const Text('Só revisar esta semana'),
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: _finish,
