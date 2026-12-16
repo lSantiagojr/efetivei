@@ -1,0 +1,1361 @@
+{
+ "formato": "efetivei-estudo/1",
+ "cartoes": [
+  {
+   "subject": "legtran",
+   "topic": "Código de Trânsito Brasileiro",
+   "f": "Como o CTB define \"trânsito\"?",
+   "b": "Utilização das vias por pessoas, veículos e animais, para circulação, parada, estacionamento e operação de carga ou descarga.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 1"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sistema Nacional de Trânsito",
+   "f": "Qual é a natureza da responsabilidade dos órgãos do SNT por danos ligados ao direito ao trânsito seguro?",
+   "b": "Objetiva, por ação, omissão ou erro na execução e manutenção de programas, projetos e serviços.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 1"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sistema Nacional de Trânsito",
+   "f": "Qual é o órgão máximo normativo e consultivo do Sistema Nacional de Trânsito?",
+   "b": "O CONTRAN, que também é o coordenador do Sistema.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 7"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sistema Nacional de Trânsito",
+   "f": "Por quanto tempo, no mínimo, as propostas de normas regulamentares do CONTRAN ficam em consulta pública?",
+   "b": "30 dias, pela internet, antes do exame da matéria pelo CONTRAN.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 12"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sistema Nacional de Trânsito",
+   "f": "O que são as JARI?",
+   "b": "Órgãos colegiados, junto a cada órgão executivo de trânsito ou rodoviário, que julgam recursos contra penalidades por eles impostas.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 16"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sistema Nacional de Trânsito",
+   "f": "De que formas o Município pode se integrar ao Sistema Nacional de Trânsito para exercer suas competências?",
+   "b": "Por órgão ou entidade executivos de trânsito ou diretamente por meio da prefeitura municipal.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 24"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sistema Nacional de Trânsito",
+   "f": "Em edificações privadas de uso coletivo, para quais infrações vale a fiscalização do órgão municipal de trânsito?",
+   "b": "Somente para as infrações de uso de vagas reservadas em estacionamentos.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 24"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sistema Nacional de Trânsito",
+   "f": "A quem fica a cargo a autorização para conduzir veículos de propulsão humana e de tração animal?",
+   "b": "Aos Municípios.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 141"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sistema Nacional de Trânsito",
+   "f": "Em que condição a Polícia Militar executa a fiscalização de trânsito como agente do órgão executivo?",
+   "b": "Quando e conforme convênio firmado, concomitantemente com os demais agentes credenciados.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 23"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Normas de circulação e conduta",
+   "f": "Em local não sinalizado, quem tem preferência em uma rotatória?",
+   "b": "O veículo que estiver circulando pela rotatória.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 29"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Normas de circulação e conduta",
+   "f": "Em cruzamento não sinalizado, sem rodovia e sem rotatória, de quem é a preferência?",
+   "b": "Do veículo que vier pela direita do condutor.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 29"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Normas de circulação e conduta",
+   "f": "Qual é a ordem de responsabilidade pela segurança entre os usuários da via?",
+   "b": "Maiores pelos menores, motorizados pelos não motorizados e, juntos, pela incolumidade dos pedestres.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 29"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Normas de circulação e conduta",
+   "f": "Qual é a exceção à regra de ultrapassar pela esquerda, prevista no art. 29, IX?",
+   "b": "Quando o veículo a ser ultrapassado estiver sinalizando o propósito de entrar à esquerda.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 29"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Normas de circulação e conduta",
+   "f": "Em que situações o farol de luz baixa deve ficar aceso mesmo durante o dia, conforme o art. 40, I?",
+   "b": "Em túneis e sob chuva, neblina ou cerração.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 40"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Normas de circulação e conduta",
+   "f": "Quando é permitido converter à direita diante do sinal vermelho?",
+   "b": "Onde houver sinalização indicativa que permita essa conversão, observadas as regras de cautela e preferência.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 44-A"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Normas de circulação e conduta",
+   "f": "Sem sinalização, qual a velocidade máxima em via urbana de trânsito rápido?",
+   "b": "80 km/h.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 61"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Normas de circulação e conduta",
+   "f": "Sem sinalização, qual a velocidade máxima em via arterial?",
+   "b": "60 km/h.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 61"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Normas de circulação e conduta",
+   "f": "Sem sinalização, quais as velocidades máximas nas vias coletoras e locais?",
+   "b": "40 km/h nas coletoras e 30 km/h nas locais.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 61"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Normas de circulação e conduta",
+   "f": "Que crianças devem ir no banco traseiro, em dispositivo de retenção adequado (regra geral)?",
+   "b": "As com idade inferior a 10 anos que não tenham atingido 1,45 m de altura.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 64"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Normas de circulação e conduta",
+   "f": "Qual o tempo máximo de direção ininterrupta do motorista profissional de transporte rodoviário coletivo ou de cargas, em regra, e quando pode ser excedido?",
+   "b": "5 horas e meia. Em situações excepcionais, justificadas e registradas, pode ser elevado pelo período necessário para que condutor, veículo e carga cheguem a um lugar que ofereça a segurança e o atendimento demandados, sem comprometer a segurança rodoviária.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 67-C"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Normas de circulação e conduta",
+   "f": "Qual o descanso do condutor de veículo rodoviário de passageiros durante a condução?",
+   "b": "30 minutos a cada 4 horas de condução, permitido o fracionamento.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 67-C"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Normas de circulação e conduta",
+   "f": "A quem se equipara o ciclista desmontado que empurra a bicicleta?",
+   "b": "Ao pedestre, em direitos e deveres.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 68"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Normas de circulação e conduta",
+   "f": "Em via rural sem acostamento, como o pedestre deve circular na pista?",
+   "b": "Pelos bordos, em fila única e em sentido contrário ao dos veículos, salvo locais proibidos ou inseguros.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 68"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Normas de circulação e conduta",
+   "f": "Até que distância a existência de faixa de travessia obriga o pedestre a utilizá-la?",
+   "b": "Até 50 metros dele.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 69"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Normas de circulação e conduta",
+   "f": "Em travessia semaforizada, o semáforo abre para os veículos antes de o pedestre terminar de cruzar. Quem tem preferência?",
+   "b": "O pedestre que não concluiu a travessia.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 70"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Código de Trânsito Brasileiro",
+   "f": "Com que antecedência a comunidade deve ser avisada da interdição de uma via por obra ou evento?",
+   "b": "48 horas, salvo emergência, com indicação dos caminhos alternativos.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 95"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Código de Trânsito Brasileiro",
+   "f": "Com que periodicidade o veículo deve ser licenciado para transitar?",
+   "b": "Anualmente, pelo órgão executivo de trânsito do Estado ou do DF onde estiver registrado.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 130"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Código de Trânsito Brasileiro",
+   "f": "Com que periodicidade o veículo de transporte escolar passa por inspeção de equipamentos obrigatórios e de segurança?",
+   "b": "Semestralmente.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 136"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "O que prevalece: a ordem do agente de trânsito ou os outros sinais?",
+   "b": "A ordem do agente de trânsito.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 89"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "Pode haver sanção por desobediência a sinalização insuficiente ou incorreta?",
+   "b": "Não.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 90"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Sinalização",
+   "f": "De quem é a obrigação de sinalizar uma obra ou evento na via?",
+   "b": "Do responsável pela execução ou manutenção da obra ou do evento.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 95"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Habilitação",
+   "f": "Quais os três requisitos do art. 140 para o candidato à habilitação?",
+   "b": "Ser penalmente imputável, saber ler e escrever e possuir Carteira de Identidade ou equivalente.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 140"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Habilitação",
+   "f": "Que veículos a categoria A habilita a conduzir?",
+   "b": "Veículo motorizado de duas ou três rodas, com ou sem carro lateral.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 143"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Habilitação",
+   "f": "Quais os limites de peso e lotação da categoria B (regra geral)?",
+   "b": "PBT de até 3.500 kg e lotação de até 8 lugares, excluído o do motorista.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 143"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Habilitação",
+   "f": "De quanto em quanto tempo se renova o exame de aptidão física e mental do condutor com menos de 50 anos, em regra?",
+   "b": "A cada 10 anos.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 147"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Habilitação",
+   "f": "Qual a periodicidade do exame de aptidão física e mental do condutor com 70 anos ou mais?",
+   "b": "A cada 3 anos.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 147"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Habilitação",
+   "f": "Qual a validade da Permissão para Dirigir?",
+   "b": "Um ano.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 148"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Habilitação",
+   "f": "Que condição o permissionário cumpre para receber a CNH ao fim de um ano?",
+   "b": "Não ter cometido infração grave ou gravíssima nem ser reincidente em infração média.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 148"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Habilitação",
+   "f": "Que conteúdos a formação de condutores deve obrigatoriamente incluir, segundo o art. 148, § 1º?",
+   "b": "Direção defensiva e conceitos básicos de proteção ao meio ambiente relacionados com o trânsito.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 148"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Habilitação",
+   "f": "Quando o porte do documento de habilitação é dispensado?",
+   "b": "Quando, na fiscalização, for possível verificar no sistema informatizado se o condutor está habilitado.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 159"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Habilitação",
+   "f": "Qual a categoria exigida do condutor de veículo de transporte escolar?",
+   "b": "Categoria D.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 138"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Infrações",
+   "f": "Dirigir com CNH vencida há mais de 30 dias: qual a natureza e a medida administrativa?",
+   "b": "Gravíssima, com retenção do veículo até a apresentação de condutor habilitado.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 162"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Infrações",
+   "f": "Quais as penalidades por dirigir sob a influência de álcool (infração administrativa, sem reincidência)?",
+   "b": "Multa multiplicada por dez e suspensão do direito de dirigir por 12 meses.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 165"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Infrações",
+   "f": "Deixar de usar o cinto de segurança: qual a natureza da infração e a medida administrativa?",
+   "b": "Grave, com retenção do veículo até a colocação do cinto.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 167"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Infrações",
+   "f": "Estacionar em fila dupla: qual a natureza e a medida administrativa?",
+   "b": "Grave, com remoção do veículo.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 181"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Infrações",
+   "f": "Qual a natureza da infração de avançar o sinal vermelho do semáforo?",
+   "b": "Gravíssima, ressalvado o local onde a sinalização permita a livre conversão à direita.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 208"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Infrações",
+   "f": "Exceder a velocidade máxima em até 20% é infração de que natureza?",
+   "b": "Média.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 218"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Infrações",
+   "f": "Quando dirigir com apenas uma das mãos se torna infração gravíssima?",
+   "b": "Quando o condutor está segurando ou manuseando telefone celular.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 252"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Penalidades e medidas administrativas",
+   "f": "Qual o valor da multa por infração gravíssima, sem fator multiplicador?",
+   "b": "R$ 293,47.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 258"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Penalidades e medidas administrativas",
+   "f": "Quantos pontos valem as infrações gravíssima, grave, média e leve?",
+   "b": "7, 5, 4 e 3 pontos, respectivamente.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 259"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Penalidades e medidas administrativas",
+   "f": "Com quantos pontos em 12 meses há suspensão se não constar nenhuma infração gravíssima?",
+   "b": "40 pontos.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 261"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Penalidades e medidas administrativas",
+   "f": "Decorrido quanto tempo da cassação da CNH o infrator pode requerer a reabilitação?",
+   "b": "Dois anos, submetendo-se a todos os exames necessários à habilitação.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 263"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Penalidades e medidas administrativas",
+   "f": "Quando se impõe a advertência por escrito?",
+   "b": "Em infração leve ou média, passível de multa, se o infrator não cometeu outra infração nos últimos 12 meses.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 267"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Penalidades e medidas administrativas",
+   "f": "Qual o objetivo prioritário das medidas administrativas e coercitivas de trânsito?",
+   "b": "A proteção à vida e à incolumidade física da pessoa.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 269"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Penalidades e medidas administrativas",
+   "f": "Cabe remoção do veículo se a irregularidade for sanada no local da infração?",
+   "b": "Não.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 271"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Penalidades e medidas administrativas",
+   "f": "Em que prazo a notificação da autuação deve ser expedida, sob pena de arquivamento do auto?",
+   "b": "Em até 30 dias.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 281"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Penalidades e medidas administrativas",
+   "f": "Qual o prazo mínimo para apresentar defesa prévia?",
+   "b": "30 dias, contados da expedição da notificação.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 281-A"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Penalidades e medidas administrativas",
+   "f": "O recurso contra a penalidade imposta nos termos do art. 282 tem efeito suspensivo?",
+   "b": "Sim. Só não tem o recurso intempestivo ou interposto por parte ilegítima.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 285"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Crimes de trânsito",
+   "f": "Quando não se impõe prisão em flagrante ao condutor em sinistro com vítima?",
+   "b": "Quando ele presta pronto e integral socorro à vítima.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 301"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Crimes de trânsito",
+   "f": "Qual a pena privativa de liberdade do homicídio culposo na direção sob influência de álcool?",
+   "b": "Reclusão de cinco a oito anos.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 302"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Crimes de trânsito",
+   "f": "A omissão de socorro do art. 304 subsiste se terceiros socorreram a vítima?",
+   "b": "Sim, ainda que a omissão seja suprida por terceiros ou que a vítima tenha morte instantânea ou ferimentos leves.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 304"
+  },
+  {
+   "subject": "legtran",
+   "topic": "Crimes de trânsito",
+   "f": "Que concentração de álcool permite constatar o crime do art. 306?",
+   "b": "6 dg ou mais por litro de sangue, ou 0,3 mg ou mais por litro de ar alveolar.",
+   "fonte": "Código de Trânsito Brasileiro (Lei 9.503/1997), art. 306"
+  },
+  {
+   "subject": "dc",
+   "topic": "Direitos e garantias fundamentais",
+   "f": "Quais são os cinco fundamentos da República Federativa do Brasil?",
+   "b": "Soberania, cidadania, dignidade da pessoa humana, valores sociais do trabalho e da livre iniciativa e pluralismo político.",
+   "fonte": "Constituição Federal de 1988, art. 1"
+  },
+  {
+   "subject": "dc",
+   "topic": "Direitos e garantias fundamentais",
+   "f": "Em que hipóteses se pode entrar na casa sem consentimento do morador?",
+   "b": "Flagrante delito, desastre ou prestação de socorro, a qualquer hora; por ordem judicial, só durante o dia.",
+   "fonte": "Constituição Federal de 1988, art. 5"
+  },
+  {
+   "subject": "dc",
+   "topic": "Direitos e garantias fundamentais",
+   "f": "O direito de reunião pacífica em locais abertos ao público depende de autorização?",
+   "b": "Não. Exige-se apenas prévio aviso à autoridade competente, sem frustrar outra reunião já convocada para o local.",
+   "fonte": "Constituição Federal de 1988, art. 5"
+  },
+  {
+   "subject": "dc",
+   "topic": "Direitos sociais",
+   "f": "Qual a menor base territorial admitida para uma organização sindical?",
+   "b": "A área de um Município.",
+   "fonte": "Constituição Federal de 1988, art. 8"
+  },
+  {
+   "subject": "dc",
+   "topic": "Direitos sociais",
+   "f": "Em que empresas é assegurada a eleição de um representante dos empregados?",
+   "b": "Nas de mais de duzentos empregados.",
+   "fonte": "Constituição Federal de 1988, art. 11"
+  },
+  {
+   "subject": "dc",
+   "topic": "Organização do Estado",
+   "f": "Quais entes compõem a organização político-administrativa do Brasil?",
+   "b": "União, Estados, Distrito Federal e Municípios, todos autônomos.",
+   "fonte": "Constituição Federal de 1988, art. 18"
+  },
+  {
+   "subject": "dc",
+   "topic": "Organização do Estado",
+   "f": "Como o art. 23 caracteriza os conselhos de segurança pública e defesa social?",
+   "b": "Órgãos colegiados de caráter permanente e consultivo.",
+   "fonte": "Constituição Federal de 1988, art. 23"
+  },
+  {
+   "subject": "dc",
+   "topic": "Organização do Estado",
+   "f": "A quem compete legislar sobre assuntos de interesse local?",
+   "b": "Aos Municípios.",
+   "fonte": "Constituição Federal de 1988, art. 30"
+  },
+  {
+   "subject": "dc",
+   "topic": "Organização do Estado",
+   "f": "Por quanto tempo as contas do Município ficam à disposição de qualquer contribuinte?",
+   "b": "Sessenta dias, anualmente.",
+   "fonte": "Constituição Federal de 1988, art. 31"
+  },
+  {
+   "subject": "dc",
+   "topic": "Administração pública",
+   "f": "Quais os princípios da administração pública expressos no caput do art. 37?",
+   "b": "Legalidade, impessoalidade, moralidade, publicidade e eficiência.",
+   "fonte": "Constituição Federal de 1988, art. 37"
+  },
+  {
+   "subject": "dc",
+   "topic": "Administração pública",
+   "f": "Qual o prazo de validade do concurso público?",
+   "b": "Até dois anos, prorrogável uma vez, por igual período.",
+   "fonte": "Constituição Federal de 1988, art. 37"
+  },
+  {
+   "subject": "dc",
+   "topic": "Administração pública",
+   "f": "Servidor eleito Prefeito: o que acontece com o cargo e a remuneração?",
+   "b": "É afastado do cargo, emprego ou função e pode optar pela remuneração.",
+   "fonte": "Constituição Federal de 1988, art. 38"
+  },
+  {
+   "subject": "dc",
+   "topic": "Administração pública",
+   "f": "Após quanto tempo o servidor concursado em cargo de provimento efetivo se torna estável?",
+   "b": "Três anos de efetivo exercício.",
+   "fonte": "Constituição Federal de 1988, art. 41"
+  },
+  {
+   "subject": "dc",
+   "topic": "Segurança pública",
+   "f": "A quem o art. 144, § 5º, atribui a polícia ostensiva e a preservação da ordem pública?",
+   "b": "Às polícias militares.",
+   "fonte": "Constituição Federal de 1988, art. 144"
+  },
+  {
+   "subject": "dc",
+   "topic": "Segurança pública",
+   "f": "Qual a destinação da polícia rodoviária federal no art. 144, § 2º?",
+   "b": "Policiamento ostensivo das rodovias, ferrovias e hidrovias federais, ressalvadas as competências das Forças Armadas.",
+   "fonte": "Constituição Federal de 1988, art. 144"
+  },
+  {
+   "subject": "dpe",
+   "topic": "Crimes contra a pessoa",
+   "f": "Lesão corporal que causa incapacidade para as ocupações habituais por mais de 30 dias é de que natureza?",
+   "b": "Grave.",
+   "fonte": "Código Penal, art. 129"
+  },
+  {
+   "subject": "dpe",
+   "topic": "Crimes contra a pessoa",
+   "f": "Como fica a pena da omissão de socorro (art. 135) se da omissão resulta morte?",
+   "b": "É triplicada.",
+   "fonte": "Código Penal, art. 135"
+  },
+  {
+   "subject": "dpe",
+   "topic": "Crimes contra a pessoa",
+   "f": "O que caracteriza a calúnia?",
+   "b": "Imputar falsamente a alguém fato definido como crime.",
+   "fonte": "Código Penal, art. 138"
+  },
+  {
+   "subject": "dpe",
+   "topic": "Crimes contra a pessoa",
+   "f": "O que caracteriza a injúria?",
+   "b": "Ofender a dignidade ou o decoro de alguém.",
+   "fonte": "Código Penal, art. 140"
+  },
+  {
+   "subject": "dpe",
+   "topic": "Crimes contra o patrimônio",
+   "f": "O que é o roubo impróprio (art. 157, § 1º)?",
+   "b": "Empregar violência ou grave ameaça logo depois de subtraída a coisa, para assegurar a impunidade ou a detenção da coisa.",
+   "fonte": "Código Penal, art. 157"
+  },
+  {
+   "subject": "dpe",
+   "topic": "Crimes contra o patrimônio",
+   "f": "Qual o núcleo da apropriação indébita?",
+   "b": "Apropriar-se de coisa alheia móvel de que o agente tem a posse ou a detenção.",
+   "fonte": "Código Penal, art. 168"
+  },
+  {
+   "subject": "dpe",
+   "topic": "Crimes contra o patrimônio",
+   "f": "A receptação é punível se o autor do crime antecedente for desconhecido?",
+   "b": "Sim, ainda que desconhecido ou isento de pena.",
+   "fonte": "Código Penal, art. 180"
+  },
+  {
+   "subject": "dpe",
+   "topic": "Crimes contra a administração pública",
+   "f": "Qual o efeito da reparação do dano no peculato culposo?",
+   "b": "Antes da sentença irrecorrível, extingue a punibilidade; depois dela, reduz a pena pela metade.",
+   "fonte": "Código Penal, art. 312"
+  },
+  {
+   "subject": "dpe",
+   "topic": "Crimes contra a administração pública",
+   "f": "Qual verbo caracteriza a concussão?",
+   "b": "Exigir vantagem indevida, em razão da função, ainda que fora dela ou antes de assumi-la.",
+   "fonte": "Código Penal, art. 316"
+  },
+  {
+   "subject": "dpe",
+   "topic": "Crimes contra a administração pública",
+   "f": "Que especial fim de agir a prevaricação (art. 319) exige?",
+   "b": "Satisfazer interesse ou sentimento pessoal.",
+   "fonte": "Código Penal, art. 319"
+  },
+  {
+   "subject": "dpe",
+   "topic": "Crimes contra a administração pública",
+   "f": "Quem é funcionário público para efeitos penais?",
+   "b": "Quem exerce cargo, emprego ou função pública, ainda que transitoriamente ou sem remuneração.",
+   "fonte": "Código Penal, art. 327"
+  },
+  {
+   "subject": "dpe",
+   "topic": "Crimes contra a administração pública",
+   "f": "Qual a pena do crime de desobediência (art. 330)?",
+   "b": "Detenção, de quinze dias a seis meses, e multa.",
+   "fonte": "Código Penal, art. 330"
+  },
+  {
+   "subject": "dpe",
+   "topic": "Crimes contra a administração pública",
+   "f": "Qual a conduta da corrupção ativa?",
+   "b": "Oferecer ou prometer vantagem indevida a funcionário público para que pratique, omita ou retarde ato de ofício.",
+   "fonte": "Código Penal, art. 333"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Segundo a CF, de quem é o dever de garantir a educação?",
+   "b": "Do Estado e da família. A educação será promovida e incentivada com a colaboração da sociedade.",
+   "fonte": "Constituição Federal de 1988, art. 205"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Quais são os três objetivos da educação na CF, art. 205?",
+   "b": "Pleno desenvolvimento da pessoa, preparo para o exercício da cidadania e qualificação para o trabalho.",
+   "fonte": "Constituição Federal de 1988, art. 205"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Conforme a CF, como se dá o ingresso dos profissionais da educação das redes públicas?",
+   "b": "Exclusivamente por concurso público de provas e títulos.",
+   "fonte": "Constituição Federal de 1988, art. 206"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Qual a natureza jurídica do acesso ao ensino obrigatório e gratuito na CF?",
+   "b": "Direito público subjetivo.",
+   "fonte": "Constituição Federal de 1988, art. 208"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Qual a consequência da oferta irregular do ensino obrigatório pelo Poder Público (CF)?",
+   "b": "Importa responsabilidade da autoridade competente.",
+   "fonte": "Constituição Federal de 1988, art. 208"
+  },
+  {
+   "subject": "ped",
+   "topic": "Currículo",
+   "f": "Como a CF trata o ensino religioso nas escolas públicas?",
+   "b": "Matrícula facultativa, como disciplina dos horários normais das escolas públicas de ensino fundamental.",
+   "fonte": "Constituição Federal de 1988, art. 210"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Em que etapas os Municípios atuam prioritariamente (CF, art. 211)?",
+   "b": "Ensino fundamental e educação infantil.",
+   "fonte": "Constituição Federal de 1988, art. 211"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Em que etapas Estados e DF atuam prioritariamente (CF, art. 211)?",
+   "b": "Ensino fundamental e ensino médio.",
+   "fonte": "Constituição Federal de 1988, art. 211"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Quais os percentuais mínimos anuais da receita de impostos para manutenção e desenvolvimento do ensino?",
+   "b": "União: 18%. Estados, DF e Municípios: 25%.",
+   "fonte": "Constituição Federal de 1988, art. 212"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Os recursos vinculados ao ensino (CF, art. 212) podem pagar aposentadorias e pensões?",
+   "b": "Não. O uso para aposentadorias e pensões é vedado.",
+   "fonte": "Constituição Federal de 1988, art. 212"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Qual a natureza do Fundeb, segundo a CF?",
+   "b": "Natureza contábil.",
+   "fonte": "Constituição Federal de 1988, art. 212-A"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Qual a proporção mínima de cada Fundeb para pagar os profissionais da educação básica em efetivo exercício?",
+   "b": "70%, excluídos os recursos do inciso V, \"c\", do art. 212-A.",
+   "fonte": "Constituição Federal de 1988, art. 212-A"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Qual a duração do Plano Nacional de Educação prevista na CF?",
+   "b": "Decenal (dez anos).",
+   "fonte": "Constituição Federal de 1988, art. 214"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Que tipo de educação a LDB disciplina?",
+   "b": "A educação escolar, desenvolvida predominantemente por meio do ensino, em instituições próprias.",
+   "fonte": "LDB (Lei 9.394/1996), art. 1"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "O que a LDB assegura ao aluno da educação básica internado por tempo prolongado?",
+   "b": "Atendimento educacional durante a internação para tratamento de saúde, em regime hospitalar ou domiciliar.",
+   "fonte": "LDB (Lei 9.394/1996), art. 4-A"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Como é a ação judicial para exigir o ensino obrigatório, segundo a LDB?",
+   "b": "Gratuita e de rito sumário.",
+   "fonte": "LDB (Lei 9.394/1996), art. 5"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "O que pode ocorrer com a autoridade comprovadamente negligente na oferta do ensino obrigatório?",
+   "b": "Pode ser imputada por crime de responsabilidade.",
+   "fonte": "LDB (Lei 9.394/1996), art. 5"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "A partir de que idade os pais devem matricular a criança na educação básica?",
+   "b": "A partir dos 4 anos.",
+   "fonte": "LDB (Lei 9.394/1996), art. 6"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "A quem cabe coordenar a política nacional de educação?",
+   "b": "À União.",
+   "fonte": "LDB (Lei 9.394/1996), art. 8"
+  },
+  {
+   "subject": "ped",
+   "topic": "Plano Nacional de Educação",
+   "f": "Quem elabora o Plano Nacional de Educação, segundo a LDB?",
+   "b": "A União, em colaboração com os Estados, o DF e os Municípios.",
+   "fonte": "LDB (Lei 9.394/1996), art. 9"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Quais as funções do Conselho Nacional de Educação?",
+   "b": "Funções normativas e de supervisão, com atividade permanente.",
+   "fonte": "LDB (Lei 9.394/1996), art. 9"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Na LDB, o que os Estados devem assegurar e o que devem oferecer com prioridade?",
+   "b": "Assegurar o ensino fundamental e oferecer, com prioridade, o ensino médio.",
+   "fonte": "LDB (Lei 9.394/1996), art. 10"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Além de manter sistema próprio, que opções de organização a LDB dá aos Municípios?",
+   "b": "Integrar-se ao sistema estadual de ensino ou compor com ele um sistema único de educação básica.",
+   "fonte": "LDB (Lei 9.394/1996), art. 11"
+  },
+  {
+   "subject": "ped",
+   "topic": "Projeto político-pedagógico",
+   "f": "A quem incumbe elaborar e executar a proposta pedagógica da escola?",
+   "b": "Aos estabelecimentos de ensino.",
+   "fonte": "LDB (Lei 9.394/1996), art. 12"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Pela LDB, a partir de que nível de faltas a escola notifica o Conselho Tutelar?",
+   "b": "Faltas acima de 30% do percentual permitido em lei.",
+   "fonte": "LDB (Lei 9.394/1996), art. 12"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Relação com alunos e famílias",
+   "f": "A escola deve informar o pai ou a mãe que não convive com o aluno sobre frequência e rendimento?",
+   "b": "Sim. Deve informar pai e mãe, conviventes ou não com os filhos, e, se for o caso, os responsáveis legais.",
+   "fonte": "LDB (Lei 9.394/1996), art. 12"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Relação com alunos e famílias",
+   "f": "Qual a incumbência da escola em relação às famílias e à comunidade?",
+   "b": "Articular-se com elas, criando processos de integração da sociedade com a escola.",
+   "fonte": "LDB (Lei 9.394/1996), art. 12"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Dificuldades de aprendizagem",
+   "f": "Que incumbência a LDB atribui à escola quanto aos alunos de menor rendimento?",
+   "b": "Prover meios para a recuperação desses alunos.",
+   "fonte": "LDB (Lei 9.394/1996), art. 12"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Dificuldades de aprendizagem",
+   "f": "Que incumbência a LDB atribui ao docente quanto aos alunos de menor rendimento?",
+   "b": "Estabelecer estratégias de recuperação.",
+   "fonte": "LDB (Lei 9.394/1996), art. 13"
+  },
+  {
+   "subject": "ped",
+   "topic": "Planejamento escolar",
+   "f": "Com base em que o docente elabora seu plano de trabalho?",
+   "b": "Na proposta pedagógica do estabelecimento de ensino.",
+   "fonte": "LDB (Lei 9.394/1996), art. 13"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Relação com alunos e famílias",
+   "f": "Qual o papel do docente na relação escola-família, segundo o art. 13 da LDB?",
+   "b": "Colaborar com as atividades de articulação da escola com as famílias e a comunidade.",
+   "fonte": "LDB (Lei 9.394/1996), art. 13"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Qual a natureza do Conselho Escolar e quem é seu membro nato?",
+   "b": "É órgão deliberativo; o Diretor da Escola é membro nato.",
+   "fonte": "LDB (Lei 9.394/1996), art. 14"
+  },
+  {
+   "subject": "ped",
+   "topic": "Projeto político-pedagógico",
+   "f": "Qual princípio da gestão democrática se refere ao projeto pedagógico?",
+   "b": "A participação dos profissionais da educação na elaboração do projeto pedagógico da escola.",
+   "fonte": "LDB (Lei 9.394/1996), art. 14"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Que tipos de autonomia os sistemas devem assegurar progressivamente às escolas públicas de educação básica?",
+   "b": "Autonomia pedagógica, administrativa e de gestão financeira.",
+   "fonte": "LDB (Lei 9.394/1996), art. 15"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Quais etapas formam a educação básica?",
+   "b": "Educação infantil, ensino fundamental e ensino médio.",
+   "fonte": "LDB (Lei 9.394/1996), art. 21"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Quais são os objetivos precípuos da educação básica?",
+   "b": "A alfabetização plena e a formação de leitores.",
+   "fonte": "LDB (Lei 9.394/1996), art. 22"
+  },
+  {
+   "subject": "ped",
+   "topic": "Planejamento escolar",
+   "f": "A que o calendário escolar deve adequar-se, e com que limite?",
+   "b": "Às peculiaridades locais, inclusive climáticas e econômicas, sem reduzir o número de horas letivas previsto na LDB.",
+   "fonte": "LDB (Lei 9.394/1996), art. 23"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Qual a carga horária mínima anual do ensino fundamental?",
+   "b": "800 horas.",
+   "fonte": "LDB (Lei 9.394/1996), art. 24"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Qual a carga horária mínima anual do ensino médio na regra do art. 24, I, da LDB?",
+   "b": "1.000 horas.",
+   "fonte": "LDB (Lei 9.394/1996), art. 24"
+  },
+  {
+   "subject": "ped",
+   "topic": "Avaliação escolar",
+   "f": "Na avaliação do rendimento escolar, o que prevalece: aspectos qualitativos ou quantitativos?",
+   "b": "Os qualitativos, em avaliação contínua e cumulativa.",
+   "fonte": "LDB (Lei 9.394/1996), art. 24"
+  },
+  {
+   "subject": "ped",
+   "topic": "Avaliação escolar",
+   "f": "O que tem prevalência: os resultados ao longo do período ou os de provas finais?",
+   "b": "Os resultados ao longo do período.",
+   "fonte": "LDB (Lei 9.394/1996), art. 24"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Dificuldades de aprendizagem",
+   "f": "Em caso de baixo rendimento, o que a LDB determina e em que momento, de preferência?",
+   "b": "Estudos de recuperação obrigatórios, de preferência paralelos ao período letivo.",
+   "fonte": "LDB (Lei 9.394/1996), art. 24"
+  },
+  {
+   "subject": "ped",
+   "topic": "Avaliação escolar",
+   "f": "Qual a frequência mínima para aprovação nos ensinos fundamental e médio?",
+   "b": "75% do total de horas letivas.",
+   "fonte": "LDB (Lei 9.394/1996), art. 24"
+  },
+  {
+   "subject": "ped",
+   "topic": "Currículo",
+   "f": "Como se compõem os currículos da educação básica?",
+   "b": "Base nacional comum, complementada por parte diversificada em cada sistema e estabelecimento.",
+   "fonte": "LDB (Lei 9.394/1996), art. 26"
+  },
+  {
+   "subject": "ped",
+   "topic": "Currículo",
+   "f": "Em que etapas é obrigatório o estudo da história e cultura afro-brasileira e indígena?",
+   "b": "No ensino fundamental e no ensino médio, em escolas públicas e privadas.",
+   "fonte": "LDB (Lei 9.394/1996), art. 26-A"
+  },
+  {
+   "subject": "ped",
+   "topic": "Tecnologia na educação",
+   "f": "De quais etapas a educação digital é componente curricular?",
+   "b": "Do ensino fundamental e do ensino médio.",
+   "fonte": "LDB (Lei 9.394/1996), art. 26"
+  },
+  {
+   "subject": "ped",
+   "topic": "Currículo",
+   "f": "Qual pedagogia a LDB menciona expressamente para as escolas do campo?",
+   "b": "A pedagogia da alternância.",
+   "fonte": "LDB (Lei 9.394/1996), art. 28"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Qual a finalidade da educação infantil?",
+   "b": "O desenvolvimento integral da criança de até 5 anos, complementando a ação da família e da comunidade.",
+   "fonte": "LDB (Lei 9.394/1996), art. 29"
+  },
+  {
+   "subject": "ped",
+   "topic": "Avaliação escolar",
+   "f": "Como é a avaliação na educação infantil?",
+   "b": "Por acompanhamento e registro do desenvolvimento, sem objetivo de promoção, nem para acesso ao fundamental.",
+   "fonte": "LDB (Lei 9.394/1996), art. 31"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Qual a frequência mínima exigida na pré-escola?",
+   "b": "60% do total de horas.",
+   "fonte": "LDB (Lei 9.394/1996), art. 31"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Qual a duração do ensino fundamental e com que idade se inicia?",
+   "b": "9 anos de duração, com início aos 6 anos de idade.",
+   "fonte": "LDB (Lei 9.394/1996), art. 32"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Quando o ensino a distância pode ser usado no ensino fundamental?",
+   "b": "Como complementação da aprendizagem ou em situações emergenciais.",
+   "fonte": "LDB (Lei 9.394/1996), art. 32"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Qual a jornada mínima em sala de aula no ensino fundamental, em regra?",
+   "b": "Quatro horas de trabalho efetivo.",
+   "fonte": "LDB (Lei 9.394/1996), art. 34"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "A quem se destina a EJA?",
+   "b": "A quem não teve acesso ou continuidade de estudos nos ensinos fundamental e médio na idade própria.",
+   "fonte": "LDB (Lei 9.394/1996), art. 37"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Com que modalidade a EJA deve articular-se preferencialmente?",
+   "b": "Com a educação profissional.",
+   "fonte": "LDB (Lei 9.394/1996), art. 37"
+  },
+  {
+   "subject": "ped",
+   "topic": "Avaliação escolar",
+   "f": "Qual a idade para o exame supletivo de conclusão do ensino fundamental?",
+   "b": "Maiores de 15 anos.",
+   "fonte": "LDB (Lei 9.394/1996), art. 38"
+  },
+  {
+   "subject": "ped",
+   "topic": "LDB",
+   "f": "Qual a formação mínima admitida para lecionar do 1º ao 5º ano?",
+   "b": "A de nível médio, na modalidade normal.",
+   "fonte": "LDB (Lei 9.394/1996), art. 62"
+  },
+  {
+   "subject": "ped",
+   "topic": "Planejamento escolar",
+   "f": "O tempo do professor para estudos, planejamento e avaliação integra a carga de trabalho?",
+   "b": "Sim. O período reservado a essas atividades é incluído na carga de trabalho.",
+   "fonte": "LDB (Lei 9.394/1996), art. 67"
+  },
+  {
+   "subject": "ped",
+   "topic": "Educação inclusiva",
+   "f": "Que tipo de educação escolar a LDB prevê para os povos indígenas?",
+   "b": "Educação escolar bilíngue e intercultural.",
+   "fonte": "LDB (Lei 9.394/1996), art. 78"
+  },
+  {
+   "subject": "ped",
+   "topic": "Estatuto da Criança e do Adolescente",
+   "f": "Como o ECA define criança e adolescente?",
+   "b": "Criança: até 12 anos incompletos. Adolescente: entre 12 e 18 anos.",
+   "fonte": "ECA (Lei 8.069/1990), art. 2"
+  },
+  {
+   "subject": "ped",
+   "topic": "Estatuto da Criança e do Adolescente",
+   "f": "Na garantia de prioridade do ECA, o que vale quanto ao atendimento em serviços públicos?",
+   "b": "A criança e o adolescente têm precedência de atendimento nos serviços públicos ou de relevância pública.",
+   "fonte": "ECA (Lei 8.069/1990), art. 4"
+  },
+  {
+   "subject": "ped",
+   "topic": "Estatuto da Criança e do Adolescente",
+   "f": "Brincar integra qual direito da criança no ECA, art. 16?",
+   "b": "O direito à liberdade.",
+   "fonte": "ECA (Lei 8.069/1990), art. 16"
+  },
+  {
+   "subject": "ped",
+   "topic": "Estatuto da Criança e do Adolescente",
+   "f": "Como o ECA caracteriza o castigo físico?",
+   "b": "Ação disciplinar ou punitiva com uso de força física sobre a criança ou o adolescente que resulte em sofrimento físico ou lesão.",
+   "fonte": "ECA (Lei 8.069/1990), art. 18-A"
+  },
+  {
+   "subject": "ped",
+   "topic": "Estatuto da Criança e do Adolescente",
+   "f": "O aluno pode contestar critérios avaliativos, segundo o ECA?",
+   "b": "Sim, podendo recorrer às instâncias escolares superiores.",
+   "fonte": "ECA (Lei 8.069/1990), art. 53"
+  },
+  {
+   "subject": "ped",
+   "topic": "Estatuto da Criança e do Adolescente",
+   "f": "O que o ECA garante a irmãos quanto à vaga escolar?",
+   "b": "Vagas no mesmo estabelecimento, se frequentam a mesma etapa ou ciclo da educação básica.",
+   "fonte": "ECA (Lei 8.069/1990), art. 53"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Relação com alunos e famílias",
+   "f": "Quais direitos o ECA dá aos pais quanto à vida pedagógica do filho?",
+   "b": "Ter ciência do processo pedagógico e participar da definição das propostas educacionais.",
+   "fonte": "ECA (Lei 8.069/1990), art. 53"
+  },
+  {
+   "subject": "ped",
+   "topic": "Estatuto da Criança e do Adolescente",
+   "f": "Qual a faixa etária do atendimento em creche e pré-escola no ECA?",
+   "b": "De zero a cinco anos.",
+   "fonte": "ECA (Lei 8.069/1990), art. 54"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Relação com alunos e famílias",
+   "f": "No ECA, qual a obrigação dos pais quanto à escolarização?",
+   "b": "Matricular os filhos ou pupilos na rede regular de ensino.",
+   "fonte": "ECA (Lei 8.069/1990), art. 55"
+  },
+  {
+   "subject": "ped",
+   "topic": "Estatuto da Criança e do Adolescente",
+   "f": "Em que condição faltas injustificadas reiteradas e evasão são comunicadas ao Conselho Tutelar (ECA)?",
+   "b": "Depois de esgotados os recursos escolares.",
+   "fonte": "ECA (Lei 8.069/1990), art. 56"
+  },
+  {
+   "subject": "ped",
+   "topic": "Estatuto da Criança e do Adolescente",
+   "f": "A repetência pode motivar comunicação ao Conselho Tutelar?",
+   "b": "Sim, quando há elevados níveis de repetência.",
+   "fonte": "ECA (Lei 8.069/1990), art. 56"
+  },
+  {
+   "subject": "ped",
+   "topic": "Estatuto da Criança e do Adolescente",
+   "f": "Que valores devem ser respeitados no processo educacional, conforme o ECA?",
+   "b": "Os culturais, morais, éticos, artísticos e históricos próprios do contexto social da criança e do adolescente.",
+   "fonte": "ECA (Lei 8.069/1990), art. 58"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Educação inclusiva",
+   "f": "Que tipo de impedimento caracteriza a pessoa com deficiência na LBI?",
+   "b": "Impedimento de longo prazo, de natureza física, mental, intelectual ou sensorial.",
+   "fonte": "Lei Brasileira de Inclusão (Lei 13.146/2015), art. 2"
+  },
+  {
+   "subject": "ped",
+   "topic": "Educação inclusiva",
+   "f": "O que é desenho universal?",
+   "b": "Concepção de produtos, ambientes, programas e serviços usáveis por todas as pessoas, sem adaptação ou projeto específico.",
+   "fonte": "Lei Brasileira de Inclusão (Lei 13.146/2015), art. 3"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Educação inclusiva",
+   "f": "O que são barreiras atitudinais?",
+   "b": "Atitudes ou comportamentos que impeçam ou prejudiquem a participação social da pessoa com deficiência em igualdade de condições.",
+   "fonte": "Lei Brasileira de Inclusão (Lei 13.146/2015), art. 3"
+  },
+  {
+   "subject": "ped",
+   "topic": "Educação inclusiva",
+   "f": "Quais atividades são próprias do profissional de apoio escolar?",
+   "b": "Alimentação, higiene e locomoção do estudante com deficiência, atuando nas atividades escolares em que for necessário.",
+   "fonte": "Lei Brasileira de Inclusão (Lei 13.146/2015), art. 3"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Educação inclusiva",
+   "f": "Recusar adaptação razoável ou tecnologia assistiva pode configurar o quê, na LBI?",
+   "b": "Discriminação em razão da deficiência.",
+   "fonte": "Lei Brasileira de Inclusão (Lei 13.146/2015), art. 4"
+  },
+  {
+   "subject": "ped",
+   "topic": "Educação inclusiva",
+   "f": "O que a LBI assegura como direito educacional da pessoa com deficiência?",
+   "b": "Sistema educacional inclusivo em todos os níveis e aprendizado ao longo de toda a vida.",
+   "fonte": "Lei Brasileira de Inclusão (Lei 13.146/2015), art. 27"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Educação inclusiva",
+   "f": "Segundo a LBI, o que o projeto pedagógico deve institucionalizar?",
+   "b": "O atendimento educacional especializado.",
+   "fonte": "Lei Brasileira de Inclusão (Lei 13.146/2015), art. 28"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Relação com alunos e famílias",
+   "f": "Que participação a LBI prevê para as famílias de estudantes com deficiência?",
+   "b": "Participação, com os estudantes, nas diversas instâncias de atuação da comunidade escolar.",
+   "fonte": "Lei Brasileira de Inclusão (Lei 13.146/2015), art. 28"
+  },
+  {
+   "subject": "psicoped",
+   "topic": "Educação inclusiva",
+   "f": "A escola privada pode cobrar a mais para cumprir as obrigações de inclusão da LBI?",
+   "b": "Não. É vedado cobrar valores adicionais de qualquer natureza em mensalidades, anuidades e matrículas.",
+   "fonte": "Lei Brasileira de Inclusão (Lei 13.146/2015), art. 28"
+  }
+ ],
+ "temas": [
+  {
+   "t": "O endividamento das famílias brasileiras",
+   "banca": "CETREDE",
+   "comando": "Apresente argumentos relacionados às ações do Estado, das Instituições e das empresas que contribuem para solucionar o problema social que a temática envolve. Selecione, organize e relacione, de forma coerente e coesa, as defesas de seu ponto de vista na língua padrão.",
+   "prova": "Caucaia (CE), 2024",
+   "tx": [
+    {
+     "h": "Texto I",
+     "p": "Percentual de famílias endividadas é o maior em 10 anos.\nEspecialista aponta a pandemia, a alta das taxas de juros e o consumo reprimido como fatores para o aumento do endividamento.\nA Confederação Nacional do Comércio (CNC) registrou o maior percentual de famílias endividadas desde o começo da série histórica, há dez anos.\nhttps://g1.globo.com/jornal-nacional/noticia/2023/01/20/percentual-de-familias-endividadas-e-o-maior-em-10-anos.ghtml"
+    },
+    {
+     "h": "Texto II",
+     "p": "“Logo, logo mais dois bebês vão chegar na família da Priscila. Mas o sentimento anda oscilando entre alegria e angústia. A casa em construção foi levada por uma enchente. O casal perdeu tudo e ainda ficou com dívidas que se acumulam.\n“Todo dinheiro que você investiu tentando liquidar aquela dívida acaba que é frustrado, porque você não consegue terminar e ainda não tem o abatimento no valor total. Continua rendendo mais e mais juros”, disse a dona de casa desempregada Priscila Xavier Emmel."
+    },
+    {
+     "h": "Texto III",
+     "p": "Momentos de crise, que segundo o planejador financeiro Erasmo Vieira, exigem análise e mudança.\n“A pessoa tem que fazer um diagnóstico, conhecer a realidade e, por pior que seja, colocar tudo no papel e estabelecer ali o que é prioridade, o que eu tenho que acabar primeiro, o que está pesando mais no meu orçamento. É necessário abrir mão para você ter uma realidade melhor financeiramente e não cair na inadimplência, explica”."
+    }
+   ]
+  },
+  {
+   "t": "O papel da internet na comunicação entre as pessoas",
+   "banca": "CETREDE",
+   "comando": "Apresente os porquês do seu ponto de vista, com a elaboração de argumentos consistentes. Desenvolva uma proposta de solução para os problemas relacionados ao tema, respeitando os Direitos Humanos, envolvendo agentes da sociedade como: órgãos governamentais, família, escola, ongs, cidadãos, além de refletir sobre o problema social que a temática envolve. Selecione, organize e relacione, de forma coerente e coesa, as defesas de seu ponto de vista na língua padrão.",
+   "prova": "Pires Ferreira (CE), 2024",
+   "tx": [
+    {
+     "h": "Texto I",
+     "p": "Vocês acreditam que a linguagem utilizada na internet acabará com a Língua Portuguesa? Quais as consequências geradas pelo uso excessivo desse tipo de linguagem?\n[Figura: mensagem com o título \"D.E.C.I.F.R.E\"] \"Oi tb? To c sds d+ d vc! Qdo vc vem pra k? Tem 9dade? O Gu kso. N csg ir n festa. Qq dia vo t v! Me add no msn! Ou me sg no twt: @anapaula. Vc tem Fb? Bjo Re\""
+    },
+    {
+     "h": "Texto II",
+     "p": "[Charge] Em um restaurante, um casal sentado à mesa olha cada um para a própria tela. No balão dela, lê-se: \"Dizem que as redes sociais afastam as pessoas!\". No dele: \"Eu não acho!\". Ao lado, o garçom, também com um aparelho na mão, responde com o símbolo de \"curtir\".\nBruno, chargesbruno.blogspot.com"
+    },
+    {
+     "h": "Texto III",
+     "p": "[Charge] Em uma sessão de terapia, a profissional estende papel e caneta e diz: \"Coloque todo o seu ódio no papel.\" Deitado no divã, com o celular na mão, o paciente responde: \"Já coloquei no Facebook!!!\"\nRicardo Welbert"
+    },
+    {
+     "h": "Texto IV",
+     "p": "Na língua, existe a variabilidade linguística, que estabelece tendências diferentes entre as expressões orais e escritas e em determinados contextos de uso. Essa adequação linguística varia de acordo com o tipo textual, a intenção de quem produz o texto e a situação de comunicação em que os falantes estão inseridos. Elas são reflexo das diferenças regionais, temporais, profissionais, culturais e socioeconômicas presentes na Língua Portuguesa.\nNo entanto, é importante destacar que também devemos adaptar essa linguagem na internet, uma vez que também podemos desempenhá-la em contextos formais e informais nas redes sociais, e-mail, entre outros.\nA estrutura da linguagem na internet\nA linguagem utilizada na internet utiliza-se de diversos recursos, entre eles:\n• Formais (letras)\n• Fonéticos (sons)\n• Visuais (emojis, sinais gráficos)\nAlém disso, há presença de abreviações - formato de linguagem comum da internet - e a utilização de símbolos (emoticons) feitos a partir da utilização de sinais gráficos.\nhttps://armazemdetexto.blogspot.com/2015/03/150-temas-de-redacao-para-o-ensino"
+    }
+   ]
+  },
+  {
+   "t": "Segurança Pública: de quem é a responsabilidade?",
+   "banca": "CETREDE",
+   "comando": "Apresente argumentos para o leitor refletir sobre os acontecimentos atuais, o desempenho dos policiais, das autoridades constituídas e a postura da população. Soluções e propostas para a violência do Brasil são os principais pontos para a produção do texto. Focar quais são as causas e consequências desse problema, que tem se tornado cada vez mais comum no País. Selecione, organize e relacione, de forma coerente e coesa, as defesas de seu ponto de vista, na língua padrão.",
+   "prova": "São Benedito (CE), 2025",
+   "tx": [
+    {
+     "h": "Texto I",
+     "p": "Segurança Pública\nEsse tema compreende um dos problemas mais desafiantes no Brasil, cuja taxa de criminalidade aumenta a cada ano.\nPor um lado, os crimes são cada vez mais organizados, enquanto por outro lado, a falta de capacitação e estratégias preventivas continuam a não ter a atenção necessária.\nA violência urbana é caracterizada pela desobediência à lei, vandalismo aos bens públicos e atentado à vida no âmbito das cidades.\nEsse tipo de violência origina-se na infraestrutura precária, exclusão socioeconômica, desemprego ou oferta de emprego de baixa qualidade.\nPor Juliana Bezerra - Professora de História"
+    },
+    {
+     "h": "Texto II",
+     "p": "Quase 200 casos de violência contra crianças e adolescentes são notificados todos os dias no Brasil 24/10/2024 G1\nTodos os dias, uma média de 196 casos de violência física contra crianças e adolescentes de zero a 19 anos de idade foi notificada nas unidades de saúde do Brasil ao longo de 2023. Além disso, cerca de 80% das agressões contra crianças até 14 anos acontecem dentro de suas próprias casas. O alerta é da Sociedade Brasileira de Pediatria (SBP), que nesta semana discutirá este e outros cenários da infância e adolescência no maior evento científico da especialidade, em Florianópolis (SC).\nApesar do número expressivo de registros, especialistas acreditam que esses dados representam apenas a ponta do iceberg. “A subnotificação é um grande desafio, impedindo uma compreensão mais precisa da real dimensão do problema, e, especialmente, a interrupção da violência e o tratamento de seus danos, físicos e psíquicos. Como na maioria dos casos, a violência é intrafamiliar ou doméstica, permanecem reféns indefesos de seus violadores. Os agressores, homens e mulheres, vão evitar ao máximo levar a criança ou adolescente para atendimento médico, mas, quando o fazem pela gravidade das lesões, criam estórias de “acidentes” para encobrir suas violências."
+    },
+    {
+     "h": "Texto III",
+     "p": "A cada 24 horas, ao menos oito mulheres são vítimas de violência Dados contabilizam casos de 2023 em oito estados brasileiros Ana Cristina Campos – Repórter da Agência Brasil. Publicado em 07/03/2024 - 05:01. Rio de Janeiro No ano de 2023, ao menos oito mulheres foram vítimas de violência doméstica a cada 24 horas. Os dados referem-se a oito dos nove estados monitorados pela Rede de Observatórios da Segurança (BA, CE, MA, PA, PE, PI, RJ, SP).\nA informação consta do novo boletim Elas Vivem: Liberdade de Ser e Viver, divulgado nesta quinta-feira (7). Ao todo, foram registradas 3.181 mulheres vítimas de violência, representando um aumento de 22,04% em relação a 2022, quando Pará e Amazonas ainda não faziam parte deste monitoramento.\nAmeaças, agressões, torturas, ofensas, assédio, feminicídio. São inúmeras as violências sofridas que não começam ou se esgotam nas mortes registradas. Os dados monitorados apontaram 586 vítimas de feminicídios. Isso significa dizer que, a cada 15 horas, uma mulher morreu em razão do gênero, majoritariamente pelas mãos de parceiros ou ex-parceiros (72,7%), que usaram armas brancas (em 38,12% dos casos), ou por armas de fogo (23,75%).\n“A mobilização contra o feminicídio e outras formas de violência salva vidas. Nós já perdemos mulheres demais, e ainda perderemos. É a denúncia incansável que preservará a vida de tantas outras”, disse a jornalista Isabela Reis, que assina o principal texto desta edição do relatório."
+    }
+   ]
+  },
+  {
+   "t": "Os riscos dos jogos de azar",
+   "banca": "CETREDE",
+   "comando": "Apresente argumentos para o leitor refletir sobre os acontecimentos atuais, o desempenho de jogadores, das autoridades constituídas, da postura da população brasileira e propostas para campanhas de conscientização dos riscos dessa prática, contribuindo para superação dos grandes problemas sociais ocasionadas pelos prejuízos dos jogos de azar. Selecione, organize e relacione, de forma coerente e coesa, as defesas de seu ponto de vista, na língua padrão.",
+   "prova": "Paramoti (CE), 2025",
+   "tx": [
+    {
+     "h": "Texto I",
+     "p": "O crescimento das apostas on-line e dos cassinos virtuais levanta preocupações com vício, endividamento e impactos familiares. Segundo pesquisa da Associação Brasileira de Mantenedoras do Ensino Superior (Abmes), o vício em \"bets\" pode impedir 986 mil alunos de ingressar no ensino superior. Dados do Ministério da Justiça e Segurança Pública apontam que adolescentes de 14 a 17 anos estão acessando sites ilegais e representam o grupo mais vulnerável, com 55% dos apostadores com algum grau de risco ou transtorno relacionado ao vício. Considerando o último ano, 10,5% dos adolescentes dizem que jogaram.\nO percentual é de 18,1% entre os adultos. O Sul é a região do país com maior atividade nesse período. Na sequência, estão Centro-Oeste, Sudeste, Norte e Nordeste. Os principais perigos dos jogos de aposta online são o desenvolvimento de vício (ludopatia), com sérias consequências para a saúde mental (ansiedade, depressão), e o comprometimento financeiro e social, que pode levar ao endividamento e à perda de patrimônio.\nO acesso facilitado e a natureza envolvente dessas plataformas, especialmente para o público jovem e adolescente, aumentam a vulnerabilidade ao desenvolvimento de dependência e comportamento impulsivo."
+    },
+    {
+     "h": "Texto II",
+     "p": "Cachê da desgraça alheia\nDiversos influenciadores têm recebido verdadeiras fábulas de dinheiro – ou mesmo se tornado sócios de bets – para promoverem seus negócios. E o fazem mesmo em favor de bets irregulares, sem autorização para funcionarem no Brasil. Também fazem propagandas abusivas, sugerindo que apostas poderiam ser uma forma de investimento, além de atingirem indiscriminadamente crianças e adolescentes”\nhttps://agenciabrasil.ebc.com.br/politica/noticia/2025-06/cpi-das-bets-relatorio-aponta-crimes-e-endividamento-de-familias Famosos foram convocados a depor como investigados. Os requerimentos foram aprovados entre 2024 e 2025. Como investigados, eles têm a opção de comparecer ou não à CPI das Bets.\nQuanto ganha uma pessoa que divulga uma plataforma?\nSegundo o levantamento, o valor médio recebido em 2024 pelos influenciadores, mensalmente, é de, até R$ 500,00, 27.1% dos influenciadores recebem até esse valor. Entre R$ 500,00 e R$ 2.000,00, 33.2% dos influenciadores. Entre R$ 2.000,00 e R$ 5.000,00, 17.1% dos influenciadores.\nExame https://exame.com › marketing › maioria-dos-influenciad..."
+    },
+    {
+     "h": "Texto III",
+     "p": "CPI das Bets\nA Comissão Parlamentar de Inquérito (CPI) das Bets, no Senado, identificou crimes de lavagem de dinheiro, evasão fiscal, organização criminosa e manipulação algorítmica com possível fraude de resultados. O cenário é descrito ao longo das 541 páginas do relatório final, apresentado nesta terça-feira (10) pela relatora da CPI, senadora Soraya Thronicke (Podemos-MS). Os jogos on-line de apostas – que hoje financiam boa parte do futebol profissional brasileiro – ainda foram apontados como responsáveis pela redução do consumo das famílias, em especial, das mais pobres, que deixaram de gastar no comércio para perder renda no jogo.\nManipulação de resultados\nO tipo de jogo de azar on-line mais lesivo à população, segundo o relatório, é aquele totalmente virtual, sem vinculação com os jogos reais do esporte, como os chamados “tigrinho”, “ratinho”, “cobrinha” e afins.\n“Muitos apostadores, sobretudo das classes C, D e E, estão deixando de pagar contas básicas ou comprar alimentos e remédios para manterem o hábito de jogar. Estudo do Banco Central (BC) aponta que 5 milhões de beneficiários do Bolsa Família gastaram R$ 3 bilhões em apostas apenas em 2024, em claro prejuízo à sua subsistência e à de seus dependentes”, disse Soraya."
+    }
+   ]
+  },
+  {
+   "t": "Infância Perdida: Crianças Invisíveis",
+   "banca": "CETREDE",
+   "comando": "Apresente argumentos para o leitor refletir sobre os acontecimentos atuais, o desempenho das autoridades constituídas, da sociedade, das instituições que cuidam da criança e do adolescente e a postura da população brasileira em relação ao tema. Apresente propostas que possam contribuir para superação desse grande problema social do Brasil. Selecione, organize e relacione, de forma coerente e coesa, as defesas de seu ponto de vista, na língua padrão.",
+   "prova": "Caridade (CE), 2026",
+   "tx": [
+    {
+     "h": "Texto I",
+     "p": "Como está a Infância das nossas crianças? Essa temática tem sido discutida em larga escala devido ao impacto das redes sociais, da cultura do consumo e da exposição precoce à sexualização e à violência. Crianças assumindo comportamentos adultos, influenciadores mirins e pressões estéticas são apenas a superfície de uma discussão complexa que envolve:\n• saúde mental infantil,\n• regulação de conteúdo digital,\n• impactos da publicidade,\n• violências simbólicas,\n• diminuição do tempo da infância,\n• preconceitos,\n• descaso educacional,\n• abandono familiar e muitos outros aspectos comprometedores da sobrevivência infantil.\nEsse tema dialoga com teorias e debates sobre o desempenho da sociedade, envolve ética, tecnologia,\npsicologia social e políticas públicas. Presença massiva nas mídias, no Judiciário e na escola. É tema transversal,\nsocialmente urgente e com forte apelo argumentativo."
+    },
+    {
+     "h": "Texto II",
+     "p": "Infância perdida\nAh! Saudade da infância perdida, onde as lágrimas eram de birras e os castigos eram martírios. Saudade da infância perdida, onde as cantigas de rua eram roda-roda e os gritos de alegrias. Saudade da infância perdida, onde os tombos eram curados com um beijo e o medo...\nAngelica Ratti, Pensador\n\nA Infância Não Perdida\nInfância não é só uma memória antiga\nmas a chama que arde em segredo\nnas horas de silêncio em que a vida abriga\no rastro do medo, escondido em guetos.\n\nEla é parte do que somos, sempre presente\npaleta de cores em meio ao cinza\num coração pulsante, eternamente\nque o tempo jamais leva, embora tente.\nopoetatardio, Pensador"
+    },
+    {
+     "h": "Texto III",
+     "p": "\"A infância é o tempo de maior criatividade na vida de um ser humano.\" Jean Piaget\n[Ilustração: crianças brincando e pintando ao ar livre.]"
+    },
+    {
+     "h": "Texto IV",
+     "p": "[Capa de livro] \"A infância perdida: como orientar nossas crianças na era da sexualidade precoce\", de Diane E. Levin e Jean Kilbourne. Editora Gente."
+    },
+    {
+     "h": "Texto V",
+     "p": "[Charge] Em um cenário de prédios em ruínas, o Papai Noel pergunta a um menino ferido: \"O que você quer ganhar?\". O menino responde: \"Uma infância!\""
+    }
+   ]
+  },
+  {
+   "t": "Crianças e Telas: de quem é a responsabilidade do excesso?",
+   "banca": "CETREDE",
+   "comando": "Apresente argumentos para o leitor refletir sobre os acontecimentos atuais, o desempenho dos pais, das autoridades constituídas, da escola, dos profissionais que lidam com a saúde das crianças e a postura da população brasileira em relação ao tema. Elabore propostas que contribuam para superação dos problemas e impasses que a temática contrai nas relações da infância. Selecione, organize e relacione, de forma coerente e coesa, as defesas de seu ponto de vista, na língua padrão.",
+   "prova": "Maracanaú (CE), 2026",
+   "tx": [
+    {
+     "h": "Texto I",
+     "p": "Panorama sobre o uso de smartphones pelas crianças\nPara entender a relevância do tema, vale a pena conferir um panorama sobre o uso de smartphones e tablets por crianças. Afinal, quando se fala em tempo de tela, eles são os principais dispositivos utilizados, já que permitem acessar vídeos e jogos diversos.\nConforme a pesquisa “Crianças Digitais”, realizada pela Kaspersky em parceria com CORP, 73% das crianças do Brasil ganham o primeiro smartphone ou tablet antes dos 10 anos. Além disso, 49% delas utilizam esses dispositivos pela primeira vez antes dos 6 anos. O estudo foi feito com famílias das classes A, B e C com filhos de até 18 anos em 6 países: Argentina, Brasil, Chile, Colômbia, México e Peru.\nAinda sobre o Brasil, a pesquisa identificou que 56% das crianças possuem algum perfil nas redes sociais, como Instagram, YouTube, WhatsApp, etc. No entanto, 15% dos pais afirmaram que não têm controle sobre as informações compartilhadas pelos filhos.\nhttps://www.crescersempre.org.br/tempo-de-tela/"
+    },
+    {
+     "h": "Texto II",
+     "p": "Recomendações sobre o uso de telas por crianças e adolescentes\nExposição à tela de televisão, computador, celular e tablet deve ser limitada e supervisionada.\n0 a 2 anos: evitar a exposição às telas sem necessidade.\n2 a 5 anos: limitar o tempo de telas ao máximo de 1 hora por dia, sempre com supervisão de adultos.\n6 a 10 anos: limitar o tempo de telas ao máximo de 1 a 2 horas por dia, sempre com supervisão de adultos.\n11 a 18 anos: limitar o tempo de telas e jogos de videogame a 2 a 3 horas por dia.\nFonte: Sociedade Brasileira de Pediatria (SBP). Arte: CNN Brasil"
+    },
+    {
+     "h": "Texto III",
+     "p": "[Charge \"Excesso de telas...\"] Ao lado de macacos, Tarzan diz: \"Mim Tarzan, fui criado pelos macacos.\" Um menino, ao lado de um tablet e de um celular, responde: \"Eu sou uma criança do mundo atual, sou criado por celulares e tablets!\"\nGazo, blogdoaftm.com.br"
+    },
+    {
+     "h": "Texto IV",
+     "p": "“Um novo estudo, publicado na Ophthalmology, revista da Academia Americana de Oftalmologia, oferece mais evidências de que, pelo menos, parte do aumento mundial da miopia tem a ver com atividades relacionadas ao trabalho; não apenas ao uso de telas, mas também ao de livros tradicionais. E que passar tempo ao ar livre, especialmente na primeira infância – pode retardar a progressão da miopia”, afirma o oftalmologista Virgílio Centurion, diretor do IMO, Instituto de Moléstias Oculares.\nhttps://imo.com.br/muito-tempo-de-tela-prejudica-a-visao-das-criancas/"
+    }
+   ]
+  },
+  {
+   "t": "A Inteligência Artificial e suas implicações educacionais",
+   "banca": "CETREDE",
+   "comando": "Apresente argumentos para o leitor refletir sobre os acontecimentos atuais, o desenvolvimento do pensamento crítico, o desempenho das autoridades constituídas, dos profissionais que lidam com o tema e a postura da população brasileira em relação ao tema. Elabore propostas que contribuam para superação dos problemas e impasses que a temática contrai nas relações da infância. Selecione, organize e relacione, de forma coerente e coesa, as defesas de seu ponto de vista, na língua padrão.",
+   "prova": "Forquilha (CE), 2026",
+   "tx": [
+    {
+     "h": "Texto I",
+     "p": "[Ilustração] Um jovem de óculos e um robô sorriem lado a lado. Entre eles, uma rede de ícones: gráficos, mensagens, e-mail e uma lupa."
+    },
+    {
+     "h": "Texto II",
+     "p": "[Charge] Em uma casa de paredes quebradas, cercada por adultos e crianças magras, uma mulher digita no computador: \"ChatGPT: como faço para alimentar cinco crianças?\"\nAdão, Um Brasil"
+    },
+    {
+     "h": "Texto III",
+     "p": "A linha do tempo da inteligência artificial na educação destaca os principais marcos históricos que uniram a computação ao ambiente de ensino: [1]\n• 1956: O termo Inteligência Artificial é cunhado oficialmente por John McCarthy, Marvin Minsky e Claude Shannon.\n• 1960: Criação do PLATO (Programmed Logic for Automatic Teaching Operations) na Universidade de Illinois, considerado um dos primeiros sistemas de ensino assistido por computador.\n• 1964: Desenvolvimento do STUDENT na Universidade de Massachusetts, um dos primeiros programas capazes de resolver problemas de álgebra descritos em linguagem natural.\n• 1970: Introdução do SCHOLAR, considerado o primeiro sistema tutor inteligente baseado em inteligência artificial e diálogos em linguagem natural.\n• 1997: É lançado o AulaNet na PUC-Rio, um dos pioneiros ambientes virtuais de aprendizagem no Brasil.\n• 1998: O lançamento do Google começa a transformar radicalmente o acesso à informação e as pesquisas escolares.\n• 2014: O Google Classroom (Sala de Aula Google) é lançado, popularizando a gestão de turmas e tarefas em ambientes digitais.\n• 2019: É publicado o Consenso de Pequim sobre IA e Educação pela UNESCO, estabelecendo diretrizes globais para o uso ético da tecnologia no aprendizado.\n• 2021: A UFG (Universidade Federal de Goiás) em parceria com o MEC lança iniciativas de IA voltadas para o combate à evasão escolar.\n• 2022: O ChatGPT-3 é lançado pela OpenAI, e o MEC anuncia a transição digital do ENEM, deflagrando debates globais sobre IA generativa nas escolas.\n• 2025–2026: Pesquisas (como dados do PISA) apontam que quase metade dos estudantes já utilizam chatbots de IA semanalmente para resumos e pesquisas escolares, enquanto crescem as discussões sobre diretrizes e regulação do tema pelo Conselho Nacional de Educação. [1, 2, 3, 4]\nVisão geral criada por IA"
+    },
+    {
+     "h": "Texto IV",
+     "p": "A educação no contexto do Plano Brasileiro de Inteligência Artificial Confira destaques do documento apresentado durante a 5ª Conferência Nacional de Ciência, Tecnologia e Inovação, realizada em Brasília (DF) por Redação 30 de julho de 2024 Atualizado 13 de março de 2026 Crédito: AnnaStills/iStockPhoto\nO governo federal recebeu nesta terça-feira (30), durante a 5ª Conferência Nacional de Ciência, Tecnologia e Inovação, uma proposta para o Plano Brasileiro de Inteligência Artificial 2024-2028. Com investimentos previstos de R$ 23 bilhões, os objetivos incluem dotar o Brasil com infraestrutura tecnológica de alto processamento e desenvolver modelos avançados de inteligência artificial em português, utilizando dados nacionais que refletem nossas características culturais, sociais e linguísticas.\nModelos de linguagem são o termo técnico usado para designar sistemas de inteligência artificial que podem entender e gerar texto em linguagem humana. Esses sistemas são treinados em grandes quantidades de texto, aprendendo a prever qual palavra deve vir a seguir em uma frase com base no que já foi escrito. Isso lhes permite realizar várias tarefas relacionadas ao texto, como responder perguntas, traduzir idiomas, resumir textos, gerar vídeo, áudio e imagens, entre outras coisas.\nPara o presidente Luiz Inácio Lula da Silva, o documento elaborado pelos especialistas brasileiros é um marco para o país. “O Brasil precisa aprender a voar, o Brasil não pode ficar dependendo a vida inteira. Nós somos grandes, nós temos inteligência, o que nós precisamos é ter ousadia de fazer as coisas acontecerem”, disse, durante a abertura do evento retomado após 14 anos."
+    },
+    {
+     "h": "Texto V",
+     "p": "Formação em inteligência artificial\nPara despertar o interesse, formar talentos, capacitar especialistas e requalificar profissionais em todos os níveis para atender à urgente demanda por profissionais qualificados em IA, estão previstas as seguintes ações:\n• Difusão e Literacia Digital em IA: para popularizar a IA por meio da criação da Olimpíada Brasileira de IA e campanhas educativas. O objetivo é aumentar o conhecimento e a inclusão social sobre IA, com um investimento de R$ 100 milhões.\n• Laboratórios Interdisciplinares de Formação de Educadores: para capacitação de professores em letramento digital e uso pedagógico da IA, com a criação de novos laboratórios e ampliação dos existentes, investindo R$ 19 milhões.\n• IA na graduação: criação de cursos de graduação e disciplinas optativas no tema, com oferta de vagas no FIES (Fundo de Financiamento ao Estudante do Ensino Superior). A meta é criar 5.000 vagas em três anos, com um orçamento de R$ 183 milhões.\n• Bolsas de IA para graduação e pós-graduação: oferecimento de bolsas para iniciação científica, mestrado e doutorado em IA, visando aumentar a oferta de profissionais qualificados, com um investimento de R$ 194 milhões.\n• Bolsas de doutorado de IA no exterior: programa de bolsas para doutorado no exterior, ampliando parcerias internacionais em pesquisas sobre IA, com recursos de R$ 152 milhões.\n• Qualificação profissional em IA: plataforma nacional de cursos online e presenciais para qualificação em IA, incluindo estágios em empresas. A meta é qualificar até 50 mil profissionais em três anos, com um orçamento de R$ 150 milhões.\n• IA para educação e trabalho: formação e capacitação intensiva em IA, com a meta de capacitar até 15 mil profissionais em três anos e estabelecer 20 parcerias institucionais, investindo R$ 100 milhões.\n• Residência em TICs-IA: treinamento de 20 mil profissionais por ano até 2028, focando em desenvolvimento e uso de IA, com um orçamento de R$ 250 milhões, provenientes do setor privado e da Lei de TICs.\nO documento ainda diz que falta definição de orçamento para ações como a Plataforma de Participação Social sobre IA, para o envolvimento público em discussões e decisões sobre IA; o programa de IA no Ensino Técnico-Profissionalizante e o Programa de Capacitação, Qualificação e Requalificação em IA, para cursos direcionados a profissionais afetados pela automação, com ênfase em mulheres e populações vulneráveis.\n* Com informações da Agência Brasil"
+    }
+   ]
+  }
+ ]
+}

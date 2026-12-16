@@ -798,7 +798,11 @@
     "Habilitação",
     "Infrações",
     "Penalidades e medidas administrativas",
-    "Crimes de trânsito"
+    "Crimes de trânsito",
+    "Educação para o trânsito",
+    "Direção defensiva",
+    "Primeiros socorros",
+    "Mecânica básica"
    ]
   },
   {
@@ -818,7 +822,10 @@
     "Projeto político-pedagógico",
     "Correntes teóricas da pedagogia",
     "Tecnologia na educação",
-    "Interdisciplinaridade"
+    "Interdisciplinaridade",
+    "Alfabetização e letramento",
+    "Educação de Jovens e Adultos",
+    "Gestão democrática da escola"
    ]
   },
   {
@@ -3390,7 +3397,131 @@
      "minimoAcertos": 10
     }
    ],
-   "fonte": "https://cetredeneoconcursos.com.br/Concursos_PDF/105_Concurso/105_EditalA.pdf"
+   "fonte": "https://cetredeneoconcursos.com.br/Concursos_PDF/105_Concurso/105_EditalA.pdf",
+   "duracaoMin": 240
+  },
+  {
+   "id": "prefeitura-boa-viagem-professor-pedagogia",
+   "orgao": "Prefeitura de Boa Viagem (CE)",
+   "cargo": "Professor Pedagogia (1º ao 5º ano)",
+   "area": "educacao",
+   "nivel": "superior",
+   "bancas": [
+    "CETREDE"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": {
+    "peso": 1,
+    "pontos": 100,
+    "minimo": 50
+   },
+   "materias": [
+    "pt",
+    "mtm",
+    "real",
+    "atu",
+    "ped"
+   ],
+   "questoesEstimadas": {
+    "pt": 13,
+    "mtm": 10,
+    "real": 3,
+    "atu": 4,
+    "ped": 10
+   },
+   "blocos": [
+    {
+     "nome": "Conhecimentos Gerais",
+     "materias": [
+      "pt",
+      "mtm",
+      "real",
+      "atu",
+      "ped"
+     ],
+     "questoes": 40,
+     "pontosPorQuestao": 2.5,
+     "peso": 1,
+     "minimoAcertos": 20
+    },
+    {
+     "nome": "Conhecimentos Específicos",
+     "materias": [
+      "ped"
+     ],
+     "questoes": 20,
+     "pontosPorQuestao": 5,
+     "peso": 3,
+     "minimoAcertos": 10
+    }
+   ],
+   "fonte": "https://cetredeneoconcursos.com.br/Concursos_PDF/105_Concurso/105_EditalA.pdf",
+   "duracaoMin": 240
+  },
+  {
+   "id": "prefeitura-boa-viagem-agente-de-transito",
+   "orgao": "Prefeitura de Boa Viagem (CE)",
+   "cargo": "Agente Municipal de Trânsito",
+   "area": "municipal",
+   "nivel": "medio",
+   "bancas": [
+    "CETREDE"
+   ],
+   "ultimoEdital": 2026,
+   "redacao": false,
+   "materias": [
+    "pt",
+    "mtm",
+    "real",
+    "atu",
+    "legtran",
+    "da",
+    "dc",
+    "dpe",
+    "eti"
+   ],
+   "questoesEstimadas": {
+    "pt": 15,
+    "mtm": 15,
+    "real": 3,
+    "atu": 7,
+    "legtran": 12,
+    "da": 2,
+    "dc": 2,
+    "dpe": 2,
+    "eti": 2
+   },
+   "blocos": [
+    {
+     "nome": "Conhecimentos Gerais",
+     "materias": [
+      "pt",
+      "mtm",
+      "real",
+      "atu"
+     ],
+     "questoes": 40,
+     "pontosPorQuestao": 2.5,
+     "peso": 1,
+     "minimoAcertos": 20
+    },
+    {
+     "nome": "Conhecimentos Específicos",
+     "materias": [
+      "legtran",
+      "da",
+      "dc",
+      "dpe",
+      "eti"
+     ],
+     "questoes": 20,
+     "pontosPorQuestao": 5,
+     "peso": 3,
+     "minimoAcertos": 10
+    }
+   ],
+   "fonte": "https://cetredeneoconcursos.com.br/Concursos_PDF/105_Concurso/105_EditalA.pdf",
+   "duracaoMin": 240
   }
  ]
 }
