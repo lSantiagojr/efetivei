@@ -100,7 +100,9 @@ class RoomReport {
     return result;
   }
 
-  Json? get weak => scores.where((s) => hits(me, s) < size(s)).lastOrNull;
+  // Com uma matéria só, ela não pode ser a melhor e a pior ao mesmo tempo.
+  Json? get weak =>
+      scores.skip(1).where((s) => hits(me, s) < size(s)).lastOrNull;
   String ahead(Json subject) {
     final count = hits(me, subject);
     if (!open) {

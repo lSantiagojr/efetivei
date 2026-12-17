@@ -39,7 +39,9 @@ class _ResultState extends State<ResultScreen> {
       if (p['longest_streak'] != null) "Sequência de ${p['longest_streak']}",
       if (p['id'] != report.me['id'] && p['best_subject'] != null)
         'Ponto forte · ${subject(p['best_subject'])}',
-      if (p['id'] != report.me['id'] && p['weakest_subject'] != null)
+      if (p['id'] != report.me['id'] &&
+          p['weakest_subject'] != null &&
+          subject(p['weakest_subject']) != subject(p['best_subject']))
         'Revisar · ${subject(p['weakest_subject'])}',
     ].join(' · ');
   }

@@ -1,3 +1,5 @@
+import 'package:efetivei/features/rooms/domain/report.dart';
+
 import 'dart:async';
 import 'dart:math';
 
@@ -184,5 +186,29 @@ void main() {
       await round.tick();
     }
     expect(client.calls, ['room_state', 'room_state']);
+  });
+  test('uma matéria só não vira melhor e pior ao mesmo tempo', () {
+    final me = <String, dynamic>{
+      'id': 'eu',
+      'rank': 1,
+      'correct': 1,
+      'answers': [
+        {'position': 1, 'correct': true, 'choice': 0},
+        {'position': 2, 'correct': false, 'choice': 1},
+      ],
+    };
+    final report = RoomReport({
+      'ranking': [me],
+      'me': me,
+      'subjects': [
+        {'subject_key': 'pt', 'subject_name': 'Português'},
+      ],
+      'questions': [
+        {'position': 1, 'subject_key': 'pt'},
+        {'position': 2, 'subject_key': 'pt'},
+      ],
+    }, true);
+    expect(report.scores.single['subject_key'], 'pt');
+    expect(report.weak, isNull);
   });
 }
