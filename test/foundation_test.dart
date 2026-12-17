@@ -57,7 +57,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.text('Hoje quero outra coisa'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Seu plano começa aqui'), 160);
       expect(find.text('Seu plano começa aqui'), findsOneWidget);
+      await tester.scrollUntilVisible(find.byTooltip('Abrir perfil'), -160);
       await tester.tap(find.byTooltip('Abrir perfil'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byType(Switch));

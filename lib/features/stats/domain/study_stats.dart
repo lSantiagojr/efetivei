@@ -125,3 +125,37 @@ class StudyStats {
   final modes = {for (final mode in StudyMode.values) mode: Score()};
   late final List<SubjectStats> suggestions;
 }
+
+extension StatsReading on StudyStats {
+  ({String message, SubjectStats? focus}) get reading {
+    final last = weeks.values.last.percent;
+    final before = weeks.values.elementAt(weeks.length - 2).percent;
+    final attention =
+        subjects.values
+            .where(
+              (s) => s.available && s.score.confidentCorrect < s.score.total,
+            )
+            .toList()
+          ..sort((a, b) => a.mastery.compareTo(b.mastery));
+    final focus = attention.firstOrNull ?? suggestions.firstOrNull;
+    final message = [
+      if (last != null && before != null)
+        last > before
+            ? 'Seus acertos subiram de $before% na semana passada para $last% nesta semana.'
+            : 'Você teve $before% de acertos na semana passada e $last% nesta semana.'
+      else if (overall.total == 0)
+        'Vamos fazer uma rodada para descobrir por onde seguir?'
+      else if (overall.total == overall.correct)
+        'Até aqui, todas as suas respostas estão certas.'
+      else
+        'Ainda é cedo para comparar as semanas.',
+      if (attention.isNotEmpty)
+        'Vale revisar ${focus!.name}. Foram ${focus.score.confidentCorrect} acertos sem chute em ${focus.score.total} respostas.'
+      else if (overall.total > 0 && overall.guesses > 0)
+        'Que tal rever as questões em que você chutou?'
+      else if (overall.total > 0 && overall.correct < overall.total)
+        'Vamos praticar o que ficou em dúvida?',
+    ].join(' ');
+    return (message: message, focus: focus);
+  }
+}

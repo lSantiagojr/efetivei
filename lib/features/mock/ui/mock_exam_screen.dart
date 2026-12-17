@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/adaptive_layout.dart';
 import '../../../app/theme/motion.dart';
 import '../../../app/theme/ritmo_tokens.dart';
+import '../../../app/widgets/action_button.dart';
 import '../../../app/widgets/option_tile.dart';
 import '../../../app/widgets/smooth_progress.dart';
 
@@ -248,7 +249,7 @@ class _MockExamScreenState extends State<MockExamScreen>
             onPressed: () => Navigator.pop(c, false),
             child: const Text('Voltar à prova'),
           ),
-          FilledButton(
+          ActionButton(
             onPressed: () => Navigator.pop(c, true),
             child: const Text('Finalizar'),
           ),
@@ -361,7 +362,7 @@ class _MockExamScreenState extends State<MockExamScreen>
                     children: [
                       const Text('Não foi possível abrir as questões.'),
                       const SizedBox(height: 12),
-                      FilledButton(
+                      ActionButton(
                         onPressed: () {
                           setState(() => _failed = false);
                           _load();
@@ -486,14 +487,14 @@ class _MockExamScreenState extends State<MockExamScreen>
         ],
       ),
       const SizedBox(height: 16),
-      FilledButton.icon(
+      ActionButton(
         onPressed: _finishing
             ? null
             : _expired
             ? () => _finish(timedOut: true)
             : _askFinish,
         icon: const Icon(Icons.flag_outlined),
-        label: const Text('Finalizar prova'),
+        child: const Text('Finalizar prova'),
       ),
     ];
   }

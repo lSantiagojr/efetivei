@@ -29,6 +29,13 @@ class ContentPicker extends StatefulWidget {
 }
 
 class _ContentPickerState extends State<ContentPicker> {
+  final search = TextEditingController();
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
   String query = '';
   late Map<String, String> labels;
   late Map<String, Set<String>> topics;
@@ -110,6 +117,7 @@ class _ContentPickerState extends State<ContentPicker> {
             0,
           ),
           child: TextField(
+            controller: search,
             decoration: const InputDecoration(
               labelText: 'Buscar conteúdo',
               prefixIcon: Icon(Icons.search),
@@ -144,11 +152,24 @@ class _ContentPickerState extends State<ContentPicker> {
                   ),
                 ],
               ),
-              if (subjects.isEmpty)
+              if (subjects.isEmpty) ...[
                 const Text('Ainda não há matérias disponíveis.'),
+                TextButton(
+                  onPressed: () => Navigator.maybePop(context),
+                  child: const Text('Voltar à seleção'),
+                ),
+              ],
               if (subjects.isNotEmpty &&
-                  visibleTopics.values.every((topics) => topics.isEmpty))
+                  visibleTopics.values.every((topics) => topics.isEmpty)) ...[
                 const Text('Nenhuma matéria ou assunto com essa busca.'),
+                TextButton(
+                  onPressed: () {
+                    search.clear();
+                    setState(() => query = '');
+                  },
+                  child: const Text('Limpar busca'),
+                ),
+              ],
               for (final id in subjects)
                 if (visibleTopics[id] case final List<String> visible
                     when visible.isNotEmpty)

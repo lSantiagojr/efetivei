@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/motion.dart';
 import '../../../app/theme/ritmo_tokens.dart';
+import '../../../app/widgets/action_button.dart';
 import '../../../app/widgets/app_panel.dart';
 import '../../../app/widgets/icon_badge.dart';
 import '../../../app/widgets/option_tile.dart';
@@ -99,6 +100,37 @@ class _StatsScreenState extends State<StatsScreen> {
     ),
   );
 
+  Widget _reading(({String message, SubjectStats? focus}) reading) {
+    final focus = reading.focus;
+    final session = StudyScope.of(context);
+    final name = session.hasOwnName
+        ? session.name.trim().split(RegExp(r'\s+')).first
+        : '';
+    final message = reading.message;
+
+    return AppPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            name.isEmpty
+                ? message
+                : '$name, ${message[0].toLowerCase()}${message.substring(1)}',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
+          ActionButton(
+            onPressed: () => _practice(focus?.practiceKey),
+            child: Text(
+              focus == null ? 'Escolher matéria' : 'Praticar ${focus.name}',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -148,6 +180,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   const Text('Não foi possível carregar suas respostas.'),
                   retry(),
                 ] else if (report case final data?) ...[
+                  _reading(data.reading),
                   _Summary(
                     data.overall,
                     data.subjects.isEmpty
@@ -158,7 +191,7 @@ class _StatsScreenState extends State<StatsScreen> {
                     note(
                       'Escolha as matérias do seu objetivo para receber sugestões.',
                     ),
-                    FilledButton(
+                    ActionButton(
                       onPressed: () => _visit(openGoalForm(context)),
                       child: const Text('Definir objetivo'),
                     ),
@@ -202,8 +235,13 @@ class _StatsScreenState extends State<StatsScreen> {
                           ),
                         ),
                       ),
-                  ] else
+                  ] else ...[
                     note('Ainda não há questões para estas matérias.'),
+                    TextButton(
+                      onPressed: () => _visit(openGoalForm(context)),
+                      child: const Text('Ajustar matérias'),
+                    ),
+                  ],
                   if (data.subjects.isNotEmpty) ...[
                     heading('Matérias do objetivo'),
                     _Group([

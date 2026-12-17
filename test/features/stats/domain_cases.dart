@@ -1,3 +1,4 @@
+import 'package:efetivei/features/stats/domain/companion.dart';
 import 'package:efetivei/features/goal/domain/goal.dart';
 import 'package:efetivei/features/stats/domain/study_stats.dart';
 
@@ -44,7 +45,103 @@ void check(Object? actual, Object? expected) {
   }
 }
 
+Attempt attempt(int age, bool right) => (
+  date: today.subtract(Duration(days: age)),
+  subject: 'pt',
+  topic: 'Crase',
+  right: right,
+);
 final cases = <String, void Function()>{
+  'pessoa nova, primeiro nome e variação no mesmo dia': () {
+    final first = Companion.choose(
+      now: DateTime(2026, 1, 5, 9),
+      name: 'Ana Luz',
+      attempts: [],
+    );
+    check(first.greeting, 'Bom dia, Ana');
+    check(first.action, NextStudy.choose);
+    check(
+      {
+        for (var i = 0; i < 16; i++)
+          Companion.choose(now: today, attempts: [], visit: i).message,
+      }.length,
+      16,
+    );
+  },
+  'retomada após dias sem cobrança antes das revisões': () {
+    final voice = Companion.choose(
+      now: today,
+      attempts: [attempt(4, false)],
+      reviews: 1,
+    );
+    check(voice.action, NextStudy.short);
+    check(voice.message.contains('de novo'), true);
+  },
+  'sem prova marcada e com sequência': () {
+    final voice = Companion.choose(
+      now: today,
+      attempts: [attempt(0, true), attempt(1, true)],
+    );
+    check(voice.context, 'Você estudou 2 dias seguidos.');
+  },
+  'erros recorrentes filtram assunto e ignoram a semana anterior': () {
+    final attempts = [attempt(1, false), attempt(2, false), attempt(7, false)];
+    final voice = Companion.choose(now: today, attempts: attempts);
+    check(voice.action, NextStudy.focus);
+    check(voice.topic, 'Crase');
+    check(voice.subject, 'pt');
+    check(voice.message.contains('2 vezes'), true);
+    check(
+      Companion.choose(now: today, attempts: attempts, reviews: 2).action,
+      NextStudy.review,
+    );
+  },
+  'evolução só com amostras suficientes nas duas semanas': () {
+    final attempts = [
+      for (var i = 0; i < 10; i++) attempt(7, i < 5),
+      for (var i = 0; i < 10; i++) attempt(0, true),
+    ];
+    check(
+      Companion.choose(
+        now: today,
+        attempts: attempts,
+      ).message.contains('50% para 100%'),
+      true,
+    );
+    attempts.removeLast();
+    check(
+      Companion.choose(now: today, attempts: attempts).message.contains('%'),
+      false,
+    );
+  },
+  'dados indisponíveis não pressupõem primeiro acesso': () {
+    final voice = Companion.choose(now: today);
+    check(voice.action, NextStudy.short);
+    check(voice.context, '');
+    check(voice.message.endsWith('?'), true);
+    check(
+      Companion.choose(now: today, exam: DateTime(2026, 1, 6)).context,
+      'A prova é amanhã.',
+    );
+  },
+  'sessões preservam minutos e não passam de 50': () {
+    check(studySessions(315).join(','), '50,50,50,50,50,50,15');
+    check(studySessions(100).join(','), '50,50');
+    check(studySessions(1).single, 1);
+  },
+  'leitura semanal compara desempenho e sugere matéria disponível': () {
+    final report = calculate([
+      for (var i = 0; i < 10; i++)
+        answer(day: DateTime(2026, 1, 1), selected: i < 5 ? 'A' : 'B'),
+      for (var i = 0; i < 10; i++) answer(),
+    ]);
+    check(
+      report.reading.message.contains('50% na semana passada para 100%'),
+      true,
+    );
+    check(report.reading.focus?.practiceKey, 'pt');
+  },
+
   'matéria criada pelo edital usa as respostas do banco ligado': () {
     final report = calculate(
       [answer(), answer(subject: 'mat')],

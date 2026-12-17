@@ -5,6 +5,9 @@ class BankPracticeScreen extends StatefulWidget {
     super.key,
     this.subjects = const [],
     this.mode = 'practice',
+    this.quick = false,
+    this.timed = false,
+    this.pickFirst = false,
     this.crase = false,
     this.strictTopic = false,
     this.initialSubject,
@@ -13,7 +16,7 @@ class BankPracticeScreen extends StatefulWidget {
 
   final List<String> subjects;
   final String mode;
-  final bool crase, strictTopic;
+  final bool quick, timed, pickFirst, crase, strictTopic;
   final String? initialSubject, initialTopic;
 
   @override
@@ -36,6 +39,17 @@ class _BankPracticeState extends State<BankPracticeScreen> {
     PracticeFilter.multiple: 'Múltipla escolha',
     PracticeFilter.trueFalse: 'Certo ou errado',
   };
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.quick) _quantity = 5;
+    if (widget.timed) {
+      _correction = CorrectionMode.atEnd;
+      _minutes = 10;
+      _timeInput = '10';
+    }
+  }
 
   String? get _initialSubject => widget.crase ? 'pt' : widget.initialSubject;
   String? get _initialTopic => widget.crase ? 'Crase' : widget.initialTopic;
@@ -62,9 +76,22 @@ class _BankPracticeState extends State<BankPracticeScreen> {
                 topic: _initialTopic,
               )
             : PracticeQueue(value, widget.mode, widget.subjects);
+        if (_queue == null && q.rows.isNotEmpty) {
+          if (widget.pickFirst) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _pick(q, q.rows);
+            });
+          } else if (widget.quick &&
+              _initialSubject == null &&
+              q.preferred.isNotEmpty) {
+            _selection = ContentSelection.all(q.preferred);
+          }
+        }
         _queue = q;
         final subject = _initialSubject, topic = _initialTopic;
-        _selection ??= subject == null
+        _selection ??= widget.pickFirst
+            ? ContentSelection.all(const <String>[])
+            : subject == null
             ? ContentSelection.all(q.subjects.keys)
             : ContentSelection({
                 subject: topic == null ? null : {topic},
@@ -99,7 +126,7 @@ class _BankPracticeState extends State<BankPracticeScreen> {
               padding: const EdgeInsets.symmetric(
                 horizontal: RitmoTokens.pageInset,
               ),
-              child: FilledButton(
+              child: ActionButton(
                 style: _touch,
                 onPressed: () => Navigator.pop(context, choice),
                 child: const Text('Usar seleção'),
@@ -332,13 +359,28 @@ class _BankPracticeState extends State<BankPracticeScreen> {
                 : 'Sem questões nesta seleção. Altere o conteúdo ou os filtros.',
           ),
       ], color: c.colors.primaryContainer),
-      if (!widget.strictTopic)
+      if (pool.isEmpty && (widget.strictTopic || q.rows.isEmpty))
+        c.action(
+          widget.mode == 'practice' && !widget.strictTopic
+              ? 'Voltar'
+              : 'Abrir banco de questões',
+          () {
+            if (widget.mode == 'practice' && !widget.strictTopic) {
+              Navigator.pop(c);
+            } else {
+              c.push(const BankPracticeScreen());
+            }
+          },
+          soft: true,
+        ),
+      if (!widget.strictTopic && q.rows.isNotEmpty)
         OutlinedButton(
           style: _touch,
           onPressed: () => _pick(q, available),
           child: const Text('Escolher matérias e assuntos'),
         ),
       if (widget.strictTopic && _initialTopic != null) c.hint(_initialTopic!),
+      if (pool.isNotEmpty) c.hint('Desafio da rodada · acertar todas'),
       c.label('Quantidade'),
       Wrap(
         spacing: 8,
@@ -460,7 +502,7 @@ class _BankPracticeState extends State<BankPracticeScreen> {
           ),
           child: SizedBox(
             width: double.infinity,
-            child: FilledButton(
+            child: ActionButton(
               style: _touch,
               onPressed: count > 0 && minutesValid && !_playing
                   ? () => _play(pool, count)

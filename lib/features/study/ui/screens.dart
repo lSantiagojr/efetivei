@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import '../../../app/widgets/action_button.dart';
+import '../../stats/domain/companion.dart';
+
 import 'package:uuid/uuid.dart';
 
 import '../../../core/actions/actions.dart';
@@ -183,9 +186,7 @@ extension _Look on BuildContext {
     );
     return SizedBox(
       width: double.infinity,
-      child: soft
-          ? FilledButton.tonal(onPressed: tap, child: body)
-          : FilledButton(onPressed: tap, child: body),
+      child: ActionButton(tonal: soft, onPressed: tap, child: body),
     );
   }
 

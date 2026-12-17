@@ -116,6 +116,8 @@ void main() {
       tester.view.physicalSize = const Size(320, 720);
       addTearDown(tester.view.reset);
       await showStats(tester, count: 10, brightness: brightness, scale: 2);
+      expect(find.textContaining('Vale revisar'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Chutes: 1 · Certos: 1'), 160);
       expect(find.text('Chutes: 1 · Certos: 1'), findsOneWidget);
       await tester.scrollUntilVisible(find.byType(OptionTile), 180);
       expect(
@@ -150,6 +152,7 @@ void main() {
   testWidgets('histórico vazio oferece o primeiro treino', (tester) async {
     await showStats(tester, count: 0, brightness: Brightness.dark, scale: 1);
     expect(find.textContaining('Responda no treino'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Primeiro treino'), 120);
     expect(find.text('Primeiro treino'), findsOneWidget);
     expect(find.textContaining('%'), findsNothing);
   });

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/adaptive_layout.dart';
 import '../../../app/theme/ritmo_tokens.dart';
+import '../../../app/widgets/action_button.dart';
 import '../../../app/widgets/app_panel.dart';
 import '../../../app/widgets/option_tile.dart';
 import '../../mock/ui/mock_format.dart' show formatClock;
@@ -302,7 +303,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
                     liveRegion: true,
                     child: const Text('A entrega não foi salva.'),
                   ),
-                  FilledButton(
+                  ActionButton(
                     style: _touch,
                     onPressed: _deliver,
                     child: const Text('Tentar entregar de novo'),
@@ -422,7 +423,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
                   ),
                 )
               else if (_immediate)
-                FilledButton(
+                ActionButton(
                   style: _touch,
                   onPressed: entry.choice == null || _locked ? null : _confirm,
                   child: Text(_saving ? 'Salvando…' : 'Confirmar resposta'),
@@ -481,7 +482,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
             if (hasImprove) Text('A melhorar · ${improve.label}'),
             const SizedBox(height: 12),
             if (_round.incorrectIds.isNotEmpty)
-              FilledButton(
+              ActionButton(
                 style: _touch,
                 onPressed: () =>
                     Navigator.pop(context, RoundNext.retryIncorrect),

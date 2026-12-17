@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/ritmo_tokens.dart';
+import '../../../app/widgets/action_button.dart';
 import '../../../app/widgets/app_panel.dart';
 import '../../../app/widgets/smooth_progress.dart';
 
@@ -8,6 +9,7 @@ import '../../../core/actions/actions.dart';
 import '../../goal/ui/goal_scope.dart';
 import '../../questions/data/practice_store.dart';
 import '../../questions/domain/practice_queue.dart' show PracticeQuestion;
+import '../../questions/ui/round_ending.dart';
 import '../../study/ui/study_scope.dart';
 import '../domain/mock_exam.dart';
 import 'mock_format.dart';
@@ -33,7 +35,7 @@ class MockResultScreen extends StatefulWidget {
 
 class _MockResultScreenState extends State<MockResultScreen> {
   PracticeSnapshot? _bank;
-  bool _loaded = false;
+  bool _loaded = false, _failed = false;
 
   @override
   void initState() {
@@ -54,11 +56,14 @@ class _MockResultScreenState extends State<MockResultScreen> {
   }
 
   Future<void> _load() async {
+    if (_failed) setState(() => _failed = false);
     final result = await StudyScope.of(context).registry
         .run('practice.open', true);
     if (!mounted) return;
     if (result case ActionSuccess(:final value)) {
       setState(() => _bank = value as PracticeSnapshot);
+    } else {
+      setState(() => _failed = true);
     }
   }
 
@@ -72,7 +77,8 @@ class _MockResultScreenState extends State<MockResultScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tokens = RitmoTokens.of(context);
+    final profile = StudyScope.of(context);
+    final photo = profile.avatar;
     final session = widget.session, result = MockResult(session);
     final total = result.total, minimums = result.reachedMinimums;
     final review = [
@@ -128,13 +134,16 @@ class _MockResultScreenState extends State<MockResultScreen> {
                 const SizedBox(height: 8),
                 AppPanel(
                   margin: EdgeInsets.zero,
-                  color: tokens.highlight,
                   radius: RitmoTokens.highlightRadius,
-                  child: Text(
-                    '${total.correct} de ${total.total} acertos',
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      color: tokens.onHighlight,
-                    ),
+                  child: RoundEnding(
+                    correct: total.correct,
+                    total: total.total,
+                    goalReached: minimums ?? false,
+                    fresh: widget.fresh,
+                    firstName: profile.hasOwnName
+                        ? profile.name.trim().split(RegExp(r'\s+')).first
+                        : null,
+                    avatar: photo == null ? null : MemoryImage(photo),
                   ),
                 ),
                 if (minimums != null) ...[
@@ -152,6 +161,37 @@ class _MockResultScreenState extends State<MockResultScreen> {
                     style: theme.textTheme.bodySmall,
                   ),
                 ],
+                stat(
+                  Icons.timer_outlined,
+                  'Tempo: ${formatClock(session.elapsedSeconds)}',
+                ),
+                const SizedBox(height: 16),
+                if (review.isEmpty)
+                  ActionButton(
+                    onPressed: () => Navigator.maybePop(context),
+                    child: const Text('Voltar aos simulados'),
+                  )
+                else if (_failed) ...[
+                  const Text(
+                    'Não consegui abrir os comentários. Vamos tentar de novo?',
+                  ),
+                  ActionButton(
+                    onPressed: _load,
+                    child: const Text('Recarregar questões'),
+                  ),
+                ] else
+                  ActionButton(
+                    onPressed: _bank == null
+                        ? null
+                        : () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  _ReviewScreen(entries: review, bank: _bank!),
+                            ),
+                          ),
+                    icon: const Icon(Icons.fact_check_outlined),
+                    child: const Text('Revisar erros'),
+                  ),
                 section('Por bloco'),
                 for (final (block, tally) in result.blocks)
                   _BlockRow(block: block, tally: tally),
@@ -162,30 +202,11 @@ class _MockResultScreenState extends State<MockResultScreen> {
                     '${_subject(key)}: ${value.correct} de ${value.total}',
                   ),
                 section('Resumo'),
-                stat(
-                  Icons.timer_outlined,
-                  'Tempo: ${formatClock(session.elapsedSeconds)}',
-                ),
                 stat(Icons.cancel_outlined, 'Erros: ${total.wrong}'),
                 stat(Icons.crop_square, 'Em branco: ${total.blank}'),
                 stat(Icons.help_outline, 'Chutes: ${total.guessed}'),
                 stat(Icons.check, 'Chutes certos: ${total.guessedCorrect}'),
                 stat(Icons.block, 'Anuladas: ${total.annulled}'),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: review.isEmpty || _bank == null
-                      ? null
-                      : () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) =>
-                                _ReviewScreen(entries: review, bank: _bank!),
-                          ),
-                        ),
-                  icon: const Icon(Icons.fact_check_outlined),
-                  label: Text(
-                    review.isEmpty ? 'Sem erros para revisar' : 'Revisar erros',
-                  ),
-                ),
               ],
             ),
           ),

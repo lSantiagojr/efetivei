@@ -9,11 +9,123 @@ Widget _avatar(Uint8List? image, [double size = 40]) => ClipOval(
   ),
 );
 
-class _Home extends StatelessWidget {
+class _Home extends StatefulWidget {
   const _Home();
+  @override
+  State<_Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<_Home> {
+  List<Attempt>? history;
+  DateTime? day;
+  int visit = 0;
+  bool active = false, expanded = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    final today = planDay(context.s.now());
+    if (visible && (!active || day != today)) {
+      final session = context.s;
+      final stamp = today.toIso8601String();
+      final resume = session.text('companionDay') == stamp
+          ? session.count('companionVisit')
+          : 0;
+      visit = day == today ? visit + 1 : resume;
+      if (session.registry.names.contains('study.select')) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !active || day != today) return;
+          session.update({'companionDay': stamp, 'companionVisit': visit + 1});
+        });
+      }
+      day = today;
+      _refresh();
+    }
+    active = visible;
+  }
+
+  Future<void> _refresh() async {
+    final request = visit;
+    final result = await context.s.registry.run('practice.open', true);
+    if (!mounted || request != visit) return;
+    setState(() {
+      history = switch (result) {
+        ActionSuccess(:final PracticeSnapshot value) => [
+          for (final a in value.attempts)
+            (
+              date: DateTime.fromMillisecondsSinceEpoch(a.answeredMillis),
+              subject: value.byId[a.questionId]?.subjectKey ?? '',
+              topic: value.byId[a.questionId]?.topic ?? '',
+              right: a.selected == a.expected,
+            ),
+        ],
+        _ => null,
+      };
+    });
+  }
+
+  Future<void> _train({
+    bool timed = false,
+    bool pick = false,
+    Companion? focus,
+  }) async {
+    List<String> ids;
+    try {
+      ids = await _bankSubjects(context);
+    } on Exception {
+      ids = const [];
+      if (mounted) {
+        context.message(
+          'Não consegui filtrar pelo objetivo. Escolha entre todas as matérias.',
+        );
+      }
+    }
+    if (!mounted) return;
+    await context.push(
+      BankPracticeScreen(
+        subjects: ids,
+        quick: !pick,
+        timed: timed,
+        pickFirst: pick,
+        initialSubject: focus?.subject,
+        initialTopic: focus?.topic,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context, s = c.s, now = s.now();
+    final reviews = s.planner
+        .onDay(planDay(now))
+        .where(
+          (b) =>
+              b.activity == StudyActivity.review &&
+              b.state != CalendarBlockState.completed,
+        )
+        .toList();
+    final voice = Companion.choose(
+      now: now.toLocal(),
+      name: s.hasOwnName ? s.name : null,
+      exam: GoalScope.of(c).goal?.examDate,
+      activity: s.recentActivity.map((a) => a.startedAt.toLocal()),
+      attempts: history,
+      reviews: reviews.length,
+      visit: visit,
+    );
+    final artStyle = c.tt.headlineSmall?.copyWith(color: Illustration.white);
+    Widget option(
+      IconData icon,
+      String title,
+      String details,
+      VoidCallback tap,
+    ) => Semantics(
+      button: true,
+      child: PressFeedback(
+        onPressed: tap,
+        builder: (press) => c.line(icon, title, details, tap: press),
+      ),
+    );
     return c.list([
       Row(
         children: [
@@ -34,7 +146,7 @@ class _Home extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      s.hasOwnName ? 'Olá, ${s.name}' : 'Olá!',
+                      'Hoje',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: c.tt.titleMedium,
@@ -60,32 +172,115 @@ class _Home extends StatelessWidget {
         [
           Stack(
             children: [
-              SizedBox(
-                width: double.infinity,
-                height: 164,
+              Positioned.fill(
                 child: SvgPicture.asset(
                   'assets/ritmo.svg',
                   fit: BoxFit.cover,
                   alignment: Alignment.bottomRight,
                 ),
               ),
-              Positioned(
-                left: 18,
-                top: 16,
-                child: Text(
-                  'Hoje',
-                  style: c.tt.headlineMedium?.copyWith(
-                    color: Illustration.white,
+              Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(minHeight: 164),
+                padding: const EdgeInsets.fromLTRB(18, 16, 36, 44),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      c.colors.scrim.withValues(alpha: .62),
+                      c.colors.scrim.withValues(alpha: .32),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(voice.greeting, style: artStyle),
+                    if (voice.context.isNotEmpty)
+                      Text(
+                        voice.context,
+                        style: c.tt.bodyMedium?.copyWith(
+                          color: Illustration.white,
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ],
           ),
-          const Padding(padding: EdgeInsets.all(16), child: _TodayPlan()),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(voice.message, style: c.tt.titleMedium),
+                gap,
+                c.action(
+                  voice.action == NextStudy.review
+                      ? 'Abrir revisão'
+                      : 'Começar por aqui',
+                  () {
+                    if (voice.action == NextStudy.review) {
+                      _startBlock(c, reviews.first);
+                    } else {
+                      _train(
+                        focus: voice,
+                        pick: voice.action == NextStudy.choose,
+                      );
+                    }
+                  },
+                ),
+                Semantics(
+                  expanded: expanded,
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
+                    onPressed: () => setState(() => expanded = !expanded),
+                    child: const Text(
+                      'Hoje quero outra coisa',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+                if (expanded) ...[
+                  option(
+                    Icons.timer_outlined,
+                    'Tenho 10 minutos',
+                    'Até cinco questões com tempo total',
+                    () => _train(timed: true),
+                  ),
+                  rule,
+                  option(
+                    Icons.tune,
+                    'Quero escolher a matéria',
+                    'Escolha também os assuntos',
+                    () => _train(pick: true),
+                  ),
+                  rule,
+                  option(
+                    Icons.assignment_outlined,
+                    'Quero me testar',
+                    'Simulado com tempo total',
+                    () => _openMock(c),
+                  ),
+                  rule,
+                  option(
+                    Icons.people_outline,
+                    'Estudar com a turma',
+                    'Entre em uma sala ou crie a sua',
+                    () => GoRouter.of(c).go('/salas'),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
         padding: EdgeInsets.zero,
         radius: RitmoTokens.heroRadius,
       ),
+      c.panel([const _TodayPlan()]),
       const _GoalCard(),
     ]);
   }

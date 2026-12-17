@@ -42,7 +42,10 @@ String _span(int minutes) => minutes < 60
 
 String _details(StudyCalendarBlock b) => [
   ?b.topic,
-  _span(b.minutes),
+  if (b.minutes <= 50)
+    _span(b.minutes)
+  else
+    '${studySessions(b.minutes).length} sessões de até 50 min',
   if (b.state == CalendarBlockState.fixed) 'Fixado',
   if (b.state == CalendarBlockState.completed) 'Concluído',
 ].join(' · ');
@@ -83,6 +86,8 @@ class _TodayPlan extends StatelessWidget {
             style: c.tt.titleLarge,
           ),
           gap,
+          if (planner.failed)
+            const Text('Não consegui abrir seu plano. Vamos tentar de novo?'),
           const _PlanControl(),
         ] else ...[
           c.hint(
@@ -396,6 +401,12 @@ class _Trail extends StatelessWidget {
                           children: [
                             Text(_blockTitle(c, b), style: c.tt.titleSmall),
                             c.hint(_summary(b)),
+                            if (b.minutes > 50)
+                              _SessionSteps(
+                                block: b,
+                                complete: done(i),
+                                key: ValueKey(b),
+                              ),
                           ],
                         ),
                       ),
@@ -410,6 +421,67 @@ class _Trail extends StatelessWidget {
               ),
             ],
           ),
+      ],
+    );
+  }
+}
+
+// As marcações acompanham a tela. Só a ação do bloco altera o plano.
+class _SessionSteps extends StatefulWidget {
+  const _SessionSteps({super.key, required this.block, required this.complete});
+  final StudyCalendarBlock block;
+  final bool complete;
+  @override
+  State<_SessionSteps> createState() => _SessionStepsState();
+}
+
+class _SessionStepsState extends State<_SessionSteps> {
+  @override
+  Widget build(BuildContext c) {
+    final b = widget.block;
+    final parts = studySessions(b.minutes);
+    final key = (
+      b.date,
+      b.startMinute,
+      b.subjectKey,
+      b.activity,
+      b.topic,
+      b.minutes,
+    );
+    final storage = PageStorage.of(c);
+    final count = widget.complete
+        ? parts.length
+        : storage.readState(c, identifier: key) as int? ?? 0;
+    void mark(int n) =>
+        setState(() => storage.writeState(c, n, identifier: key));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        gap,
+        Text('$count de ${parts.length} sessões', style: c.tt.titleSmall),
+        SmoothProgress(
+          count / parts.length,
+          label: 'Sessões de ${_blockTitle(c, b)}',
+        ),
+        if (!widget.complete) ...[
+          if (count < parts.length)
+            c.action(
+              'Concluir sessão ${count + 1} · ${parts[count]} min',
+              () => mark(count + 1),
+              soft: true,
+            )
+          else
+            c.action('Concluir bloco', () => _blockActions(c, b)),
+          if (count > 0)
+            TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: () => mark(count - 1),
+              child: const Text('Desfazer última sessão'),
+            ),
+          c.hint(
+            'Marcações só nesta tela. Conclua o bloco para registrar no plano.',
+          ),
+        ],
       ],
     );
   }

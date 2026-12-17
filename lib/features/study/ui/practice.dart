@@ -17,23 +17,15 @@ class _Practice extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context, tools = entries('TOOLS');
     final look = RitmoTokens.of(c);
-    Widget tile(int i) => AppPanel(
-      margin: EdgeInsets.zero,
-      onTap: () => _tool(c, i),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          c.iconBox(_icons[i], i),
-          gap,
-          Text(tools[i]['n'], style: c.tt.titleMedium),
-          c.hint(tools[i]['d']),
-        ],
-      ),
+    Widget tile(int i) => c.panel(
+      [c.line(_icons[i], tools[i]['n'], tools[i]['d'], i: i)],
+      tap: () => _tool(c, i),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
     );
     return c.list([
       c.heading('Praticar'),
       c.panel(
-        tap: () => _tool(c, 0),
+        tap: () => _tool(c, 0, pick: true),
         color: look.highlight,
         radius: RitmoTokens.highlightRadius,
         padding: const EdgeInsets.all(20),
@@ -45,12 +37,12 @@ class _Practice extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Banco de questões',
+                      'Escolher o que estudar',
                       style: c.tt.titleLarge?.copyWith(color: look.onHighlight),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Treinar por matéria e consultar histórico',
+                      'Matérias, assuntos e quantidade',
                       style: c.tt.bodyMedium?.copyWith(color: look.onHighlight),
                     ),
                   ],
@@ -62,24 +54,12 @@ class _Practice extends StatelessWidget {
           ),
         ],
       ),
-      for (int i = 0; i < 8; i += 2) ...[
-        if (MediaQuery.textScalerOf(c).scale(14) > 22) ...[
-          tile(i),
-          gap,
-          tile(i + 1),
-        ] else
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: tile(i)),
-                gapX,
-                Expanded(child: tile(i + 1)),
-              ],
-            ),
-          ),
-        gap,
-      ],
+      c.label('Quero praticar'),
+      for (final i in [0, 3, 6]) tile(i),
+      c.label('Quero me testar'),
+      for (final i in [1, 4]) tile(i),
+      c.label('Quero revisar'),
+      for (final i in [5, 7, 2]) tile(i),
     ]);
   }
 }
@@ -96,7 +76,7 @@ Future<List<String>> _bankSubjects(BuildContext c) async {
   return {for (final ids in links.values) ...ids}.toList();
 }
 
-Future<void> _tool(BuildContext c, int i) async {
+Future<void> _tool(BuildContext c, int i, {bool pick = false}) async {
   // O simulado personalizado depende do objetivo; a prova real, não.
   if (i == 1 &&
       !await ensureGoal(c, const [
@@ -109,7 +89,7 @@ Future<void> _tool(BuildContext c, int i) async {
   switch (i) {
     case 0:
       final ids = await _bankSubjects(c);
-      if (c.mounted) c.push(BankPracticeScreen(subjects: ids));
+      if (c.mounted) c.push(BankPracticeScreen(subjects: ids, pickFirst: pick));
     case 1:
       await _openMock(c);
     case 2:
@@ -172,9 +152,12 @@ class _CardsState extends State<_Cards> {
     return Scaffold(
       appBar: AppBar(title: const Text('Flashcards')),
       body: c.list([
-        if (deck.isEmpty)
-          const Text('Sem cartões disponíveis para este assunto.')
-        else if (i == deck.length) ...[
+        if (deck.isEmpty) ...[
+          const Text(
+            'Ainda não há cartões para esse assunto. Quer tentar questões?',
+          ),
+          c.action('Escolher matéria', () => _tool(c, 0, pick: true)),
+        ] else if (i == deck.length) ...[
           c.heading('$ok de $i lembrados'),
           c.action(
             'Nova rodada',

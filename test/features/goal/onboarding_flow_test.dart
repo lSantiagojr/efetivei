@@ -396,7 +396,12 @@ void main() {
       await tap(tester, find.text('Concluir'));
       expect(tester.takeException(), isNull);
 
-      expect(find.text('Olá, Ana'), findsOneWidget);
+      expect(
+        find.textContaining(
+          RegExp(r'^(Olá|Bom dia|Boa tarde|Boa noite), Ana$'),
+        ),
+        findsOneWidget,
+      );
       await tester.scrollUntilVisible(find.text('INSS'), 200);
       expect(find.text('Ainda sem edital · Cebraspe'), findsOneWidget);
       final repo = GoalRepository(store, DateTime.now);
@@ -425,6 +430,9 @@ void main() {
     await tester.runAsync(() => store.saveSetting('onboarding', 'skipped'));
     await open(tester, 390);
     expect(find.text('Como podemos te chamar?'), findsNothing);
-    expect(find.text('Olá!'), findsOneWidget);
+    expect(
+      find.textContaining(RegExp(r'^(Olá|Bom dia|Boa tarde|Boa noite)!$')),
+      findsOneWidget,
+    );
   });
 }

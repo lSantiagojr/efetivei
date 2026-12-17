@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/motion.dart';
+import 'press_feedback.dart';
 import '../theme/ritmo_tokens.dart';
 
 /// Superfície padrão do app. Com [onTap], responde ao toque com a tinta do
 /// Material e encolhe de leve.
-class AppPanel extends StatefulWidget {
+class AppPanel extends StatelessWidget {
   const AppPanel({
     super.key,
     required this.child,
@@ -31,42 +32,29 @@ class AppPanel extends StatefulWidget {
   final VoidCallback? onTap;
 
   @override
-  State<AppPanel> createState() => _AppPanelState();
-}
-
-class _AppPanelState extends State<AppPanel> {
-  bool pressed = false;
-
-  @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final border =
-        widget.borderColor ??
-        (widget.color == null ? colors.outlineVariant : null);
+        borderColor ?? (color == null ? colors.outlineVariant : null);
     return Padding(
-      padding: widget.margin,
-      child: AnimatedScale(
-        scale: pressed ? .98 : 1,
-        duration: Motion.of(context, Motion.fast),
-        curve: Motion.curve,
-        child: Material(
-          color: widget.color ?? colors.surfaceContainerLow,
+      padding: margin,
+      child: PressFeedback(
+        onPressed: onTap,
+        builder: (press) => Material(
+          color: color ?? colors.surfaceContainerLow,
           clipBehavior: Clip.antiAlias,
           animationDuration: Motion.of(context),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(widget.radius),
+            borderRadius: BorderRadius.circular(radius),
             side: border == null
                 ? BorderSide.none
-                : BorderSide(color: border, width: widget.borderWidth),
+                : BorderSide(color: border, width: borderWidth),
           ),
           child: InkWell(
-            onTap: widget.onTap,
-            onHighlightChanged: widget.onTap == null
-                ? null
-                : (value) => setState(() => pressed = value),
+            onTap: press,
             child: Padding(
-              padding: widget.padding,
-              child: SizedBox(width: double.infinity, child: widget.child),
+              padding: padding,
+              child: SizedBox(width: double.infinity, child: child),
             ),
           ),
         ),

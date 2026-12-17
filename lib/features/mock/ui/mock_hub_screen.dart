@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/ritmo_tokens.dart';
+import '../../../app/widgets/action_button.dart';
 import '../../../app/widgets/app_panel.dart';
 import '../../../app/widgets/option_tile.dart';
 
@@ -276,7 +277,7 @@ class _MockHubScreenState extends State<MockHubScreen> {
             onPressed: () => Navigator.pop(c, false),
             child: const Text('Manter'),
           ),
-          FilledButton(
+          ActionButton(
             onPressed: () => Navigator.pop(c, true),
             child: const Text('Descartar'),
           ),
@@ -313,7 +314,7 @@ class _MockHubScreenState extends State<MockHubScreen> {
                     children: [
                       const Text('Não foi possível abrir os simulados.'),
                       const SizedBox(height: 12),
-                      FilledButton(
+                      ActionButton(
                         onPressed: _load,
                         child: const Text('Tentar novamente'),
                       ),
@@ -361,12 +362,12 @@ class _MockHubScreenState extends State<MockHubScreen> {
         ),
       ),
       const SizedBox(height: 12),
-      FilledButton.icon(
+      ActionButton(
         onPressed: _preview == null || open != null || _starting
             ? null
             : _start,
         icon: const Icon(Icons.play_arrow),
-        label: Text(_starting ? 'Abrindo…' : 'Começar'),
+        child: Text(_starting ? 'Abrindo…' : 'Começar'),
       ),
       if (open != null)
         Padding(
@@ -410,7 +411,7 @@ class _MockHubScreenState extends State<MockHubScreen> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            FilledButton(
+            ActionButton(
               onPressed: () => _resume(open),
               child: const Text('Continuar'),
             ),
@@ -466,6 +467,13 @@ class _MockHubScreenState extends State<MockHubScreen> {
         const Text(
           'Ainda não há provas reais neste aparelho. Quando uma prova '
           'transcrita por inteiro for incluída, ela aparece aqui.',
+        ),
+        TextButton(
+          onPressed: () {
+            _path = _Path.custom;
+            _refresh();
+          },
+          child: const Text('Montar um simulado personalizado'),
         ),
       ];
     }
@@ -539,6 +547,24 @@ class _MockHubScreenState extends State<MockHubScreen> {
               : 'Não há questões das suas matérias neste aparelho para '
                     'montar este simulado.',
         ),
+        if (_previewFailed)
+          TextButton(
+            onPressed: _load,
+            child: const Text('Tentar montar de novo'),
+          )
+        else if (_goal != null && _path == _Path.custom)
+          TextButton(
+            onPressed: () => openGoalForm(context),
+            child: const Text('Ajustar matérias'),
+          )
+        else if (_path == _Path.real && _papers.isNotEmpty)
+          TextButton(
+            onPressed: () {
+              _path = _Path.custom;
+              _refresh();
+            },
+            child: const Text('Montar um simulado personalizado'),
+          ),
       ];
     }
     final counts = [
