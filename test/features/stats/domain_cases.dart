@@ -23,6 +23,7 @@ Answer answer({
 StudyStats calculate(
   List<Answer> answers, {
   Map<String, SubjectLevel> levels = const {'catalog:pt': SubjectLevel.medium},
+  Map<String, List<String>> links = const {},
 }) => StudyStats(
   today: today,
   levels: levels,
@@ -34,6 +35,7 @@ StudyStats calculate(
     'geo': 'Geografia',
   },
   answers: answers,
+  links: links,
 );
 
 void check(Object? actual, Object? expected) {
@@ -43,6 +45,20 @@ void check(Object? actual, Object? expected) {
 }
 
 final cases = <String, void Function()>{
+  'matéria criada pelo edital usa as respostas do banco ligado': () {
+    final report = calculate(
+      [answer(), answer(subject: 'mat')],
+      levels: const {'uuid-edital': SubjectLevel.medium},
+      links: const {
+        'uuid-edital': ['pt'],
+      },
+    );
+    final subject = report.subjects['uuid-edital']!;
+    check(subject.score.total, 1);
+    check(subject.practiceKey, 'pt');
+    check(report.overall.total, 1);
+    check(report.suggestions.single.practiceKey, 'pt');
+  },
   '9 respostas não dão percentual e 10 dão 70%': () {
     final samples = [
       for (var i = 0; i < 6; i++) answer(),

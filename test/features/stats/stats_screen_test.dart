@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:efetivei/app/widgets/option_tile.dart';
 import 'package:efetivei/core/actions/actions.dart';
 import 'package:efetivei/core/db/database.dart';
+import 'package:efetivei/features/catalog/data/catalog_asset.dart';
 import 'package:efetivei/features/goal/domain/goal.dart';
 import 'package:efetivei/features/goal/domain/goal_controller.dart';
 import 'package:efetivei/features/goal/ui/goal_scope.dart';
@@ -33,6 +34,8 @@ Future<void> showStats(
   required Brightness brightness,
   required double scale,
 }) async {
+  // Lido antes da tela: o asset grande não termina no relógio falso.
+  await tester.runAsync(loadExamCatalog);
   final date = DateTime(2026, 12, 15);
   final registry = ActionRegistry();
   final goals = GoalController(registry, _Source());
@@ -96,6 +99,10 @@ Future<void> showStats(
         ),
       ),
     ),
+  );
+  await tester.pumpAndSettle();
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 50)),
   );
   await tester.pumpAndSettle();
 }

@@ -8,9 +8,11 @@ import '../../../app/widgets/icon_badge.dart';
 import '../../../app/widgets/option_tile.dart';
 import '../../../app/widgets/smooth_progress.dart';
 import '../../../core/actions/actions.dart';
+import '../../catalog/data/catalog_asset.dart';
 import '../../goal/ui/goal_prompt.dart';
 import '../../goal/ui/goal_scope.dart';
 import '../../mock/domain/mock_exam.dart';
+import '../../planner/data/local_planning.dart' show bankSubjects;
 import '../../questions/data/practice_store.dart';
 import '../../study/ui/screens.dart' show BankPracticeScreen, StudyScope;
 import '../domain/stats_history.dart';
@@ -53,14 +55,26 @@ class _StatsScreenState extends State<StatsScreen> {
             _ => null,
           };
         }
+        final goal = goals.goal;
+        final catalog = goal == null ? null : await loadExamCatalog();
         if (!mounted) return;
         missingTimes = exams == null;
         report = StudyStats(
           today: session.now().toLocal(),
-          levels: goals.goal?.levels ?? const {},
+          levels: goal?.levels ?? const {},
           subjectName: goals.subjectName,
           bank: {for (final q in value.questions) q.subjectKey: q.subjectLabel},
           answers: historyAnswers(value, exams ?? const []),
+          links: goal == null || catalog == null
+              ? const {}
+              : bankSubjects(
+                  goal,
+                  catalog,
+                  customNames: {
+                    for (final id in goal.levels.keys)
+                      id: goals.subjectName(id),
+                  },
+                ),
         );
       } else {
         failed = true;
@@ -169,7 +183,7 @@ class _StatsScreenState extends State<StatsScreen> {
                             solid: index == 0,
                             size: 36,
                           ),
-                          onTap: () => _practice(subject.key),
+                          onTap: () => _practice(subject.practiceKey),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [

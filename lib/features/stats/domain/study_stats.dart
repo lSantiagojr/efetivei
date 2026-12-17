@@ -42,10 +42,13 @@ class Score {
 }
 
 class SubjectStats {
-  SubjectStats(this.key, this.name, this.level, this.available);
+  SubjectStats(this.key, this.name, this.level, this.practiceKey);
   final String key, name;
   final SubjectLevel level;
-  final bool available;
+
+  /// Matéria do banco que abre o treino; nula quando não há questões.
+  final String? practiceKey;
+  bool get available => practiceKey != null;
   final score = Score();
 
   // Chutes certos valem no placar, mas não como domínio para o plano.
@@ -66,7 +69,12 @@ class StudyStats {
     required String Function(String) subjectName,
     required Map<String, String> bank,
     required Iterable<Answer> answers,
+
+    /// Liga a matéria do objetivo às do banco (`bankSubjects`). Matéria de
+    /// edital lido tem código próprio e só casa com o banco por aqui.
+    Map<String, List<String>> links = const {},
   }) {
+    final byBank = <String, List<SubjectStats>>{};
     final monday = _monday(today);
     for (var i = 3; i >= 0; i--) {
       weeks[monday.subtract(Duration(days: 7 * i))] = Score();
@@ -74,24 +82,30 @@ class StudyStats {
     for (final entry in levels.entries) {
       final key = _key(entry.key);
       final label = subjectName(entry.key);
-      subjects[key] = SubjectStats(
+      final linked = {key, ...?links[entry.key]};
+      final subject = subjects[key] = SubjectStats(
         key,
         label == entry.key ? bank[key] ?? label : label,
         entry.value,
-        bank.containsKey(key),
+        linked.where(bank.containsKey).firstOrNull,
       );
+      for (final id in linked) {
+        (byBank[id] ??= []).add(subject);
+      }
     }
     for (final a in answers) {
       if (a.selected.isEmpty) continue;
-      final subject = subjects[a.subject];
-      if (subjects.isNotEmpty && subject == null) continue;
+      final matches = byBank[a.subject] ?? const <SubjectStats>[];
+      if (subjects.isNotEmpty && matches.isEmpty) continue;
       final mode = switch (a.mode) {
         'mock' => StudyMode.mock,
         'sala' => StudyMode.room,
         _ => StudyMode.practice,
       };
       overall._add(a);
-      subject?.score._add(a);
+      for (final subject in matches) {
+        subject.score._add(a);
+      }
       modes[mode]!._add(a);
       weeks[_monday(a.localDate)]?._add(a);
     }
