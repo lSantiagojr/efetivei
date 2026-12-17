@@ -231,99 +231,32 @@ class _Menu extends StatelessWidget {
 
 void _stats(BuildContext c) => c.push(const _Stats());
 
-class _Stats extends StatefulWidget {
+class _Stats extends StatelessWidget {
   const _Stats();
-  @override
-  State<_Stats> createState() => _StatsState();
-}
-
-class _StatsState extends State<_Stats> {
-  bool loading = false, loaded = false, failed = false;
-
-  /// Acertos e respostas por matéria, com o nome usado no banco.
-  Map<String, ({int right, int total})> bySubject = {};
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!loading && !loaded && !failed) _load();
-  }
-
-  Future<void> _load() async {
-    loading = true;
-    final result = await context.s.registry.run('practice.open', true);
-    if (!mounted) return;
-    setState(() {
-      loading = false;
-      if (result case ActionSuccess(:final PracticeSnapshot value)) {
-        loaded = true;
-        for (final a in value.attempts) {
-          // Questão deixada em branco no simulado não é resposta.
-          if (a.selected.isEmpty) continue;
-          final name = value.byId[a.questionId]?.subjectLabel ?? 'Outras';
-          final (:right, :total) = bySubject[name] ?? (right: 0, total: 0);
-          bySubject[name] = (
-            right: right + (a.selected == a.expected ? 1 : 0),
-            total: total + 1,
-          );
-        }
-      } else {
-        failed = true;
-      }
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
     final c = context, s = c.s, goals = GoalScope.of(c);
-    final (:right, :total) = bySubject.values.fold((
-      right: 0,
-      total: 0,
-    ), (sum, e) => (right: sum.right + e.right, total: sum.total + e.total));
-    final names = bySubject.keys.toList()..sort();
     final times = s.studyTotals;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Estatísticas')),
-      body: SafeArea(
-        child: c.list([
-          const StudySuggestions(),
-          c.label('Questões respondidas'),
-          if (failed)
-            c.hint('Não foi possível carregar suas respostas.')
-          else if (!loaded)
-            const LinearProgressIndicator()
-          else if (total == 0)
-            c.hint('Nenhuma ainda. Treinos e simulados aparecem aqui.')
-          else ...[
-            c.panel([
-              c.heading('$right de $total acertos'),
-              SmoothProgress(right / total),
-            ]),
-            for (final (i, name) in names.indexed)
-              c.line(
-                Icons.menu_book_outlined,
-                name,
-                '${bySubject[name]!.right} de ${bySubject[name]!.total} acertos',
-                i: i,
-              ),
-          ],
-          c.label('Flashcards'),
-          c.hint(
-            s.count('cards') == 0
-                ? 'Nenhum cartão revisado ainda.'
-                : '${s.count('remembered')} de ${s.count('cards')} lembrados',
+    return StatsScreen(
+      footer: [
+        const StudySuggestions(),
+        c.label('Flashcards'),
+        c.hint(
+          s.count('cards') == 0
+              ? 'Nenhum cartão revisado ainda.'
+              : '${s.count('remembered')} de ${s.count('cards')} lembrados',
+        ),
+        c.label('Estudo livre'),
+        if (times.isEmpty) c.hint('Nenhum tempo registrado ainda.'),
+        for (final (i, MapEntry(:key, :value)) in times.entries.indexed)
+          c.line(
+            Icons.timer_outlined,
+            goals.subjectName(key),
+            _clock(value),
+            i: i,
           ),
-          c.label('Estudo livre'),
-          if (times.isEmpty) c.hint('Nenhum tempo registrado ainda.'),
-          for (final (i, MapEntry(:key, :value)) in times.entries.indexed)
-            c.line(
-              Icons.timer_outlined,
-              goals.subjectName(key),
-              _clock(value),
-              i: i,
-            ),
-        ]),
-      ),
+      ],
     );
   }
 }

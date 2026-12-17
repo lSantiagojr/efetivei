@@ -51,6 +51,7 @@ import '../../goal/ui/goal_scope.dart';
 import '../../mock/domain/mock_exam.dart';
 import '../../mock/ui/mock_hub_screen.dart';
 import '../../mock/ui/widgets/exam_text.dart';
+import '../../stats/ui/stats_screen.dart';
 import 'study_scope.dart';
 export 'study_scope.dart';
 part 'home.dart';
