@@ -5,12 +5,12 @@ class QuestionNavigationBar extends StatelessWidget {
     super.key,
     this.onPrevious,
     this.onNext,
-    this.onSkip,
+    this.nextLabel = 'Próxima',
   });
 
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
-  final VoidCallback? onSkip;
+  final String nextLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -19,34 +19,27 @@ class QuestionNavigationBar extends StatelessWidget {
       visualDensity: VisualDensity.standard,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
     );
-    return Row(
-      children: [
-        Expanded(
-          child: OutlinedButton(
-            style: style,
-            onPressed: onPrevious,
-            child: const Text('Anterior', textAlign: TextAlign.center),
-          ),
-        ),
-        if (onSkip != null) ...[
-          const SizedBox(width: 4),
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           Expanded(
-            child: TextButton(
+            child: OutlinedButton(
               style: style,
-              onPressed: onSkip,
-              child: const Text('Pular', textAlign: TextAlign.center),
+              onPressed: onPrevious,
+              child: const Text('Anterior', textAlign: TextAlign.center),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: OutlinedButton(
+              style: style,
+              onPressed: onNext,
+              child: Text(nextLabel, textAlign: TextAlign.center),
             ),
           ),
         ],
-        const SizedBox(width: 4),
-        Expanded(
-          child: OutlinedButton(
-            style: style,
-            onPressed: onNext,
-            child: const Text('Próxima', textAlign: TextAlign.center),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

@@ -326,8 +326,9 @@ void main() {
       expect(player.delivered.last, player.delivered.first);
       expect(find.text('1 de 3 acertos'), findsOneWidget);
       for (final text in [
-        'Melhor desempenho · Matemática',
-        'A melhorar · Português',
+        'Mandou bem em Matemática! Bora revisar Português?',
+        'Português · 0 de 2',
+        'Matemática · 1 de 1',
       ]) {
         final score = find.text(text);
         await tester.scrollUntilVisible(score, 100);
@@ -346,12 +347,10 @@ void main() {
     await _tap(tester, 'Alternativa B');
     await _tap(tester, 'Entregar rodada');
     await _tap(tester, 'Entregar mesmo assim');
-    await tester.scrollUntilVisible(
-      find.text('Melhor desempenho · Português'),
-      100,
-    );
+    await tester.scrollUntilVisible(find.text('Bora revisar Português?'), 100);
+    expect(find.text('Bora revisar Português?'), findsOneWidget);
+    expect(find.textContaining('Mandou bem em Português'), findsNothing);
     await tester.scrollUntilVisible(find.text('Trocar conteúdo'), 100);
-    expect(find.text('A melhorar · Português'), findsNothing);
   });
 
   testWidgets('o relógio continua após falha até o prazo expirar', (

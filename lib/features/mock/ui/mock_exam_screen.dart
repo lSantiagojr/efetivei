@@ -12,6 +12,7 @@ import '../../../app/widgets/smooth_progress.dart';
 import '../../../core/actions/actions.dart';
 import '../../questions/data/practice_store.dart';
 import '../../questions/ui/question_map.dart';
+import '../../questions/ui/widgets/guess_chip.dart';
 import '../../study/ui/study_scope.dart';
 import '../domain/mock_exam.dart';
 import 'mock_format.dart';
@@ -453,38 +454,17 @@ class _MockExamScreenState extends State<MockExamScreen>
                 for (final o in options.entries) _option(o.key, o.value, a),
             ],
             if (!entry.item.annulled && details != null)
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
+              GuessChip(
                 value: a.guessed,
-                onChanged: a.selected == null || _locked
-                    ? null
-                    : (_) => _toggleGuess(),
-                title: const Text('Chutei'),
-                subtitle: const Text(
-                  'O plano trata chute certo como assunto a revisar.',
-                ),
+                onToggle: a.selected == null || _locked ? null : _toggleGuess,
               ),
           ],
         ),
       ),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 12,
-        runSpacing: 8,
-        children: [
-          OutlinedButton.icon(
-            onPressed: _index == 0 ? null : () => _go(_index - 1),
-            icon: const Icon(Icons.arrow_back),
-            label: const Text('Anterior'),
-          ),
-          if (!last)
-            OutlinedButton.icon(
-              onPressed: () => _go(_index + 1),
-              icon: const Icon(Icons.arrow_forward),
-              label: const Text('Próxima'),
-            ),
-        ],
+      const SizedBox(height: 12),
+      QuestionNavigationBar(
+        onPrevious: _index == 0 ? null : () => _go(_index - 1),
+        onNext: last ? null : () => _go(_index + 1),
       ),
       const SizedBox(height: 16),
       ActionButton(

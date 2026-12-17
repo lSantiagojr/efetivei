@@ -10,6 +10,8 @@ import 'avatar.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/widgets/smooth_progress.dart';
+import '../../questions/ui/widgets/answer_summary.dart';
+import '../../questions/ui/widgets/subject_report.dart';
 import '../../friends/domain/social.dart';
 import 'controls.dart';
 import '../../mock/ui/mock_format.dart';
@@ -27,14 +29,14 @@ class ResultScreen extends StatefulWidget {
 class _ResultState extends State<ResultScreen> {
   late final report = RoomReport(widget.round.result!, widget.round.open);
   bool busy = false;
-  String detail(Json p) {
+  String detail(Json p, {bool showGuesses = true}) {
     final ms = p['finish_ms'] ?? p['average_ms'];
     String subject(dynamic s) => s is Map ? s['subject_name'] : '$s';
     return [
       "${p['answered']} respondidas",
       if (ms != null)
         "${p['finish_ms'] == null ? 'Média' : 'Prova'} ${formatClock((ms / 1000).round())}",
-      if (p['guesses'] != null && p['correct_guesses'] != null)
+      if (showGuesses && p['guesses'] != null && p['correct_guesses'] != null)
         "${p['guesses']} chutes (${p['correct_guesses']} certos)",
       if (p['longest_streak'] != null) "Sequência de ${p['longest_streak']}",
       if (p['id'] != report.me['id'] && p['best_subject'] != null)
@@ -147,6 +149,17 @@ class _ResultState extends State<ResultScreen> {
         me = report.me,
         ranking = report.ranking,
         total = report.questions.length;
+    final subjects = {
+      for (final s in rows(data['subjects']))
+        (
+          label: s['subject_name'] as String,
+          correct: report.hits(me, s),
+          total: report.size(s),
+        ): [
+          if (s['accuracy_pct'] != null) "Turma ${s['accuracy_pct']}%",
+          if (report.ahead(s) case final ahead when ahead.isNotEmpty) ahead,
+        ].join(' · '),
+    };
     final ended = ranking.where((p) => p['id'] == data['ended_by']).firstOrNull;
     final theme = Theme.of(context);
     return Scaffold(
@@ -203,25 +216,22 @@ class _ResultState extends State<ResultScreen> {
             panel([
               heading(context, Icons.landscape_outlined, 'Você nesta sala'),
               CountUp(me['correct'], suffix: ' de $total acertos'),
-              Text(
-                "${report.mistakes.length} erros · ${report.review.length - report.mistakes.length} em branco",
-              ),
-              if (report.scores.firstOrNull case final Json best
-                  when report.hits(me, best) > 0)
-                Text("Melhor matéria · ${best['subject_name']}"),
-              if (report.weak case final Json weak)
-                Text("A melhorar · ${weak['subject_name']}"),
               SmoothProgress(
                 total == 0 ? 0 : me['correct'] / total,
                 label: 'Seus acertos',
               ),
-              Text(detail(me)),
-              for (final s in rows(data['subjects']))
-                stack([
-                  Text(s['subject_name'], style: theme.textTheme.titleMedium),
-                  Text(report.comparison(s)),
-                  if (report.ahead(s).isNotEmpty) Text(report.ahead(s)),
-                ]),
+              Text(detail(me, showGuesses: false)),
+              if (subjects.isNotEmpty) ...[
+                section(context, 'Por matéria'),
+                SubjectReport(subjects.keys.toList(), details: subjects),
+              ],
+              section(context, 'Resumo'),
+              AnswerSummary(
+                wrong: report.mistakes.length,
+                blank: report.review.length - report.mistakes.length,
+                guessed: me['guesses'],
+                guessedCorrect: me['correct_guesses'],
+              ),
             ]),
             panel([
               section(context, 'Para revisar'),

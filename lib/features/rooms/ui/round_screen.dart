@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../../app/widgets/rise_in.dart';
 import '../../questions/ui/question_map.dart';
+import '../../questions/ui/widgets/guess_chip.dart';
 import '../../questions/domain/question_round.dart';
 import 'avatar.dart';
 
@@ -382,44 +383,29 @@ class _RoundState extends State<RoundScreen> {
 
   Widget navigation() {
     final model = examRound!;
-    final entry = model.current;
     final last = index + 1 == model.entries.length;
     return SafeArea(
+      top: false,
       child: Padding(
         padding: const EdgeInsets.all(8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                IconButton(
-                  tooltip: 'Anterior',
-                  onPressed: index == 0 ? null : () => visit(index - 1),
-                  icon: const Icon(Icons.arrow_back),
-                ),
-                IconButton(
-                  tooltip: entry.marked
-                      ? 'Retirar marca de revisão'
-                      : 'Marcar para revisar',
-                  onPressed: () => setState(() => entry.marked = !entry.marked),
-                  icon: Icon(entry.marked ? Icons.flag : Icons.flag_outlined),
-                ),
-                Expanded(
-                  child: button(
-                    last
-                        ? 'Entregar'
-                        : entry.choice == null
-                        ? 'Pular'
-                        : 'Próxima',
-                    last
-                        ? round.pending.isEmpty && !round.busy && !round.offline
-                              ? submit
-                              : null
-                        : () => visit(index + 1),
-                    primary: true,
-                  ),
-                ),
-              ],
+            QuestionNavigationBar(
+              onPrevious: index == 0 ? null : () => visit(index - 1),
+              onNext: last ? null : () => visit(index + 1),
+              nextLabel: !last && model.current.choice == null
+                  ? 'Pular'
+                  : 'Próxima',
+            ),
+            const SizedBox(height: 8),
+            button(
+              'Finalizar prova',
+              round.pending.isEmpty && !round.busy && !round.offline
+                  ? submit
+                  : null,
+              primary: true,
             ),
             if (round.offline || round.pending.isNotEmpty)
               Semantics(
@@ -564,10 +550,9 @@ class _RoundState extends State<RoundScreen> {
               : 'Resposta enviada',
         )
       else ...[
-        pick(
-          'Chutei',
-          guessed,
-          locked
+        GuessChip(
+          value: guessed,
+          onToggle: locked
               ? null
               : () {
                   setState(() => guesses[pos] = !guessed);
@@ -575,7 +560,6 @@ class _RoundState extends State<RoundScreen> {
                     round.queue(pos, choice, !guessed);
                   }
                 },
-          multi: true,
         ),
         if (exam) ...[
           if (a != null)
@@ -672,6 +656,20 @@ class _RoundState extends State<RoundScreen> {
       appBar: AppBar(
         actions: playing
             ? [
+                IconButton(
+                  tooltip: examRound!.current.marked
+                      ? 'Retirar marca de revisão'
+                      : 'Marcar para revisar',
+                  onPressed: () => setState(() {
+                    final entry = examRound!.current;
+                    entry.marked = !entry.marked;
+                  }),
+                  icon: Icon(
+                    examRound!.current.marked
+                        ? Icons.flag
+                        : Icons.flag_outlined,
+                  ),
+                ),
                 IconButton(
                   tooltip: 'Mapa de questões',
                   onPressed: grid,

@@ -13,6 +13,7 @@ import '../domain/question_display.dart';
 import '../domain/question_round.dart';
 import 'question_map.dart';
 import 'round_ending.dart';
+import 'widgets/subject_report.dart';
 
 enum RoundNext { retryIncorrect, more, changeContent }
 
@@ -526,11 +527,6 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
 
   Widget _result(BuildContext context) {
     final scores = _round.subjectScores;
-    final best = scores.first;
-    final improve = scores.last;
-    final hasBest = best.correct > 0;
-    final hasImprove =
-        (!hasBest || scores.length > 1) && improve.correct < improve.total;
     return Scaffold(
       appBar: AppBar(title: const Text('Resultado')),
       body: SafeArea(
@@ -546,10 +542,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
             if (_deliveryFeedback case final String feedback) Text(feedback),
             const SizedBox(height: 12),
             Text('Por matéria', style: Theme.of(context).textTheme.titleMedium),
-            for (final score in scores)
-              Text('${score.label} · ${score.correct} de ${score.total}'),
-            if (hasBest) Text('Melhor desempenho · ${best.label}'),
-            if (hasImprove) Text('A melhorar · ${improve.label}'),
+            SubjectReport(scores),
             const SizedBox(height: 12),
             if (_round.incorrectIds.isNotEmpty)
               ActionButton(

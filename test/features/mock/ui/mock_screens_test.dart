@@ -277,6 +277,13 @@ void main() {
     expect(find.textContaining('Comentário secreto'), findsNothing);
     expect(find.textContaining('Gabarito'), findsNothing);
 
+    final previous = find.widgetWithText(OutlinedButton, 'Anterior');
+    final next = find.widgetWithText(OutlinedButton, 'Próxima');
+    expect(tester.widget<OutlinedButton>(previous).onPressed, isNull);
+    expect(tester.getSize(previous), tester.getSize(next));
+    expect(tester.getTopLeft(previous).dy, tester.getTopLeft(next).dy);
+    expect(tester.widget<Checkbox>(find.byType(Checkbox)).onChanged, isNull);
+    expect(find.textContaining('O plano trata'), findsNothing);
     await tester.tap(find.text('Alfa 0'));
     await tester.pump();
     expect(h.fake.saves.last.selected, 'A');
@@ -794,6 +801,6 @@ void main() {
     expect(find.text('Chutes: 1'), findsOneWidget);
     expect(find.text('Chutes certos: 1'), findsOneWidget);
     expect(find.text('Em branco: 1'), findsOneWidget);
-    expect(find.text('Português: 2 de 3'), findsOneWidget);
+    expect(find.text('Português · 2 de 3'), findsOneWidget);
   });
 }

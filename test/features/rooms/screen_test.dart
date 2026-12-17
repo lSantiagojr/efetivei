@@ -326,6 +326,10 @@ void main() {
     await tap(find.byType(OptionTile).first);
     await tap(find.text('Enviar resposta'));
     expect(room.answers['b']?['choice'], 0);
+    await tap(find.byType(Checkbox));
+    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
+    await tap(find.text('Chutei'));
+    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
     await tap(find.byType(OptionTile).at(1));
     await tap(find.text('Atualizar resposta'));
     expect(room.answers['b']?['choice'], 1);

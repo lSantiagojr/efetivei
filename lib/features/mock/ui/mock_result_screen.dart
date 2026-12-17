@@ -4,6 +4,8 @@ import '../../../app/theme/ritmo_tokens.dart';
 import '../../../app/widgets/action_button.dart';
 import '../../../app/widgets/app_panel.dart';
 import '../../../app/widgets/smooth_progress.dart';
+import '../../questions/ui/widgets/answer_summary.dart';
+import '../../questions/ui/widgets/subject_report.dart';
 
 import '../../../core/actions/actions.dart';
 import '../../goal/ui/goal_scope.dart';
@@ -196,17 +198,22 @@ class _MockResultScreenState extends State<MockResultScreen> {
                 for (final (block, tally) in result.blocks)
                   _BlockRow(block: block, tally: tally),
                 section('Por matéria'),
-                for (final MapEntry(:key, :value) in result.subjects.entries)
-                  stat(
-                    Icons.menu_book_outlined,
-                    '${_subject(key)}: ${value.correct} de ${value.total}',
-                  ),
+                SubjectReport([
+                  for (final MapEntry(:key, :value) in result.subjects.entries)
+                    (
+                      label: _subject(key),
+                      correct: value.correct,
+                      total: value.total,
+                    ),
+                ]),
                 section('Resumo'),
-                stat(Icons.cancel_outlined, 'Erros: ${total.wrong}'),
-                stat(Icons.crop_square, 'Em branco: ${total.blank}'),
-                stat(Icons.help_outline, 'Chutes: ${total.guessed}'),
-                stat(Icons.check, 'Chutes certos: ${total.guessedCorrect}'),
-                stat(Icons.block, 'Anuladas: ${total.annulled}'),
+                AnswerSummary(
+                  wrong: total.wrong,
+                  blank: total.blank,
+                  guessed: total.guessed,
+                  guessedCorrect: total.guessedCorrect,
+                  annulled: total.annulled,
+                ),
               ],
             ),
           ),
