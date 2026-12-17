@@ -1,0 +1,129 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+
+import 'package:uuid/uuid.dart';
+
+import '../../../core/actions/actions.dart';
+import '../../friends/domain/social.dart';
+import '../../questions/data/practice_store.dart';
+import '../../questions/domain/practice_queue.dart';
+import '../../study/domain/session.dart';
+import 'round_controller.dart';
+
+class RoomBank implements RoundBank {
+  RoomBank(this.session, this.user, this.id);
+  final Session session;
+  final String user;
+  @override
+  final String id;
+  PracticeQueue? _queue;
+  String get key => 'room.$user.$id';
+  @override
+  Json get plan {
+    final raw = session.text(key);
+    return raw.isEmpty ? <String, dynamic>{} : jsonDecode(raw);
+  }
+
+  @override
+  void remember(Json values) => session.update({
+    key: jsonEncode({...plan, ...values}),
+  });
+  Future<PracticeQueue> load() async {
+    if (_queue != null) return _queue!;
+    final result = await session.registry.run('practice.open', true);
+    if (result case ActionSuccess(:final PracticeSnapshot value)) {
+      return _queue = PracticeQueue(value, 'practice', const []);
+    }
+    throw const SocialError('Não foi possível abrir o banco de questões.');
+  }
+
+  @override
+  Future<List<Json>> batch(int size) async {
+    final bank = await load(), config = plan;
+    final subjects = List<String>.from(config['subjects'] ?? []),
+        used = Set<String>.from(config['used'] ?? []);
+    final pool =
+        bank.rows
+            .where(
+              (q) =>
+                  (subjects.isEmpty || subjects.contains(q.subjectKey)) &&
+                  !used.contains(q.id),
+            )
+            .toList()
+          ..shuffle(session.random);
+    final result = <Json>[];
+    var bytes = 2;
+    for (final q in pool) {
+      final d = bank.details(q), options = d['options'] as Map;
+      final item = <String, dynamic>{
+        'id': q.id,
+        'subject_key': q.subjectKey,
+        'subject_name': q.subjectLabel,
+        'topic': q.topic,
+        'statement': d['prompt'],
+        'text': d['passage'],
+        'figure': d['figure'],
+        'options': options.values.toList(),
+        'correct_choice': options.keys.toList().indexOf(d['answer']),
+      };
+      final length = utf8.encode(jsonEncode(item)).length + 1;
+      if (bytes + length > 395000) continue;
+      bytes += length;
+      result.add(item);
+      if (result.length >= size) break;
+    }
+    return result;
+  }
+
+  @override
+  void sent(List<Json> batch) => remember({
+    'used': [...?plan['used'] as List?, for (final q in batch) q['id']],
+  });
+
+  @override
+  Future<int> record(List<Json> questions, List<Json> answers) async {
+    if (answers.every((a) => a['choice'] == null)) return 0;
+    final bank = await load();
+    var missing = 0;
+    for (final a in answers) {
+      if (a['choice'] == null) continue;
+      final pos = a['position'];
+      final q = questions.where((q) => q['position'] == pos).firstOrNull;
+      if (q == null) continue;
+      final local = bank.snapshot.byId[q['id']];
+      if (local == null) {
+        missing++;
+        continue;
+      }
+      final options = bank.details(local)['options'] as Map;
+      final index = a['choice'] as int;
+      if (index < 0 ||
+          index >= options.length ||
+          !listEquals(options.values.toList(), q['options'] as List) ||
+          bank.details(local)['prompt'] != q['statement'] ||
+          (q['correct_choice'] != null &&
+              options.keys.toList().indexOf(bank.details(local)['answer']) !=
+                  q['correct_choice'])) {
+        missing++;
+        continue;
+      }
+      final PracticeSubmission input = (
+        id: const Uuid().v5(
+          Namespace.url.value,
+          'efetivei/sala/$user/$id/$pos',
+        ),
+        questionId: local.id,
+        choice: options.keys.elementAt(index) as String,
+        mode: 'sala',
+      );
+      final action = a['guessed'] == true
+          ? 'practice.room_guess'
+          : 'practice.answer';
+      if (await session.registry.run(action, input) is ActionFailure) {
+        missing++;
+      }
+    }
+    return missing;
+  }
+}

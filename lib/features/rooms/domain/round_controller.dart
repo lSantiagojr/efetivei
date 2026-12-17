@@ -1,0 +1,244 @@
+import 'dart:async';
+import 'dart:math';
+
+import '../../friends/domain/social.dart';
+
+abstract interface class RoundBank {
+  String get id;
+  Json get plan;
+  void remember(Json values);
+  Future<int> record(List<Json> questions, List<Json> answers);
+  Future<List<Json>> batch(int size);
+  void sent(List<Json> batch);
+}
+
+class RoundController {
+  void Function()? onChanged;
+  void notifyListeners() => onChanged?.call();
+  RoundController(this.api, this.bank, this.clock);
+  final Social api;
+  final RoundBank bank;
+  final DateTime Function() clock;
+  Json? state, result;
+  String? error, warning;
+  bool busy = false,
+      offline = false,
+      closed = false,
+      _reading = false,
+      _again = false;
+  int? _saved;
+  int _ticks = 0;
+  DateTime? _at, _server;
+  Timer? _timer;
+  StreamSubscription<int>? _subscription;
+  String get id => bank.id;
+  bool get host => state?['host'] == api.user;
+  bool get exam => state?['pace'] == 'exam';
+  bool get needsPlan {
+    if (!host ||
+        state?['phase'] == 'done' ||
+        exam && state?['phase'] != 'lobby') {
+      return false;
+    }
+    final plan = bank.plan;
+    return plan['subjects'] is! List ||
+        exam && plan['count'] is! int ||
+        _exhausted;
+  }
+
+  Future<void> configure(List<String> subjects, {int? count}) async {
+    if (closed ||
+        !needsPlan ||
+        exam && (count == null || count < 5 || count > 60)) {
+      return;
+    }
+    bank.remember({
+      'subjects': subjects,
+      if (exam) 'count': count,
+      'used': {
+        ...?bank.plan['used'] as List?,
+        for (final q in questions) q['id'],
+      }.toList(),
+    });
+    _exhausted = false;
+    error = null;
+    notifyListeners();
+    await refresh();
+  }
+
+  bool get open => state?['visibility'] == 'open';
+  List<Json> get people => rows(state?['members']);
+  List<Json> get answers => rows(state?['my_answers']);
+  List<Json> get questions => rows(state?['questions']);
+  bool get submitted =>
+      people.any((p) => p['id'] == api.user && p['submitted'] == true);
+  DateTime get now =>
+      _server == null ? clock() : _server!.add(clock().difference(_at!));
+  int? get left {
+    final deadline = state?['deadline'];
+    if (deadline == null) return null;
+    return max(
+      0,
+      (DateTime.parse(deadline).difference(now).inMilliseconds / 1000).ceil(),
+    );
+  }
+
+  void start() {
+    _subscription = api.server.watch(id).listen((version) {
+      if (version > (state?['version'] ?? -1)) unawaited(refresh());
+    }, onError: (Object _) => unawaited(refresh()));
+    _timer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => unawaited(tick()),
+    );
+    unawaited(refresh(heartbeat: true));
+  }
+
+  Future<void> tick() async {
+    if (closed || result != null) return;
+    _ticks++;
+    if (_ticks % 5 == 0 || (!offline && left == 0)) {
+      await refresh(heartbeat: _ticks % 15 == 0);
+    } else if (left != null) {
+      notifyListeners();
+    }
+  }
+
+  void dispose() {
+    closed = true;
+    _timer?.cancel();
+    _subscription?.cancel();
+    onChanged = null;
+  }
+
+  Future<Json> rpc(String name, [Json args = const {}]) =>
+      api.send(name, {'room': id, ...args});
+  void fail(SocialError e) {
+    offline = e.message == Social.offline;
+    error = e.message;
+  }
+
+  Future<bool> act(String name, [Json args = const {}]) async {
+    if (closed || busy || offline) return false;
+    busy = true;
+    error = null;
+    notifyListeners();
+    try {
+      await rpc(name, args);
+      if (name != 'leave_room' && name != 'close_room') await refresh();
+      return true;
+    } on SocialError catch (e) {
+      fail(e);
+      return false;
+    } finally {
+      busy = false;
+      if (!closed) notifyListeners();
+    }
+  }
+
+  Future<void> refresh({bool heartbeat = false}) async {
+    if (closed || result != null) return;
+    if (_reading) {
+      _again = true;
+      return;
+    }
+    _reading = true;
+    try {
+      final data = await rpc('room_state');
+      if (closed) return;
+      if (offline || state == null) error = null;
+      offline = false;
+      state = data;
+      _at = clock();
+      _server = DateTime.parse(data['server_now']);
+      final phase = data['phase'];
+      if (phase == 'done') {
+        final report = await rpc('room_results');
+        if (closed) return;
+        result = report;
+        _timer?.cancel();
+        await save(rows(report['questions']), rows(report['me']['answers']));
+        return;
+      }
+      notifyListeners();
+      if (heartbeat) await rpc('heartbeat');
+      if (closed) return;
+      if (!exam &&
+          _saved != data['position'] &&
+          answers.any((a) => a['position'] == data['position'])) {
+        await save(questions, answers);
+        _saved = data['position'];
+      }
+      if (closed || busy || phase == 'lobby') return;
+      final remaining = data['queued_questions'] as int? ?? 0;
+      final total = (data['position'] as int? ?? 0) + remaining;
+      if (host && !exam && !needsPlan && remaining <= 3 && total < 200) {
+        await supply(min(12, 200 - total), total: total);
+        if (_again) return;
+      }
+      if (left == 0 && data['pace'] != 'host' && !closed) {
+        final response = await rpc('advance_room', {
+          'expected_version': data['version'],
+        });
+        if (response['version'] != data['version']) _again = true;
+      }
+    } on SocialError catch (e) {
+      fail(e);
+    } finally {
+      _reading = false;
+      if (!closed) {
+        notifyListeners();
+        if (_again) {
+          _again = false;
+          await refresh();
+        }
+      }
+    }
+  }
+
+  bool _exhausted = false;
+  Future<void> supply(int size, {int? total}) async {
+    if (busy || closed || offline || !host || needsPlan) return;
+    busy = true;
+    notifyListeners();
+    try {
+      final list = await bank.batch(size);
+      if (closed) return;
+      if (list.isEmpty || exam && list.length < size) {
+        _exhausted = true;
+        throw const SocialError(
+          'Questões insuficientes. Selecione mais matérias ou reduza a quantidade.',
+        );
+      }
+      await rpc(total == null ? 'start_room' : 'add_questions', {
+        'questions': list,
+      });
+      bank.sent(list);
+      error = null;
+      unawaited(refresh());
+    } on SocialError catch (e) {
+      fail(e);
+    } finally {
+      busy = false;
+      if (!closed) notifyListeners();
+    }
+  }
+
+  Future<void> save(List<Json> questions, List<Json> answers) async {
+    try {
+      final count = await bank.record(questions, answers);
+      warning = count == 0
+          ? null
+          : '$count respostas não puderam ser registradas neste aparelho.';
+    } on SocialError catch (e) {
+      warning = e.message;
+    }
+  }
+
+  Future<bool> answer(int position, int choice, bool guessed) => act(
+    'answer_question',
+    {'position': position, 'choice': choice, 'guessed': guessed},
+  );
+  Future<bool> advance(int version) =>
+      act('advance_room', {'expected_version': version});
+}

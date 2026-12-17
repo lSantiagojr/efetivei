@@ -1,5 +1,17 @@
 part of 'screens.dart';
 
+String drawRoomTheme(Session s) {
+  final topics = entries('TEMAS');
+  return topics[s.random.nextInt(topics.length)]['t'];
+}
+
+Widget? roomEssayView(Room room, String theme, DateTime start) {
+  final index = entries('TEMAS').indexWhere((item) => item['t'] == theme);
+  if (index < 0) return null;
+  room.essay ??= Essay(index, room.minutes)..start(start, room.deadline);
+  return _EssayView(room.essay!, room: room);
+}
+
 const _modes = ['Sem redação', 'Ao vivo', 'Antecipada'];
 
 class _Rooms extends StatefulWidget {
@@ -156,9 +168,12 @@ class _RoomsState extends State<_Rooms> {
             tap: () => _lobby(c, r),
           ),
       ]),
-      c.panel([c.label('Amigos'), c.hint('Você ainda não adicionou amigos.')]),
+      c.panel([
+        c.label('Amigos'),
+        c.hint('Você ainda não adicionou amigos.'),
+      ], tap: () => GoRouter.maybeOf(c)?.push('/amigos')),
       c.hint(
-        'Convites e salas entre aparelhos ainda não estão disponíveis. Por enquanto, a sala funciona só aqui e some ao fechar o app.',
+        'Sala local. Entre com o Google e conecte-se à internet para estudar em outros aparelhos. Esta sala some ao fechar o app.',
       ),
     ]);
   }

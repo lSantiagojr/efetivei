@@ -3,6 +3,8 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/account.dart';
+import '../domain/managed_account.dart';
+import 'google_drive_authorization.dart';
 
 Future<Account?> connectAccount() async {
   const url = String.fromEnvironment('SUPABASE_URL');
@@ -14,7 +16,7 @@ Future<Account?> connectAccount() async {
       publishableKey: key,
       debug: false,
     );
-    return _Cloud(service.client.auth);
+    return _Cloud(service.client);
   } on Exception {
     return null;
   }
@@ -30,11 +32,62 @@ bool get _nativeGoogle =>
     defaultTargetPlatform == TargetPlatform.android &&
     _webClientId.endsWith('.apps.googleusercontent.com');
 
-class _Cloud implements Account {
-  _Cloud(this.auth);
-  final GoTrueClient auth;
+class _Cloud implements Account, ManagedAccount {
+  _Cloud(this.client);
+  final SupabaseClient client;
+  GoTrueClient get auth => client.auth;
   bool _googleReady = false;
   bool _nativeUnavailable = false;
+  GoogleSignInAccount? _nativeAccount;
+
+  @override
+  String? get socialUserId => _identity()?.id;
+
+  ({String id, String sub})? _identity() {
+    final user = auth.currentUser;
+    if (user == null || user.isAnonymous) return null;
+    for (final identity in user.identities ?? <UserIdentity>[]) {
+      final sub =
+          identity.identityData?['sub'] ??
+          identity.identityData?['provider_id'];
+      if (identity.provider == 'google' && sub is String && sub.isNotEmpty) {
+        return (id: user.id, sub: sub);
+      }
+    }
+    return null;
+  }
+
+  @override
+  late final GoogleDriveAuthorization driveAuthorization =
+      GoogleDriveAuthorization(
+        identity: _identity,
+        nativeAvailable: () => _nativeGoogle && !_nativeUnavailable,
+        initialize: _initializeGoogle,
+        rememberedAccount: () {
+          final account = _nativeAccount;
+          _nativeAccount = null;
+          return account;
+        },
+      );
+
+  @override
+  Future<Object?> socialRpc(String name, Map<String, dynamic> params) async {
+    if (socialUserId == null) throw const AuthException('google_required');
+    return client.rpc(name, params: params);
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    final result = await socialRpc('delete_account', {});
+    if (result is! Map || result['ok'] != true) {
+      throw const AuthException('delete_account_failed');
+    }
+    try {
+      await _logout();
+    } on Exception {
+      if (auth.currentSession != null) rethrow;
+    }
+  }
 
   @override
   bool get googleEnabled => const bool.fromEnvironment('AUTH_GOOGLE');
@@ -43,10 +96,8 @@ class _Cloud implements Account {
   @override
   String? get email => auth.currentUser?.email;
   @override
-  String? get name => _text(auth.currentUser?.userMetadata, const [
-    'full_name',
-    'name',
-  ]);
+  String? get name =>
+      _text(auth.currentUser?.userMetadata, const ['full_name', 'name']);
   @override
   String? get photoUrl {
     final url = _text(auth.currentUser?.userMetadata, const [
@@ -72,7 +123,7 @@ class _Cloud implements Account {
             // Fechar a folha de contas não é erro.
             if (e.code == GoogleSignInExceptionCode.canceled) return;
             // Aparelho sem Google Play ou sem conta: segue pelo navegador.
-            debugPrint('Login nativo indisponível: ${e.code} ${e.description}');
+            debugPrint('Login nativo indisponível: ${e.code}');
             _nativeUnavailable = true;
           }
         }
@@ -86,11 +137,7 @@ class _Cloud implements Account {
           type: OtpType.email,
         );
       case LoginStep.logout:
-        await auth.signOut(scope: SignOutScope.local);
-        if (_nativeGoogle && _googleReady) {
-          // Sem isso, o próximo login reusa a mesma conta sem perguntar.
-          await GoogleSignIn.instance.signOut();
-        }
+        await _logout();
     }
   }
 
@@ -104,19 +151,33 @@ class _Cloud implements Account {
     if (!opened) throw Exception('Navegador indisponível');
   }
 
-  Future<void> _signInNative() async {
-    final google = GoogleSignIn.instance;
+  Future<void> _logout() async {
+    driveAuthorization.clear();
+    _nativeAccount = null;
+    try {
+      await auth.signOut(scope: SignOutScope.local);
+    } finally {
+      if (_nativeGoogle && _googleReady) await GoogleSignIn.instance.signOut();
+    }
+  }
+
+  Future<void> _initializeGoogle() async {
     if (!_googleReady) {
-      await google.initialize(serverClientId: _webClientId);
+      await GoogleSignIn.instance.initialize(serverClientId: _webClientId);
       _googleReady = true;
     }
-    final user = await google.authenticate();
+  }
+
+  Future<void> _signInNative() async {
+    await _initializeGoogle();
+    final user = await GoogleSignIn.instance.authenticate();
     final idToken = user.authentication.idToken;
     if (idToken == null) throw Exception('Google não devolveu o token');
     await auth.signInWithIdToken(
       provider: OAuthProvider.google,
       idToken: idToken,
     );
+    _nativeAccount = user;
   }
 }
 

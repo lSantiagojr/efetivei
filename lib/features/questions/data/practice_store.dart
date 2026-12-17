@@ -156,55 +156,59 @@ class PracticeStore {
     return PracticeSnapshot(rows, attempts);
   }
 
-  Future<ActionResult<bool>> _answer(PracticeSubmission input) =>
-      db.transaction(() async {
-        final q =
-            await (db.select(db.practiceQuestions)..where(
-                  (q) => q.id.equals(input.questionId) & q.deletedAt.isNull(),
-                ))
-                .getSingleOrNull();
-        if (q == null) {
-          return const ActionFailure(
-            RuleError(code: 'missing', message: 'Questão indisponível.'),
-          );
-        }
-        final data = jsonDecode(q.payload);
-        if (!(data['options'] as Map).containsKey(input.choice)) {
-          return const ActionFailure(
-            RuleError(code: 'choice', message: 'Opção inválida.'),
-          );
-        }
-        final now = clock();
-        final previous = await (db.select(
-          db.practiceAttempts,
-        )..where((t) => t.id.equals(input.id))).getSingleOrNull();
-        if (previous != null) {
-          if (previous.questionId != q.id ||
-              previous.selected != input.choice ||
-              previous.mode != input.mode) {
-            return const ActionFailure(
-              RuleError(code: 'conflict', message: 'Tentativa já registrada.'),
-            );
-          }
-          return ActionSuccess(previous.selected == previous.expected);
-        }
-        final expected = data['answer'] as String;
-        await db
-            .into(db.practiceAttempts)
-            .insert(
-              PracticeAttemptsCompanion.insert(
-                id: Value(input.id),
-                questionId: q.id,
-                selected: input.choice,
-                expected: expected,
-                mode: input.mode,
-                answeredMillis: now.millisecondsSinceEpoch,
-                createdAt: Value(now),
-                updatedAt: Value(now),
-              ),
-            );
-        return ActionSuccess(expected == input.choice);
-      });
+  Future<ActionResult<bool>> _answer(
+    PracticeSubmission input, {
+    bool guessed = false,
+  }) => db.transaction(() async {
+    final q =
+        await (db.select(db.practiceQuestions)..where(
+              (q) => q.id.equals(input.questionId) & q.deletedAt.isNull(),
+            ))
+            .getSingleOrNull();
+    if (q == null) {
+      return const ActionFailure(
+        RuleError(code: 'missing', message: 'Questão indisponível.'),
+      );
+    }
+    final data = jsonDecode(q.payload);
+    if (!(data['options'] as Map).containsKey(input.choice)) {
+      return const ActionFailure(
+        RuleError(code: 'choice', message: 'Opção inválida.'),
+      );
+    }
+    final now = clock();
+    final previous = await (db.select(
+      db.practiceAttempts,
+    )..where((t) => t.id.equals(input.id))).getSingleOrNull();
+    if (previous != null) {
+      if (previous.questionId != q.id ||
+          previous.selected != input.choice ||
+          previous.mode != input.mode ||
+          previous.guessed != guessed) {
+        return const ActionFailure(
+          RuleError(code: 'conflict', message: 'Tentativa já registrada.'),
+        );
+      }
+      return ActionSuccess(previous.selected == previous.expected);
+    }
+    final expected = data['answer'] as String;
+    await db
+        .into(db.practiceAttempts)
+        .insert(
+          PracticeAttemptsCompanion.insert(
+            id: Value(input.id),
+            questionId: q.id,
+            selected: input.choice,
+            expected: expected,
+            mode: input.mode,
+            guessed: Value(guessed),
+            answeredMillis: now.millisecondsSinceEpoch,
+            createdAt: Value(now),
+            updatedAt: Value(now),
+          ),
+        );
+    return ActionSuccess(expected == input.choice);
+  });
 
   void register(ActionRegistry registry) {
     const invalid = [
@@ -223,10 +227,28 @@ class PracticeStore {
         validate: (p) =>
             Uuid.isValidUUID(fromString: p.id) &&
                 p.questionId.isNotEmpty &&
-                const {'practice', 'errors', 'favorites'}.contains(p.mode)
+                const {
+                  'practice',
+                  'errors',
+                  'favorites',
+                  'sala',
+                }.contains(p.mode)
             ? const []
             : invalid,
         execute: _answer,
+      ),
+    );
+    // Mantém o formato das tentativas de treino e o mesmo ID nos reenvios.
+    registry.register(
+      AppAction<PracticeSubmission, bool>(
+        name: 'practice.room_guess',
+        validate: (p) =>
+            p.mode == 'sala' &&
+                p.questionId.isNotEmpty &&
+                Uuid.isValidUUID(fromString: p.id)
+            ? const []
+            : invalid,
+        execute: (input) => _answer(input, guessed: true),
       ),
     );
     registry.register(

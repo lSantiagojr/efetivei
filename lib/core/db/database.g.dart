@@ -5421,6 +5421,666 @@ class MockAnswersCompanion extends UpdateCompanion<MockAnswerRow> {
   }
 }
 
+class $StudyMaterialsTable extends StudyMaterials
+    with TableInfo<$StudyMaterialsTable, MaterialRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StudyMaterialsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: const Uuid().v4,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sizeMeta = const VerificationMeta('size');
+  @override
+  late final GeneratedColumn<int> size = GeneratedColumn<int>(
+    'size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pdfMeta = const VerificationMeta('pdf');
+  @override
+  late final GeneratedColumn<Uint8List> pdf = GeneratedColumn<Uint8List>(
+    'pdf',
+    aliasedName,
+    true,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _driveIdMeta = const VerificationMeta(
+    'driveId',
+  );
+  @override
+  late final GeneratedColumn<String> driveId = GeneratedColumn<String>(
+    'drive_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ownerIdMeta = const VerificationMeta(
+    'ownerId',
+  );
+  @override
+  late final GeneratedColumn<String> ownerId = GeneratedColumn<String>(
+    'owner_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pendingDriveIdMeta = const VerificationMeta(
+    'pendingDriveId',
+  );
+  @override
+  late final GeneratedColumn<String> pendingDriveId = GeneratedColumn<String>(
+    'pending_drive_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _linkManagedMeta = const VerificationMeta(
+    'linkManaged',
+  );
+  @override
+  late final GeneratedColumn<bool> linkManaged = GeneratedColumn<bool>(
+    'link_managed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("link_managed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    title,
+    size,
+    pdf,
+    driveId,
+    ownerId,
+    pendingDriveId,
+    linkManaged,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'study_materials';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MaterialRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('size')) {
+      context.handle(
+        _sizeMeta,
+        size.isAcceptableOrUnknown(data['size']!, _sizeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sizeMeta);
+    }
+    if (data.containsKey('pdf')) {
+      context.handle(
+        _pdfMeta,
+        pdf.isAcceptableOrUnknown(data['pdf']!, _pdfMeta),
+      );
+    }
+    if (data.containsKey('drive_id')) {
+      context.handle(
+        _driveIdMeta,
+        driveId.isAcceptableOrUnknown(data['drive_id']!, _driveIdMeta),
+      );
+    }
+    if (data.containsKey('owner_id')) {
+      context.handle(
+        _ownerIdMeta,
+        ownerId.isAcceptableOrUnknown(data['owner_id']!, _ownerIdMeta),
+      );
+    }
+    if (data.containsKey('pending_drive_id')) {
+      context.handle(
+        _pendingDriveIdMeta,
+        pendingDriveId.isAcceptableOrUnknown(
+          data['pending_drive_id']!,
+          _pendingDriveIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('link_managed')) {
+      context.handle(
+        _linkManagedMeta,
+        linkManaged.isAcceptableOrUnknown(
+          data['link_managed']!,
+          _linkManagedMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MaterialRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MaterialRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      size: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size'],
+      )!,
+      pdf: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}pdf'],
+      ),
+      driveId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}drive_id'],
+      ),
+      ownerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_id'],
+      ),
+      pendingDriveId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pending_drive_id'],
+      ),
+      linkManaged: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}link_managed'],
+      )!,
+    );
+  }
+
+  @override
+  $StudyMaterialsTable createAlias(String alias) {
+    return $StudyMaterialsTable(attachedDatabase, alias);
+  }
+}
+
+class MaterialRow extends DataClass implements Insertable<MaterialRow> {
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String title;
+  final int size;
+  final Uint8List? pdf;
+  final String? driveId;
+  final String? ownerId;
+  final String? pendingDriveId;
+  final bool linkManaged;
+  const MaterialRow({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.title,
+    required this.size,
+    this.pdf,
+    this.driveId,
+    this.ownerId,
+    this.pendingDriveId,
+    required this.linkManaged,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['title'] = Variable<String>(title);
+    map['size'] = Variable<int>(size);
+    if (!nullToAbsent || pdf != null) {
+      map['pdf'] = Variable<Uint8List>(pdf);
+    }
+    if (!nullToAbsent || driveId != null) {
+      map['drive_id'] = Variable<String>(driveId);
+    }
+    if (!nullToAbsent || ownerId != null) {
+      map['owner_id'] = Variable<String>(ownerId);
+    }
+    if (!nullToAbsent || pendingDriveId != null) {
+      map['pending_drive_id'] = Variable<String>(pendingDriveId);
+    }
+    map['link_managed'] = Variable<bool>(linkManaged);
+    return map;
+  }
+
+  StudyMaterialsCompanion toCompanion(bool nullToAbsent) {
+    return StudyMaterialsCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      title: Value(title),
+      size: Value(size),
+      pdf: pdf == null && nullToAbsent ? const Value.absent() : Value(pdf),
+      driveId: driveId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(driveId),
+      ownerId: ownerId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ownerId),
+      pendingDriveId: pendingDriveId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pendingDriveId),
+      linkManaged: Value(linkManaged),
+    );
+  }
+
+  factory MaterialRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MaterialRow(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      title: serializer.fromJson<String>(json['title']),
+      size: serializer.fromJson<int>(json['size']),
+      pdf: serializer.fromJson<Uint8List?>(json['pdf']),
+      driveId: serializer.fromJson<String?>(json['driveId']),
+      ownerId: serializer.fromJson<String?>(json['ownerId']),
+      pendingDriveId: serializer.fromJson<String?>(json['pendingDriveId']),
+      linkManaged: serializer.fromJson<bool>(json['linkManaged']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'title': serializer.toJson<String>(title),
+      'size': serializer.toJson<int>(size),
+      'pdf': serializer.toJson<Uint8List?>(pdf),
+      'driveId': serializer.toJson<String?>(driveId),
+      'ownerId': serializer.toJson<String?>(ownerId),
+      'pendingDriveId': serializer.toJson<String?>(pendingDriveId),
+      'linkManaged': serializer.toJson<bool>(linkManaged),
+    };
+  }
+
+  MaterialRow copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? title,
+    int? size,
+    Value<Uint8List?> pdf = const Value.absent(),
+    Value<String?> driveId = const Value.absent(),
+    Value<String?> ownerId = const Value.absent(),
+    Value<String?> pendingDriveId = const Value.absent(),
+    bool? linkManaged,
+  }) => MaterialRow(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    title: title ?? this.title,
+    size: size ?? this.size,
+    pdf: pdf.present ? pdf.value : this.pdf,
+    driveId: driveId.present ? driveId.value : this.driveId,
+    ownerId: ownerId.present ? ownerId.value : this.ownerId,
+    pendingDriveId: pendingDriveId.present
+        ? pendingDriveId.value
+        : this.pendingDriveId,
+    linkManaged: linkManaged ?? this.linkManaged,
+  );
+  MaterialRow copyWithCompanion(StudyMaterialsCompanion data) {
+    return MaterialRow(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      title: data.title.present ? data.title.value : this.title,
+      size: data.size.present ? data.size.value : this.size,
+      pdf: data.pdf.present ? data.pdf.value : this.pdf,
+      driveId: data.driveId.present ? data.driveId.value : this.driveId,
+      ownerId: data.ownerId.present ? data.ownerId.value : this.ownerId,
+      pendingDriveId: data.pendingDriveId.present
+          ? data.pendingDriveId.value
+          : this.pendingDriveId,
+      linkManaged: data.linkManaged.present
+          ? data.linkManaged.value
+          : this.linkManaged,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MaterialRow(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('title: $title, ')
+          ..write('size: $size, ')
+          ..write('pdf: $pdf, ')
+          ..write('driveId: $driveId, ')
+          ..write('ownerId: $ownerId, ')
+          ..write('pendingDriveId: $pendingDriveId, ')
+          ..write('linkManaged: $linkManaged')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    title,
+    size,
+    $driftBlobEquality.hash(pdf),
+    driveId,
+    ownerId,
+    pendingDriveId,
+    linkManaged,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MaterialRow &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.title == this.title &&
+          other.size == this.size &&
+          $driftBlobEquality.equals(other.pdf, this.pdf) &&
+          other.driveId == this.driveId &&
+          other.ownerId == this.ownerId &&
+          other.pendingDriveId == this.pendingDriveId &&
+          other.linkManaged == this.linkManaged);
+}
+
+class StudyMaterialsCompanion extends UpdateCompanion<MaterialRow> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> title;
+  final Value<int> size;
+  final Value<Uint8List?> pdf;
+  final Value<String?> driveId;
+  final Value<String?> ownerId;
+  final Value<String?> pendingDriveId;
+  final Value<bool> linkManaged;
+  final Value<int> rowid;
+  const StudyMaterialsCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.title = const Value.absent(),
+    this.size = const Value.absent(),
+    this.pdf = const Value.absent(),
+    this.driveId = const Value.absent(),
+    this.ownerId = const Value.absent(),
+    this.pendingDriveId = const Value.absent(),
+    this.linkManaged = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StudyMaterialsCompanion.insert({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    required String title,
+    required int size,
+    this.pdf = const Value.absent(),
+    this.driveId = const Value.absent(),
+    this.ownerId = const Value.absent(),
+    this.pendingDriveId = const Value.absent(),
+    this.linkManaged = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : title = Value(title),
+       size = Value(size);
+  static Insertable<MaterialRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? title,
+    Expression<int>? size,
+    Expression<Uint8List>? pdf,
+    Expression<String>? driveId,
+    Expression<String>? ownerId,
+    Expression<String>? pendingDriveId,
+    Expression<bool>? linkManaged,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (title != null) 'title': title,
+      if (size != null) 'size': size,
+      if (pdf != null) 'pdf': pdf,
+      if (driveId != null) 'drive_id': driveId,
+      if (ownerId != null) 'owner_id': ownerId,
+      if (pendingDriveId != null) 'pending_drive_id': pendingDriveId,
+      if (linkManaged != null) 'link_managed': linkManaged,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StudyMaterialsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? title,
+    Value<int>? size,
+    Value<Uint8List?>? pdf,
+    Value<String?>? driveId,
+    Value<String?>? ownerId,
+    Value<String?>? pendingDriveId,
+    Value<bool>? linkManaged,
+    Value<int>? rowid,
+  }) {
+    return StudyMaterialsCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      title: title ?? this.title,
+      size: size ?? this.size,
+      pdf: pdf ?? this.pdf,
+      driveId: driveId ?? this.driveId,
+      ownerId: ownerId ?? this.ownerId,
+      pendingDriveId: pendingDriveId ?? this.pendingDriveId,
+      linkManaged: linkManaged ?? this.linkManaged,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (size.present) {
+      map['size'] = Variable<int>(size.value);
+    }
+    if (pdf.present) {
+      map['pdf'] = Variable<Uint8List>(pdf.value);
+    }
+    if (driveId.present) {
+      map['drive_id'] = Variable<String>(driveId.value);
+    }
+    if (ownerId.present) {
+      map['owner_id'] = Variable<String>(ownerId.value);
+    }
+    if (pendingDriveId.present) {
+      map['pending_drive_id'] = Variable<String>(pendingDriveId.value);
+    }
+    if (linkManaged.present) {
+      map['link_managed'] = Variable<bool>(linkManaged.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StudyMaterialsCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('title: $title, ')
+          ..write('size: $size, ')
+          ..write('pdf: $pdf, ')
+          ..write('driveId: $driveId, ')
+          ..write('ownerId: $ownerId, ')
+          ..write('pendingDriveId: $pendingDriveId, ')
+          ..write('linkManaged: $linkManaged, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -5436,6 +6096,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $MockExamsTable mockExams = $MockExamsTable(this);
   late final $MockAnswersTable mockAnswers = $MockAnswersTable(this);
+  late final $StudyMaterialsTable studyMaterials = $StudyMaterialsTable(this);
   late final Index attemptsQuestion = Index(
     'attempts_question',
     'CREATE INDEX attempts_question ON practice_attempts (question_id)',
@@ -5458,6 +6119,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     practiceAttempts,
     mockExams,
     mockAnswers,
+    studyMaterials,
     attemptsQuestion,
     mockAnswerPosition,
   ];
@@ -9371,6 +10033,335 @@ typedef $$MockAnswersTableProcessedTableManager =
       MockAnswerRow,
       PrefetchHooks Function({bool mockId, bool questionId})
     >;
+typedef $$StudyMaterialsTableCreateCompanionBuilder =
+    StudyMaterialsCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      required String title,
+      required int size,
+      Value<Uint8List?> pdf,
+      Value<String?> driveId,
+      Value<String?> ownerId,
+      Value<String?> pendingDriveId,
+      Value<bool> linkManaged,
+      Value<int> rowid,
+    });
+typedef $$StudyMaterialsTableUpdateCompanionBuilder =
+    StudyMaterialsCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> title,
+      Value<int> size,
+      Value<Uint8List?> pdf,
+      Value<String?> driveId,
+      Value<String?> ownerId,
+      Value<String?> pendingDriveId,
+      Value<bool> linkManaged,
+      Value<int> rowid,
+    });
+
+class $$StudyMaterialsTableFilterComposer
+    extends Composer<_$AppDatabase, $StudyMaterialsTable> {
+  $$StudyMaterialsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get size => $composableBuilder(
+    column: $table.size,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get pdf => $composableBuilder(
+    column: $table.pdf,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get driveId => $composableBuilder(
+    column: $table.driveId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pendingDriveId => $composableBuilder(
+    column: $table.pendingDriveId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get linkManaged => $composableBuilder(
+    column: $table.linkManaged,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$StudyMaterialsTableOrderingComposer
+    extends Composer<_$AppDatabase, $StudyMaterialsTable> {
+  $$StudyMaterialsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get size => $composableBuilder(
+    column: $table.size,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get pdf => $composableBuilder(
+    column: $table.pdf,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get driveId => $composableBuilder(
+    column: $table.driveId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pendingDriveId => $composableBuilder(
+    column: $table.pendingDriveId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get linkManaged => $composableBuilder(
+    column: $table.linkManaged,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$StudyMaterialsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StudyMaterialsTable> {
+  $$StudyMaterialsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<int> get size =>
+      $composableBuilder(column: $table.size, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get pdf =>
+      $composableBuilder(column: $table.pdf, builder: (column) => column);
+
+  GeneratedColumn<String> get driveId =>
+      $composableBuilder(column: $table.driveId, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerId =>
+      $composableBuilder(column: $table.ownerId, builder: (column) => column);
+
+  GeneratedColumn<String> get pendingDriveId => $composableBuilder(
+    column: $table.pendingDriveId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get linkManaged => $composableBuilder(
+    column: $table.linkManaged,
+    builder: (column) => column,
+  );
+}
+
+class $$StudyMaterialsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $StudyMaterialsTable,
+          MaterialRow,
+          $$StudyMaterialsTableFilterComposer,
+          $$StudyMaterialsTableOrderingComposer,
+          $$StudyMaterialsTableAnnotationComposer,
+          $$StudyMaterialsTableCreateCompanionBuilder,
+          $$StudyMaterialsTableUpdateCompanionBuilder,
+          (
+            MaterialRow,
+            BaseReferences<_$AppDatabase, $StudyMaterialsTable, MaterialRow>,
+          ),
+          MaterialRow,
+          PrefetchHooks Function()
+        > {
+  $$StudyMaterialsTableTableManager(
+    _$AppDatabase db,
+    $StudyMaterialsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StudyMaterialsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StudyMaterialsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StudyMaterialsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<int> size = const Value.absent(),
+                Value<Uint8List?> pdf = const Value.absent(),
+                Value<String?> driveId = const Value.absent(),
+                Value<String?> ownerId = const Value.absent(),
+                Value<String?> pendingDriveId = const Value.absent(),
+                Value<bool> linkManaged = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StudyMaterialsCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                title: title,
+                size: size,
+                pdf: pdf,
+                driveId: driveId,
+                ownerId: ownerId,
+                pendingDriveId: pendingDriveId,
+                linkManaged: linkManaged,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String title,
+                required int size,
+                Value<Uint8List?> pdf = const Value.absent(),
+                Value<String?> driveId = const Value.absent(),
+                Value<String?> ownerId = const Value.absent(),
+                Value<String?> pendingDriveId = const Value.absent(),
+                Value<bool> linkManaged = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StudyMaterialsCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                title: title,
+                size: size,
+                pdf: pdf,
+                driveId: driveId,
+                ownerId: ownerId,
+                pendingDriveId: pendingDriveId,
+                linkManaged: linkManaged,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$StudyMaterialsTable, MaterialRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $StudyMaterialsTable,
+                    MaterialRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$StudyMaterialsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StudyMaterialsTable,
+      MaterialRow,
+      $$StudyMaterialsTableFilterComposer,
+      $$StudyMaterialsTableOrderingComposer,
+      $$StudyMaterialsTableAnnotationComposer,
+      $$StudyMaterialsTableCreateCompanionBuilder,
+      $$StudyMaterialsTableUpdateCompanionBuilder,
+      (
+        MaterialRow,
+        BaseReferences<_$AppDatabase, $StudyMaterialsTable, MaterialRow>,
+      ),
+      MaterialRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -9393,4 +10384,6 @@ class $AppDatabaseManager {
       $$MockExamsTableTableManager(_db, _db.mockExams);
   $$MockAnswersTableTableManager get mockAnswers =>
       $$MockAnswersTableTableManager(_db, _db.mockAnswers);
+  $$StudyMaterialsTableTableManager get studyMaterials =>
+      $$StudyMaterialsTableTableManager(_db, _db.studyMaterials);
 }

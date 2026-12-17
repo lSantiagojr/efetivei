@@ -231,12 +231,13 @@ class Room {
     this.anonymous = true,
     this.deadline,
     this.active = false,
+    this.online = false,
   });
   final String name, code;
   final DateTime start;
   final DateTime? deadline;
   final int mode, minutes, seconds;
-  final bool anonymous;
+  final bool anonymous, online;
   bool active;
   Essay? essay;
 

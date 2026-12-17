@@ -232,7 +232,7 @@ class _EssayViewState extends State<_EssayView> {
             ),
           ],
         ],
-        if (e.saved)
+        if (e.saved && widget.room?.online != true)
           c.action(
             e.shared ? 'Retirar do mural' : 'Compartilhar com a sala',
             () async {

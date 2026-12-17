@@ -6,8 +6,16 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
 
+import 'core/drive/drive_client.dart';
 import 'core/providers.dart';
+import 'features/friends/data/material_friends.dart';
+import 'features/friends/domain/social.dart';
+import 'features/friends/ui/friends_screen.dart';
+import 'features/rooms/data/realtime.dart';
+import 'features/rooms/domain/social_connection.dart';
+import 'features/rooms/ui/rooms_screen.dart';
 import 'features/mock/data/mock_store.dart';
 import 'features/questions/data/practice_store.dart';
 import 'features/planner/data/plan_store.dart';
@@ -19,6 +27,13 @@ import 'features/study/domain/session.dart';
 import 'features/study/ui/screens.dart';
 
 import 'features/account/data/cloud.dart';
+import 'features/account/domain/managed_account.dart';
+import 'features/materials/data/local_drive_authorization.dart';
+import 'features/materials/data/material_pdf.dart';
+import 'features/materials/data/material_server.dart';
+import 'features/materials/data/material_store.dart';
+import 'features/materials/domain/material_actions.dart';
+import 'features/materials/ui/material_providers.dart';
 import 'features/goal/data/goal_repository.dart';
 import 'features/goal/domain/goal_controller.dart';
 import 'features/goal/ui/goal_scope.dart';
@@ -35,21 +50,46 @@ Future<void> main() async {
   });
   await loadStudyContent();
   final account = await connectAccount();
+  final managed = account is ManagedAccount ? account as ManagedAccount : null;
+  final server = account == null ? null : RoomCloud();
   runApp(
     ProviderScope(
-      overrides: [accountProvider.overrideWithValue(account)],
-      child: const Efetivei(),
+      overrides: [
+        accountProvider.overrideWithValue(account),
+        materialActionsProvider.overrideWith((ref) {
+          final client = http.Client();
+          ref.onDispose(client.close);
+          return MaterialActions(
+            DriftMaterialStore(ref.watch(storageProvider)),
+            RpcMaterialServer(managed),
+            DriveClient(
+              client,
+              managed?.driveAuthorization ?? const LocalDriveAuthorization(),
+            ),
+            inspectMaterialPdf,
+          );
+        }),
+        materialSessionProvider.overrideWith(
+          (ref) => account?.changes ?? const Stream.empty(),
+        ),
+        materialFriendsProvider.overrideWithValue(
+          server == null ? null : AcceptedFriends(server),
+        ),
+      ],
+      child: Efetivei(server: server),
     ),
   );
 }
 
 class Efetivei extends ConsumerStatefulWidget {
-  const Efetivei({super.key});
+  const Efetivei({super.key, this.server});
+  final SocialServer? server;
   @override
   ConsumerState<Efetivei> createState() => _AppState();
 }
 
 class _AppState extends ConsumerState<Efetivei> {
+  final social = SocialConnection();
   final notices = GlobalKey<ScaffoldMessengerState>();
   late final session = Session(
     preferencesRegistry(ref.read(storageProvider)),
@@ -117,7 +157,18 @@ class _AppState extends ConsumerState<Efetivei> {
         notify();
       });
     }
-    if (mounted) setState(() => ready = true);
+    if (!mounted) return;
+    setState(() => ready = true);
+    if (widget.server case final SocialServer server) {
+      social.connect(server, (message) {
+        if (!mounted || !goals.onboardingSeen) return;
+        if (message == null) {
+          router.go('/salas');
+        } else {
+          notices.currentState?.showSnackBar(SnackBar(content: Text(message)));
+        }
+      });
+    }
     // No login, preenche nome e foto do perfil se ainda não foram escolhidos.
     final account = ref.read(accountProvider);
     if (account != null) {
@@ -138,6 +189,13 @@ class _AppState extends ConsumerState<Efetivei> {
         builder: (context, _) =>
             OnboardingScreen(onDone: () => context.go('/hoje')),
       ),
+      GoRoute(
+        path: '/amigos',
+        builder: (_, _) => ValueListenableBuilder(
+          valueListenable: social,
+          builder: (_, api, _) => FriendsScreen(api, key: ValueKey(api)),
+        ),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => StudyShell(shell: shell),
         branches: [
@@ -146,7 +204,20 @@ class _AppState extends ConsumerState<Efetivei> {
               routes: [
                 GoRoute(
                   path: '/${tab.name}',
-                  builder: (_, _) => studyView(tab),
+                  builder: (_, _) => tab != StudyTab.salas
+                      ? studyView(tab)
+                      : ValueListenableBuilder(
+                          valueListenable: social,
+                          builder: (_, api, _) => api == null
+                              ? studyView(tab)
+                              : RoomsScreen(
+                                  api,
+                                  session,
+                                  social,
+                                  studyView(tab),
+                                  key: ValueKey(api),
+                                ),
+                        ),
                 ),
               ],
             ),
@@ -160,6 +231,7 @@ class _AppState extends ConsumerState<Efetivei> {
     accountChanges?.cancel();
     retry.dispose();
     noticeActions.dispose();
+    social.dispose();
     router.dispose();
     session.dispose();
     goals.dispose();

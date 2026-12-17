@@ -6,7 +6,12 @@ import '../../../app/widgets/app_panel.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/actions/actions.dart';
+import '../../../core/drive/drive_client.dart';
+import '../../materials/domain/material_actions.dart' show materialMessage;
 import '../domain/account.dart';
+import '../domain/managed_account.dart';
+
+export '../../materials/ui/materials_screen.dart' show MaterialsScreen;
 
 final accountProvider = Provider<Account?>((ref) => null);
 
@@ -74,9 +79,73 @@ class _AccountScreenState extends State<_AccountForm> {
     });
   }
 
+  Future<void> _drive(DriveAuthorization drive) async {
+    final connected = drive.connected;
+    setState(() {
+      busy = true;
+      info = null;
+    });
+    String message;
+    try {
+      if (connected) {
+        await drive.disconnect();
+        message = 'Drive desconectado.';
+      } else {
+        await drive.connect();
+        message = 'Drive conectado.';
+      }
+    } on Exception catch (error) {
+      message = error is DriveFailure && error.issue == DriveIssue.canceled
+          ? 'Conexão cancelada.'
+          : materialMessage(error);
+    }
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      info = message;
+    });
+  }
+
+  Future<void> _delete(ManagedAccount account) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        scrollable: true,
+        title: const Text('Excluir conta?'),
+        content: const Text(
+          'Seu perfil, amizades e compartilhamentos serão excluídos do Efetivei. Seus estudos locais e arquivos do Drive serão mantidos. Links públicos existentes podem continuar ativos no Drive.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Excluir minha conta'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || busy) return;
+    setState(() {
+      busy = true;
+      info = null;
+    });
+    final result = await deleteAccountAction(account).run(true);
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      info = result is ActionSuccess<bool> ? 'Conta excluída.' : 'Não foi possível excluir a conta. Confira a conexão e tente novamente.';
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final account = widget.account;
+    final managed = account is ManagedAccount
+        ? account as ManagedAccount
+        : null;
     return Scaffold(
       appBar: AppBar(title: const Text('Minha conta')),
       body: SafeArea(
@@ -127,9 +196,51 @@ class _AccountScreenState extends State<_AccountForm> {
                       const Text(
                         'Esta versão está em modo local. O login ainda não está disponível.',
                       )
-                    else if (widget.currentEmail != null)
-                      button('Sair neste dispositivo', LoginStep.logout)
-                    else ...[
+                    else if (widget.currentEmail != null) ...[
+                      if (managed?.socialUserId != null) ...[
+                        AppPanel(
+                          margin: EdgeInsets.zero,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                'Google Drive',
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                managed!.driveAuthorization.connected
+                                    ? 'Conectado para guardar PDFs.'
+                                    : 'Guarde seus PDFs na pasta Efetivei do seu Drive.',
+                              ),
+                              const SizedBox(height: 12),
+                              FilledButton(
+                                onPressed: busy
+                                    ? null
+                                    : () => _drive(managed.driveAuthorization),
+                                child: Text(
+                                  managed.driveAuthorization.connected
+                                      ? 'Desconectar Drive'
+                                      : 'Conectar Drive',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton(
+                          onPressed: busy
+                              ? null
+                              : () => submit(account, LoginStep.logout),
+                          child: const Text('Sair neste dispositivo'),
+                        ),
+                        TextButton(
+                          onPressed: busy ? null : () => _delete(managed),
+                          child: const Text('Excluir conta'),
+                        ),
+                      ] else
+                        button('Sair neste dispositivo', LoginStep.logout),
+                    ] else ...[
                       if (!account.googleEnabled && !account.codeEnabled)
                         const Text(
                           'O login está em configuração. Você já pode estudar neste dispositivo.',
@@ -180,7 +291,7 @@ class _AccountScreenState extends State<_AccountForm> {
                     ],
                     if (info != null) ...[
                       const SizedBox(height: 8),
-                      Text(info!),
+                      Semantics(liveRegion: true, child: Text(info!)),
                     ],
                   ],
                 );

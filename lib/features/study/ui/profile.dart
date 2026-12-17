@@ -201,7 +201,7 @@ class _Menu extends StatelessWidget {
               'Convites e salas',
               tap: () {
                 Navigator.pop(c);
-                GoRouter.of(c).go('/salas');
+                GoRouter.of(c).push('/amigos');
               },
             ),
             c.line(
@@ -365,15 +365,4 @@ void _edital(BuildContext c) => c.page('Meu edital', (c) {
   ]);
 });
 
-void _library(BuildContext c) => c.page(
-  'Materiais',
-  (c) => c.list([
-    c.action('Adicionar PDF', null, icon: Icons.add),
-    gap,
-    c.hint('Guardar e compartilhar PDFs ainda não está disponível.'),
-    c.label('Minha biblioteca'),
-    c.hint('Nenhum material adicionado.'),
-    c.label('Compartilhados comigo'),
-    c.hint('Nenhum material compartilhado.'),
-  ]),
-);
+void _library(BuildContext c) => c.push<void>(const MaterialsScreen());

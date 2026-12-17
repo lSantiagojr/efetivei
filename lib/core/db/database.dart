@@ -124,6 +124,17 @@ class MockAnswers extends Table with SyncColumns {
   IntColumn get seconds => integer().withDefault(const Constant(0))();
 }
 
+@DataClassName('MaterialRow')
+class StudyMaterials extends Table with SyncColumns {
+  TextColumn get title => text()();
+  IntColumn get size => integer()();
+  BlobColumn get pdf => blob().nullable()();
+  TextColumn get driveId => text().nullable()();
+  TextColumn get ownerId => text().nullable()();
+  TextColumn get pendingDriveId => text().nullable()();
+  BoolColumn get linkManaged => boolean().withDefault(const Constant(false))();
+}
+
 @DriftDatabase(
   tables: [
     Preferences,
@@ -135,6 +146,7 @@ class MockAnswers extends Table with SyncColumns {
     PracticeAttempts,
     MockExams,
     MockAnswers,
+    StudyMaterials,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -150,7 +162,7 @@ class AppDatabase extends _$AppDatabase {
             ),
       );
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -196,7 +208,8 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(mockAnswers);
         await m.createIndex(mockAnswerPosition);
       }
-      await _seedCatalog();
+      if (from < 6) await m.createTable(studyMaterials);
+      if (from < 5) await _seedCatalog();
     }),
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
