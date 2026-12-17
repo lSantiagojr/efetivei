@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/ritmo_tokens.dart';
 import '../../../app/widgets/app_panel.dart';
 
+import '../domain/availability.dart';
 import '../domain/plan_routine.dart';
 import '../domain/study_profile.dart';
 
@@ -114,7 +115,7 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
     );
   }
 
-  void _finish() {
+  Future<void> _finish() async {
     FocusScope.of(context).unfocus();
     final dailyMinutes = _dailyMinutes;
     final invalidMinutes = dailyMinutes.contains(null);
@@ -142,6 +143,37 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
       }),
       reviewOnly: _reviewOnly,
     );
+    final longDays = [
+      for (final (index, minutes) in routine.profile.dailyMinutes.indexed)
+        if (minutes >= highDailyAvailabilityMinutes) _weekdays[index],
+    ];
+    if (longDays.isNotEmpty) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        animationStyle: MediaQuery.disableAnimationsOf(context)
+            ? AnimationStyle.noAnimation
+            : null,
+        builder: (context) => AlertDialog(
+          scrollable: true,
+          title: const Text('Confirmar disponibilidade?'),
+          content: Text(
+            'Você informou 10 h ou mais para estes dias: '
+            '${longDays.join(', ')}. Confira se os minutos estão certos.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Ajustar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Manter horários'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+    }
     Navigator.pop<PlanRoutine>(context, routine);
   }
 

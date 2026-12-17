@@ -91,26 +91,44 @@ class _HomeState extends State<_Home> {
         initialTopic: focus?.topic,
       ),
     );
+    if (mounted) await _refresh();
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context, s = c.s, now = s.now();
-    final reviews = s.planner
+    final review = s.planner
         .onDay(planDay(now))
         .where(
           (b) =>
               b.activity == StudyActivity.review &&
               b.state != CalendarBlockState.completed,
         )
-        .toList();
+        .firstOrNull;
+    final reviewTitle = review == null
+        ? null
+        : review.subjectKey == wholeExamKey
+        ? _blockTitle(c, review)
+        : [
+            GoalScope.of(c).subjectName(review.subjectKey),
+            ?review.topic,
+          ].join(' · ');
     final voice = Companion.choose(
       now: now.toLocal(),
       name: s.hasOwnName ? s.name : null,
       exam: GoalScope.of(c).goal?.examDate,
       activity: s.recentActivity.map((a) => a.startedAt.toLocal()),
       attempts: history,
-      reviews: reviews.length,
+      review: review == null
+          ? null
+          : (
+              title: reviewTitle!,
+              subject: review.subjectKey == wholeExamKey
+                  ? null
+                  : _blockSubject(review),
+              topic: review.topic,
+              reason: review.reason,
+            ),
       visit: visit,
     );
     final artStyle = c.tt.headlineSmall?.copyWith(color: Illustration.white);
@@ -220,11 +238,12 @@ class _HomeState extends State<_Home> {
                   voice.action == NextStudy.review
                       ? 'Abrir revisão'
                       : 'Começar por aqui',
-                  () {
-                    if (voice.action == NextStudy.review) {
-                      _startBlock(c, reviews.first);
+                  () async {
+                    if (voice.action == NextStudy.review && review != null) {
+                      await _startBlock(c, review);
+                      if (mounted) await _refresh();
                     } else {
-                      _train(
+                      await _train(
                         focus: voice,
                         pick: voice.action == NextStudy.choose,
                       );

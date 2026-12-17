@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:efetivei/core/actions/actions.dart';
+import 'package:efetivei/core/db/database.dart' show PracticeAttempt;
 import 'package:efetivei/features/catalog/data/catalog_asset.dart';
 import 'package:efetivei/features/mock/ui/mock_services.dart';
 import 'package:efetivei/features/goal/domain/goal.dart';
@@ -17,7 +18,9 @@ import 'package:efetivei/features/planner/domain/study_profile.dart';
 import 'package:efetivei/features/questions/data/practice_store.dart';
 import 'package:efetivei/features/questions/domain/practice_queue.dart';
 import 'package:efetivei/features/questions/ui/content_picker.dart';
+import 'package:efetivei/features/questions/ui/question_player.dart';
 import 'package:efetivei/features/study/domain/session.dart';
+import 'package:efetivei/features/study/domain/trail_sessions.dart';
 import 'package:efetivei/features/study/ui/screens.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -29,14 +32,18 @@ class _Goals implements GoalSource {
   @override
   Future<Goal?> activeGoal() async => goal;
   @override
-  Future<List<SubjectOption>> subjects() async => [];
+  Future<List<SubjectOption>> subjects() async => [
+    const SubjectOption('pt', 'Português'),
+  ];
   @override
   Future<bool> onboardingSeen() async => true;
 }
 
 void main() {
   for (final brightness in Brightness.values) {
-    testWidgets('Trilha de 315 min preserva o bloco em $brightness', (t) async {
+    testWidgets('Trilha avança após entregar o treino em $brightness', (
+      t,
+    ) async {
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = const Size(320, 740);
       addTearDown(t.view.reset);
@@ -49,7 +56,7 @@ void main() {
       final plan = SavedPlan(
         goalId: 'g',
         routine: (
-          profile: StudyProfile(dailyMinutes: List.filled(7, 315)),
+          profile: StudyProfile(dailyMinutes: List.filled(7, 1440)),
           fixedWeekdays: const {},
           reviewOnly: false,
         ),
@@ -58,19 +65,91 @@ void main() {
           StudyCalendarBlock(
             date: planDay(now),
             startMinute: 0,
-            minutes: 315,
+            minutes: 55,
             subjectKey: 'pt',
             activity: StudyActivity.questions,
+            topic: 'Crase',
+          ),
+          StudyCalendarBlock(
+            date: planDay(now),
+            startMinute: 55,
+            minutes: 10,
+            subjectKey: 'pt',
+            activity: StudyActivity.review,
+            topic: 'Regência',
           ),
         ],
         nextCursor: 0,
       );
+      PracticeQuestion question(String id, String topic) => PracticeQuestion(
+        id: id,
+        createdAt: now,
+        updatedAt: now,
+        subjectKey: 'pt',
+        subjectLabel: 'Português',
+        topic: topic,
+        bookmarked: false,
+        payload:
+            '{"prompt":"Vamos praticar?","options":{"A":"Sim"},"answer":"A"}',
+      );
+      final yesterday = now.subtract(const Duration(days: 1));
+      final deliveries = <List<PracticeSubmission>>[];
+      var stored = '';
       final registry = ActionRegistry()
         ..register(
           AppAction<Goal, PlanHistory>(
             name: 'plan.read',
             validate: (_) => [],
             execute: (_) => ActionSuccess((windows: [plan], revision: 0)),
+          ),
+        )
+        ..register(
+          AppAction<PlanSave, PlanHistory>(
+            name: 'plan.save',
+            validate: (_) => [],
+            execute: (change) =>
+                ActionSuccess((windows: [change.plan], revision: 1)),
+          ),
+        )
+        ..register(
+          AppAction<bool, PracticeSnapshot>(
+            name: 'practice.open',
+            validate: (_) => [],
+            execute: (_) => ActionSuccess(
+              PracticeSnapshot(
+                [question('crase', 'Crase'), question('regencia', 'Regência')],
+                [
+                  PracticeAttempt(
+                    id: 'ontem',
+                    createdAt: yesterday,
+                    updatedAt: yesterday,
+                    questionId: 'regencia',
+                    selected: 'B',
+                    expected: 'A',
+                    mode: 'practice',
+                    answeredMillis: yesterday.millisecondsSinceEpoch,
+                    guessed: false,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        )
+        ..register(
+          AppAction<List<PracticeSubmission>, List<bool>>(
+            name: 'practice.submit_round',
+            validate: (_) => [],
+            execute: (answers) {
+              deliveries.add(answers);
+              return ActionSuccess([for (final _ in answers) true]);
+            },
+          ),
+        )
+        ..register(
+          AppAction<String, String>(
+            name: 'study.select',
+            validate: (_) => [],
+            execute: (value) => ActionSuccess(stored = value),
           ),
         );
       final session = Session(
@@ -102,20 +181,95 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      final start = find.text('Concluir sessão 1 · 50 min');
-      await t.scrollUntilVisible(start, 210);
+      Future<void> tap(String name) async {
+        final target = find.text(name);
+        if (target.evaluate().isEmpty) {
+          await t.scrollUntilVisible(
+            target,
+            180,
+            scrollable: find.byType(Scrollable).last,
+          );
+        }
+        await t.ensureVisible(target);
+        await t.pumpAndSettle();
+        await t.tap(target);
+        await t.pumpAndSettle();
+      }
+
+      expect(
+        find.textContaining(
+          'Português · Regência. Ontem, você acertou 0 de 1 questão',
+        ),
+        findsOneWidget,
+      );
+      await tap('Abrir revisão');
+      final review = t.widget<BankPracticeScreen>(
+        find.byType(BankPracticeScreen),
+      );
+      expect(review.initialTopic, 'Regência');
+      expect(review.initialSubject, 'pt');
+      await t.pageBack();
       await t.pumpAndSettle();
-      await t.tap(start);
-      await t.pumpAndSettle();
-      expect(find.text('1 de 7 sessões'), findsOneWidget);
-      final undo = find.text('Desfazer última sessão');
-      await t.ensureVisible(undo);
-      await t.pumpAndSettle();
-      await t.tap(undo);
-      await t.pumpAndSettle();
-      expect(find.text('0 de 7 sessões'), findsOneWidget);
-      expect(session.planner.onDay(planDay(now)).single.minutes, 315);
+
+      const first = 'Começar sessão 1 de 2';
+      await t.scrollUntilVisible(find.text(first), 210);
+      expect(find.textContaining('24 h disponíveis para hoje'), findsOneWidget);
+      expect(find.textContaining('0 min de 24 h'), findsNothing);
+      expect(find.textContaining('Marcações só nesta tela'), findsNothing);
+      await tap(first);
+      await tap('Voltar');
+      expect(find.text(first), findsOneWidget);
+      expect(deliveries, isEmpty);
+
+      Future<void> deliver(String label, int minutes) async {
+        await tap(label);
+        expect(
+          find.textContaining('$minutes min de tempo total'),
+          findsOneWidget,
+        );
+        await tap('Iniciar treino');
+        final player = find.byType(QuestionPlayerScreen);
+        final round = t.widget<QuestionPlayerScreen>(player).round;
+        expect(
+          ModalRoute.of(t.element(player))!.transitionDuration,
+          Duration.zero,
+        );
+        expect(round.deadline, now.add(Duration(minutes: minutes)));
+        expect(round.entries.single.question.topic, 'Crase');
+        await tap('Sim');
+        await tap('Próxima');
+        expect(find.text('Resultado'), findsOneWidget);
+        await tap('Trocar conteúdo');
+      }
+
+      await deliver(first, 50);
+      final progress = find.byWidgetPredicate(
+        (widget) =>
+            widget is LinearProgressIndicator &&
+            widget.semanticsLabel == 'Plano de hoje',
+      );
+      expect(t.widget<LinearProgressIndicator>(progress).value, 50 / 65);
+      final restored = Session(registry, () => now, Random(1), () {})
+        ..restore(null, stored, null);
+      addTearDown(restored.dispose);
+      expect(
+        restored.completedTrailSessions(
+          planDay(now),
+          trailBlockKey(planKey(goal), plan.blocks.first),
+        ),
+        1,
+      );
       expect(session.planner.revision, 0);
+      await deliver('Começar sessão 2 de 2', 5);
+      expect(deliveries.map((answers) => answers.single.questionId), [
+        'crase',
+        'crase',
+      ]);
+      expect(
+        session.planner.onDay(now).first.state,
+        CalendarBlockState.completed,
+      );
+      expect(session.planner.revision, 1);
       expect(t.takeException(), isNull);
     });
     for (final choice in [

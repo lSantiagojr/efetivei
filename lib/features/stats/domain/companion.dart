@@ -1,4 +1,10 @@
 typedef Attempt = ({DateTime date, String subject, String topic, bool right});
+typedef PlannedReview = ({
+  String title,
+  String? subject,
+  String? topic,
+  String? reason,
+});
 
 enum NextStudy { short, choose, review, focus }
 
@@ -24,7 +30,7 @@ class Companion {
     DateTime? exam,
     Iterable<DateTime> activity = const [],
     List<Attempt>? attempts,
-    int reviews = 0,
+    PlannedReview? review,
     int visit = 0,
   }) {
     final today = _day(now);
@@ -110,7 +116,7 @@ class Companion {
         NextStudy.short,
       );
     }
-    if (reviews > 0) {
+    if (review != null) {
       final invitation = vary([
         'Vamos começar por aí?',
         'Quer revisar agora?',
@@ -120,7 +126,8 @@ class Companion {
       return Companion(
         greeting,
         context,
-        '${reviews == 1 ? 'Há uma revisão' : 'Há $reviews revisões'} no plano de hoje. $intro$invitation',
+        'Hoje é dia de revisar ${review.title}. '
+        '${_reviewFact(review, attempts ?? const [], today)} $intro$invitation',
         NextStudy.review,
       );
     }
@@ -163,6 +170,38 @@ class Companion {
   }
 }
 
-List<int> studySessions(int minutes) => [
-  for (var left = minutes; left > 0; left -= 50) left > 50 ? 50 : left,
-];
+String _reviewFact(
+  PlannedReview review,
+  List<Attempt> attempts,
+  DateTime today,
+) {
+  DateTime? lastDay;
+  var total = 0, correct = 0;
+  for (final attempt in attempts) {
+    if (attempt.subject != review.subject ||
+        (review.topic != null && attempt.topic != review.topic)) {
+      continue;
+    }
+    final day = _day(attempt.date);
+    if (day.isAfter(today) || (lastDay != null && day.isBefore(lastDay))) {
+      continue;
+    }
+    if (day != lastDay) {
+      lastDay = day;
+      total = correct = 0;
+    }
+    total++;
+    if (attempt.right) correct++;
+  }
+  if (lastDay == null) {
+    return review.reason ??
+        'Ainda não tenho acertos registrados para essa revisão.';
+  }
+  final when = switch (today.difference(lastDay).inDays) {
+    0 => 'Hoje',
+    1 => 'Ontem',
+    _ => 'Em ${lastDay.day}/${lastDay.month}/${lastDay.year}',
+  };
+  return '$when, você acertou $correct de $total '
+      '${total == 1 ? 'questão' : 'questões'} nesse conteúdo.';
+}

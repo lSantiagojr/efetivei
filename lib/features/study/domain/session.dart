@@ -52,6 +52,25 @@ class Session extends ChangeNotifier {
     _write('study', jsonEncode(_data));
   }
 
+  int completedTrailSessions(DateTime day, String blockKey) {
+    if (_data['trailDay'] != day.toIso8601String()) return 0;
+    return (_data['trailProgress'] as Map<String, dynamic>?)?[blockKey]
+            as int? ??
+        0;
+  }
+
+  void recordTrailSession(DateTime day, String blockKey, int index) {
+    if (completedTrailSessions(day, blockKey) != index) return;
+    update({
+      'trailDay': day.toIso8601String(),
+      'trailProgress': {
+        if (_data['trailDay'] == day.toIso8601String())
+          ..._data['trailProgress'] as Map<String, dynamic>,
+        blockKey: index + 1,
+      },
+    });
+  }
+
   void style(Appearance next) {
     appearance = next;
     _write('appearance', next.encode());

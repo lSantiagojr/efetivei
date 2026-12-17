@@ -1,6 +1,7 @@
 import 'package:efetivei/features/stats/domain/companion.dart';
 import 'package:efetivei/features/goal/domain/goal.dart';
 import 'package:efetivei/features/stats/domain/study_stats.dart';
+import 'package:efetivei/features/study/domain/trail_sessions.dart';
 
 final today = DateTime(2026, 1, 5);
 
@@ -51,6 +52,12 @@ Attempt attempt(int age, bool right) => (
   topic: 'Crase',
   right: right,
 );
+const review = (
+  title: 'Português · Crase',
+  subject: 'pt',
+  topic: 'Crase',
+  reason: 'Retomada planejada.',
+);
 final cases = <String, void Function()>{
   'pessoa nova, primeiro nome e variação no mesmo dia': () {
     final first = Companion.choose(
@@ -72,7 +79,7 @@ final cases = <String, void Function()>{
     final voice = Companion.choose(
       now: today,
       attempts: [attempt(4, false)],
-      reviews: 1,
+      review: review,
     );
     check(voice.action, NextStudy.short);
     check(voice.message.contains('de novo'), true);
@@ -92,9 +99,27 @@ final cases = <String, void Function()>{
     check(voice.subject, 'pt');
     check(voice.message.contains('2 vezes'), true);
     check(
-      Companion.choose(now: today, attempts: attempts, reviews: 2).action,
+      Companion.choose(now: today, attempts: attempts, review: review).action,
       NextStudy.review,
     );
+  },
+  'revisão cita assunto, dia e acertos da última prática correspondente': () {
+    final voice = Companion.choose(
+      now: today,
+      review: review,
+      attempts: [
+        attempt(1, true),
+        (date: today, subject: 'pt', topic: 'Regência', right: true),
+        attempt(1, false),
+        attempt(2, true),
+      ],
+    );
+    check(voice.action, NextStudy.review);
+    check(voice.message.contains('Português · Crase'), true);
+    check(voice.message.contains('Ontem, você acertou 1 de 2 questões'), true);
+    final noHistory = Companion.choose(now: today, review: review);
+    check(noHistory.message.contains('Retomada planejada.'), true);
+    check(noHistory.message.contains('acertou'), false);
   },
   'evolução só com amostras suficientes nas duas semanas': () {
     final attempts = [
