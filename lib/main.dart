@@ -91,8 +91,9 @@ Future<void> main() async {
 }
 
 class Efetivei extends ConsumerStatefulWidget {
-  const Efetivei({super.key, this.server});
+  const Efetivei({super.key, this.server, this.now = DateTime.now});
   final SocialServer? server;
+  final DateTime Function() now;
   @override
   ConsumerState<Efetivei> createState() => _AppState();
 }
@@ -102,13 +103,13 @@ class _AppState extends ConsumerState<Efetivei> {
   final notices = GlobalKey<ScaffoldMessengerState>();
   late final session = Session(
     preferencesRegistry(ref.read(storageProvider)),
-    DateTime.now,
+    widget.now,
     Random(),
     notify,
   );
   late final goalRepository = GoalRepository(
     ref.read(storageProvider),
-    DateTime.now,
+    session.now,
   );
   late final goals = GoalController(
     goalRegistry(goalRepository),

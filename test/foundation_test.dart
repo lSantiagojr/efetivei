@@ -39,8 +39,14 @@ void main() {
     final r = ActionRegistry()..register(a);
     expect(() => r.register(a), throwsA(isA<DuplicateActionError>()));
   });
-  for (final width in [320.0, 390.0, 800.0]) {
-    testWidgets('abas e tema em ${width}dp', (tester) async {
+  for (final (width, hour, greeting) in [
+    (320.0, 9, 'Bom dia!'),
+    (320.0, 15, 'Boa tarde!'),
+    (320.0, 21, 'Boa noite!'),
+    (390.0, 9, 'Bom dia!'),
+    (800.0, 9, 'Bom dia!'),
+  ]) {
+    testWidgets('abas e tema em ${width}dp às ${hour}h', (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width, 830);
       addTearDown(tester.view.reset);
@@ -53,16 +59,21 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [storageProvider.overrideWithValue(store)],
-          child: const Efetivei(),
+          child: Efetivei(now: () => DateTime(2026, 12, 17, hour)),
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.text(greeting), findsOneWidget);
       expect(find.text('Hoje quero outra coisa'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Seu plano começa aqui'), 160);
       expect(find.text('Seu plano começa aqui'), findsOneWidget);
-      await tester.scrollUntilVisible(find.byTooltip('Abrir perfil'), -160);
-      await tester.tap(find.byTooltip('Abrir perfil'));
+      final profile = find.byTooltip('Abrir perfil');
+      await tester.scrollUntilVisible(profile, -160);
       await tester.pumpAndSettle();
+      expect(profile.hitTestable(), findsOneWidget);
+      await tester.tap(profile);
+      await tester.pumpAndSettle();
+      expect(find.text('Perfil'), findsOneWidget);
       await tester.ensureVisible(find.byType(Switch));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(Switch));

@@ -122,7 +122,7 @@ void main() {
             ),
           ),
         ],
-        child: const Efetivei(),
+        child: Efetivei(now: () => DateTime(2026, 12, 17, 9)),
       ),
     );
     await tester.pumpAndSettle();
@@ -396,12 +396,7 @@ void main() {
       await tap(tester, find.text('Concluir'));
       expect(tester.takeException(), isNull);
 
-      expect(
-        find.textContaining(
-          RegExp(r'^(Olá|Bom dia|Boa tarde|Boa noite), Ana$'),
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Bom dia, Ana'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('INSS'), 200);
       expect(find.text('Ainda sem edital · Cebraspe'), findsOneWidget);
       final repo = GoalRepository(store, DateTime.now);
@@ -430,9 +425,6 @@ void main() {
     await tester.runAsync(() => store.saveSetting('onboarding', 'skipped'));
     await open(tester, 390);
     expect(find.text('Como podemos te chamar?'), findsNothing);
-    expect(
-      find.textContaining(RegExp(r'^(Olá|Bom dia|Boa tarde|Boa noite)!$')),
-      findsOneWidget,
-    );
+    expect(find.text('Bom dia!'), findsOneWidget);
   });
 }

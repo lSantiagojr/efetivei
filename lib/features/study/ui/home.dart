@@ -221,8 +221,11 @@ class _HomeState extends State<_Home> {
                         voice.context,
                         style: c.tt.bodyMedium?.copyWith(
                           color: Illustration.white,
-                          shadows: const [
-                            Shadow(color: Color(0x99000000), blurRadius: 6),
+                          shadows: [
+                            Shadow(
+                              color: c.colors.scrim.withValues(alpha: .6),
+                              blurRadius: 6,
+                            ),
                           ],
                         ),
                       ),
