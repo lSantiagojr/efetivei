@@ -29,6 +29,12 @@ abstract interface class DriveAuthorization {
   Future<String> token({String? rejected});
 }
 
+abstract interface class AppDataAuthorization implements DriveAuthorization {
+  bool get available;
+  Future<void> restore();
+  void clear();
+}
+
 class UploadCancellation {
   final _signal = Completer<void>();
   void cancel() {
@@ -160,13 +166,47 @@ class DriveClient {
     return jsonDecode(res.body) as Map<String, dynamic>;
   }
 
-  Future<String> newFileId(String owner) async {
+  Future<String> newFileId(String owner, {String space = 'drive'}) async {
     final res = await _request(
       owner,
       'GET',
-      _api('files/generateIds', {'count': '1', 'space': 'drive'}),
+      _api('files/generateIds', {'count': '1', 'space': space}),
     );
     return (_object(res)['ids'] as List).single as String;
+  }
+
+  Future<List<({String id, String name})>> listAppData(
+    String owner,
+    String prefix,
+  ) async {
+    if (!RegExp(r'^[a-z0-9_-]+$').hasMatch(prefix)) {
+      throw ArgumentError.value(prefix);
+    }
+    final files = <({String id, String name})>[];
+    String? page;
+    do {
+      final result = _object(
+        await _request(
+          owner,
+          'GET',
+          _api('files', {
+            'spaces': 'appDataFolder',
+            'q': "trashed = false and name contains '$prefix'",
+            'fields': 'nextPageToken,files(id,name)',
+            'pageSize': '1000',
+            'pageToken': ?page,
+          }),
+        ),
+      );
+      for (final file in result['files'] as List) {
+        final id = file['id'] as String, name = file['name'] as String;
+        if (name.startsWith(prefix) && fileIdPattern.hasMatch(id)) {
+          files.add((id: id, name: name));
+        }
+      }
+      page = result['nextPageToken'] as String?;
+    } while (page != null);
+    return files;
   }
 
   Future<String> _folder(String owner) async {

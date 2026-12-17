@@ -34,8 +34,8 @@ class Session extends ChangeNotifier {
   String text(String key) => _data[key] ?? '';
   void restore(String? theme, String? study, String? image) {
     appearance = Appearance.decode(theme);
-    if (study != null) _data = jsonDecode(study);
-    if (image != null && image != 'none') avatar = base64Decode(image);
+    _data = study == null ? {} : jsonDecode(study);
+    avatar = image == null || image == 'none' ? null : base64Decode(image);
   }
 
   Future<void> _queue = Future.value();

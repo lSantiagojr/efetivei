@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/account.dart';
 import '../domain/managed_account.dart';
+import '../domain/sync_account.dart';
 import 'google_drive_authorization.dart';
 
 Future<Account?> connectAccount() async {
@@ -32,7 +33,7 @@ bool get _nativeGoogle =>
     defaultTargetPlatform == TargetPlatform.android &&
     _webClientId.endsWith('.apps.googleusercontent.com');
 
-class _Cloud implements Account, ManagedAccount {
+class _Cloud implements Account, ManagedAccount, SyncAccount {
   _Cloud(this.client);
   final SupabaseClient client;
   GoTrueClient get auth => client.auth;
@@ -63,11 +64,17 @@ class _Cloud implements Account, ManagedAccount {
         identity: _identity,
         nativeAvailable: () => _nativeGoogle && !_nativeUnavailable,
         initialize: _initializeGoogle,
-        rememberedAccount: () {
-          final account = _nativeAccount;
-          _nativeAccount = null;
-          return account;
-        },
+        rememberedAccount: () => _nativeAccount,
+      );
+
+  @override
+  late final GoogleDriveAuthorization syncAuthorization =
+      GoogleDriveAuthorization(
+        identity: _identity,
+        nativeAvailable: () => _nativeGoogle && !_nativeUnavailable,
+        initialize: _initializeGoogle,
+        rememberedAccount: () => _nativeAccount,
+        scopes: const ['https://www.googleapis.com/auth/drive.appdata'],
       );
 
   @override
@@ -153,6 +160,7 @@ class _Cloud implements Account, ManagedAccount {
 
   Future<void> _logout() async {
     driveAuthorization.clear();
+    syncAuthorization.clear();
     _nativeAccount = null;
     try {
       await auth.signOut(scope: SignOutScope.local);

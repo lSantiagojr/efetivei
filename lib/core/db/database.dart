@@ -6,6 +6,8 @@ import '../../features/goal/data/catalog_seed.dart';
 
 part 'database.g.dart';
 
+const bookmarkEditPrefix = 'sync.bookmark.';
+
 mixin SyncColumns on Table {
   TextColumn get id => text().clientDefault(const Uuid().v4)();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
@@ -266,6 +268,17 @@ class AppDatabase extends _$AppDatabase {
           ?.value;
 
   Future<void> saveTheme(String mode) => saveSetting('theme', mode);
+
+  Future<void> recordBookmarkEdit(String questionId, DateTime now) async {
+    final key = '$bookmarkEditPrefix$questionId';
+    final previous = int.tryParse(await readSetting(key) ?? '') ?? 0;
+    final stamp = now.millisecondsSinceEpoch;
+    await saveSetting(
+      key,
+      (stamp > previous ? stamp : previous + 1).toString(),
+    );
+  }
+
   Future<void> saveSetting(String key, String mode) async {
     await into(preferences).insert(
       PreferencesCompanion.insert(name: key, value: mode),

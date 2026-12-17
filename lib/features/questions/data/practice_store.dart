@@ -255,7 +255,8 @@ class PracticeStore {
       AppAction<BookmarkChange, bool>(
         name: 'practice.bookmark',
         validate: (p) => p.questionId.isEmpty ? invalid : const [],
-        execute: (p) async {
+        execute: (p) => db.transaction(() async {
+          final changedAt = clock();
           final changed =
               await (db.update(db.practiceQuestions)..where(
                     (q) => q.id.equals(p.questionId) & q.deletedAt.isNull(),
@@ -263,7 +264,7 @@ class PracticeStore {
                   .write(
                     PracticeQuestionsCompanion(
                       bookmarked: Value(p.enabled),
-                      updatedAt: Value(clock()),
+                      updatedAt: Value(changedAt),
                     ),
                   );
           if (changed != 1) {
@@ -271,8 +272,9 @@ class PracticeStore {
               RuleError(code: 'missing', message: 'Questão indisponível.'),
             );
           }
+          await db.recordBookmarkEdit(p.questionId, changedAt);
           return ActionSuccess(p.enabled);
-        },
+        }),
       ),
     );
   }

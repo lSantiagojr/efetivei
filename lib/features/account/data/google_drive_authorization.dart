@@ -2,19 +2,22 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../core/drive/drive_client.dart';
 
-class GoogleDriveAuthorization implements DriveAuthorization {
+class GoogleDriveAuthorization implements AppDataAuthorization {
   GoogleDriveAuthorization({
     required this.identity,
     required this.nativeAvailable,
     required this.initialize,
     required this.rememberedAccount,
-  });
+    List<String> scopes = const ['https://www.googleapis.com/auth/drive.file'],
+  }) : _scopes = List.unmodifiable(scopes);
   final ({String id, String sub})? Function() identity;
   final bool Function() nativeAvailable;
   final Future<void> Function() initialize;
   final GoogleSignInAccount? Function() rememberedAccount;
 
-  static const _scopes = ['https://www.googleapis.com/auth/drive.file'];
+  final List<String> _scopes;
+  @override
+  bool get available => nativeAvailable();
   GoogleSignInAccount? _google;
   String? _owner, _accessToken;
 
@@ -28,6 +31,7 @@ class GoogleDriveAuthorization implements DriveAuthorization {
       _google?.id == ownerId &&
       _accessToken != null;
 
+  @override
   void clear() {
     _owner = null;
     _accessToken = null;
@@ -35,7 +39,14 @@ class GoogleDriveAuthorization implements DriveAuthorization {
   }
 
   @override
-  Future<void> connect() async {
+  Future<void> connect() => _connect(interactive: true);
+
+  @override
+  Future<void> restore() async {
+    if (!connected) await _connect(interactive: false);
+  }
+
+  Future<void> _connect({required bool interactive}) async {
     final expected = identity();
     if (_owner != expected?.id || _google?.id != expected?.sub) clear();
     if (!nativeAvailable() || expected == null) {
@@ -50,8 +61,12 @@ class GoogleDriveAuthorization implements DriveAuthorization {
       }
       if (identity() != expected) throw const DriveFailure(DriveIssue.denied);
       if (account != null && account.id != expected.sub) {
+        if (!interactive) throw const DriveFailure(DriveIssue.expired);
         await google.signOut();
         account = null;
+      }
+      if (account == null && !interactive) {
+        throw const DriveFailure(DriveIssue.expired);
       }
       account ??= await google.authenticate();
       if (identity() != expected) throw const DriveFailure(DriveIssue.denied);
@@ -62,7 +77,8 @@ class GoogleDriveAuthorization implements DriveAuthorization {
       final auth = account.authorizationClient;
       final grant =
           await auth.authorizationForScopes(_scopes) ??
-          await auth.authorizeScopes(_scopes);
+          (interactive ? await auth.authorizeScopes(_scopes) : null);
+      if (grant == null) throw const DriveFailure(DriveIssue.expired);
       if (identity() != expected) throw const DriveFailure(DriveIssue.denied);
       _google = account;
       _owner = expected.id;

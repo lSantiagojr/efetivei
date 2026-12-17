@@ -9,6 +9,8 @@ import '../../../core/actions/actions.dart';
 import '../../../core/drive/drive_client.dart';
 import '../../materials/domain/material_actions.dart';
 import '../../materials/ui/material_providers.dart';
+import '../../sync/domain/sync_controller.dart';
+import '../../sync/ui/sync_panel.dart';
 import '../domain/account.dart';
 import '../domain/managed_account.dart';
 
@@ -22,6 +24,7 @@ class AccountScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final account = ref.watch(accountProvider);
     final materials = ref.watch(materialActionsProvider);
+    final sync = ref.watch(syncProvider);
     return StreamBuilder<String?>(
       stream: account?.changes,
       initialData: account?.email,
@@ -30,6 +33,7 @@ class AccountScreen extends ConsumerWidget {
         account: account,
         currentEmail: snapshot.data,
         materials: materials,
+        sync: sync,
       ),
     );
   }
@@ -41,10 +45,12 @@ class _AccountForm extends StatefulWidget {
     required this.account,
     required this.currentEmail,
     required this.materials,
+    required this.sync,
   });
   final Account? account;
   final String? currentEmail;
   final MaterialActions? materials;
+  final SyncController? sync;
   @override
   State<_AccountForm> createState() => _AccountScreenState();
 }
@@ -66,6 +72,10 @@ class _AccountScreenState extends State<_AccountForm> {
       busy = true;
       info = null;
     });
+    if (step == LoginStep.logout) {
+      await widget.sync?.automatic(afterPending: true);
+      if (!mounted) return;
+    }
     final result = await loginAction(account)
         .run((step: step, email: email.text.trim(), code: code.text.trim()));
     if (!mounted) return;
@@ -231,13 +241,19 @@ class _AccountScreenState extends State<_AccountForm> {
                               style: Theme.of(context).textTheme.headlineSmall,
                             ),
                           const SizedBox(height: 12),
-                          const Text(
-                            'Seu progresso fica neste dispositivo. Entrar ou sair não transfere nem apaga seus estudos.',
+                          Text(
+                            widget.sync == null
+                                ? 'Seu progresso fica neste dispositivo.'
+                                : 'Seus estudos ficam neste dispositivo. Você pode ativar a sincronização com seu Drive.',
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 24),
+                    if (widget.sync case final sync?) ...[
+                      SyncPanel(sync, disabled: busy),
+                      const SizedBox(height: 24),
+                    ],
                     if (account == null)
                       const Text(
                         'Esta versão está em modo local. O login ainda não está disponível.',
