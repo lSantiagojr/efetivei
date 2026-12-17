@@ -8,6 +8,21 @@ export 'question_navigation_bar.dart';
 
 enum QuestionMapState {
   answered('Respondida', Icons.check, StadiumBorder()),
+  pending(
+    'Escolhida, falta confirmar',
+    Icons.pending_outlined,
+    StadiumBorder(),
+  ),
+  reviewPending(
+    'Marcada para revisar, escolhida, falta confirmar',
+    Icons.flag_outlined,
+    StadiumBorder(),
+  ),
+  reviewAnswered(
+    'Marcada para revisar, respondida',
+    Icons.flag_outlined,
+    StadiumBorder(),
+  ),
   skipped(
     'Pulada',
     Icons.redo,
@@ -59,7 +74,18 @@ class QuestionMap extends StatelessWidget {
     final theme = Theme.of(context);
     final counts = <QuestionMapState, int>{};
     for (final state in states) {
-      counts.update(state, (count) => count + 1, ifAbsent: () => 1);
+      void count(QuestionMapState category) =>
+          counts.update(category, (count) => count + 1, ifAbsent: () => 1);
+      switch (state) {
+        case QuestionMapState.reviewPending:
+          count(QuestionMapState.review);
+          count(QuestionMapState.pending);
+        case QuestionMapState.reviewAnswered:
+          count(QuestionMapState.review);
+          count(QuestionMapState.answered);
+        default:
+          count(state);
+      }
     }
     if (currentIndex case final int index
         when index >= 0 && index < states.length) {
@@ -156,7 +182,10 @@ class QuestionMap extends StatelessWidget {
         colors.secondaryContainer,
         colors.onSecondaryContainer,
       ),
-      QuestionMapState.review || QuestionMapState.guessed => (
+      QuestionMapState.review ||
+      QuestionMapState.reviewPending ||
+      QuestionMapState.reviewAnswered ||
+      QuestionMapState.guessed => (
         colors.tertiaryContainer,
         colors.onTertiaryContainer,
       ),

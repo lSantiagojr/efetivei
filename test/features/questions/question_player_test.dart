@@ -1,4 +1,5 @@
 import 'package:efetivei/features/questions/domain/question_round.dart';
+import 'package:efetivei/features/questions/ui/question_map.dart';
 import 'package:efetivei/features/questions/ui/question_player.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,14 +9,26 @@ class _Player {
   final confirmed = <RoundAnswer>[];
   final delivered = <List<RoundAnswer>>[];
   bool failDelivery = false;
+  String? prompt;
+  bool reduced = false;
 
   Widget app(CorrectionMode mode, {bool timed = false, bool dark = false}) {
     var nextId = 0;
     return MaterialApp(
-      theme: ThemeData(brightness: dark ? Brightness.dark : Brightness.light),
+      theme: ThemeData(
+        brightness: dark ? Brightness.dark : Brightness.light,
+        appBarTheme: const AppBarTheme(
+          titleTextStyle: TextStyle(
+            fontSize: 20,
+            decoration: TextDecoration.underline,
+          ),
+        ),
+      ),
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: const TextScaler.linear(2)),
+        data: MediaQuery.of(context).copyWith(
+          textScaler: const TextScaler.linear(2),
+          disableAnimations: reduced,
+        ),
         child: child!,
       ),
       home: Builder(
@@ -38,7 +51,7 @@ class _Player {
                           subjectLabel: i.isOdd ? 'Português' : 'Matemática',
                           topic: i.isOdd ? 'Crase' : 'Frações',
                           details: {
-                            'prompt': 'Enunciado $i',
+                            'prompt': prompt ?? 'Enunciado $i',
                             'options': {
                               'A': 'Alternativa A',
                               'B': 'Alternativa B',
@@ -79,11 +92,159 @@ void _small(WidgetTester tester) {
 Future<void> _tap(WidgetTester tester, String text) async {
   final finder = find.text(text);
   await tester.ensureVisible(finder);
+  await tester.pump();
   await tester.tap(finder);
   await tester.pumpAndSettle();
 }
 
+Future<void> _rebuildClosingRoute(
+  WidgetTester tester,
+  ModalRoute<dynamic> route,
+) async {
+  await tester.pump();
+  expect(route.animation!.status, AnimationStatus.reverse);
+  // Reproduz uma invalidação da página enquanto a rota ainda está na tela.
+  // ignore: invalid_use_of_protected_member
+  route.changedExternalState();
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  for (final dark in [false, true]) {
+    testWidgets('rodapé e título a 320 dp com texto 2x, escuro=$dark', (
+      tester,
+    ) async {
+      _small(tester);
+      final player = _Player()..reduced = true;
+      await tester.pumpWidget(player.app(CorrectionMode.immediate, dark: dark));
+      await _tap(tester, 'Abrir treino');
+      final title = find.byWidgetPredicate(
+        (widget) =>
+            widget is Text &&
+            (widget.data == 'Questão 1 de 3' ||
+                widget.semanticsLabel == 'Questão 1 de 3'),
+      );
+      expect(
+        DefaultTextStyle.of(tester.element(title)).style.decoration,
+        TextDecoration.none,
+      );
+      final confirm = find.text('Confirmar resposta');
+      expect(confirm.hitTestable(), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byWidget(
+            tester.widget<Scaffold>(find.byType(Scaffold)).bottomNavigationBar!,
+          ),
+          matching: confirm,
+        ),
+        findsOneWidget,
+      );
+      await _tap(tester, 'Alternativa B');
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+      expect(player.confirmed.single.choice, 'B');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('exibe enunciado sem a quebra no meio da frase', (tester) async {
+    final original = 'Uma de 30\nmil.\n\nConsidere:\n1. Primeiro\n2. Segundo';
+    final player = _Player()..prompt = original;
+    await tester.pumpWidget(player.app(CorrectionMode.immediate));
+    await _tap(tester, 'Abrir treino');
+    expect(
+      find.text(original.replaceFirst('30\nmil', '30 mil')),
+      findsOneWidget,
+    );
+    expect(find.text(original), findsNothing);
+  });
+
+  testWidgets('mapa distingue escolha, revisão e confirmação', (tester) async {
+    _small(tester);
+    final player = _Player()..reduced = true;
+    await tester.pumpWidget(player.app(CorrectionMode.immediate));
+    await _tap(tester, 'Abrir treino');
+    await _tap(tester, 'Alternativa B');
+    expect(find.text('Pular'), findsOneWidget);
+    expect(find.text('Escolhida, falta confirmar'), findsOneWidget);
+    await tester.tap(find.byTooltip('Marcar para revisar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Mapa de questões'));
+    await tester.pump();
+    expect(find.text('Respondida · 0'), findsOneWidget);
+    expect(find.text('Escolhida, falta confirmar · 1'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('1').hitTestable(),
+      100,
+      scrollable: find.descendant(
+        of: find.byType(CustomScrollView),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(
+      find.bySemanticsLabel(
+        'Questão 1, marcada para revisar, escolhida, falta confirmar, atual',
+      ),
+      findsOneWidget,
+    );
+    await _tap(tester, '1');
+    await _tap(tester, 'Pular');
+    expect(find.text('Enunciado 2'), findsOneWidget);
+    await _tap(tester, 'Anterior');
+    await _tap(tester, 'Confirmar resposta');
+    await tester.tap(find.byTooltip('Mapa de questões'));
+    await tester.pumpAndSettle();
+    expect(find.text('Respondida · 1'), findsOneWidget);
+    expect(find.text('Marcada para revisar · 1'), findsOneWidget);
+    expect(find.text('Escolhida, falta confirmar · 1'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final close in ['sistema', 'fora do mapa', 'escolher questão']) {
+    testWidgets('volta do treino após fechar o mapa por $close', (
+      tester,
+    ) async {
+      _small(tester);
+      final player = _Player();
+      await tester.pumpWidget(player.app(CorrectionMode.immediate));
+      await _tap(tester, 'Abrir treino');
+      await _tap(tester, 'Alternativa B');
+      await _tap(tester, 'Confirmar resposta');
+      await tester.tap(find.byTooltip('Mapa de questões'));
+      await tester.pumpAndSettle();
+      final map = ModalRoute.of(tester.element(find.byType(QuestionMap)))!;
+      switch (close) {
+        case 'sistema':
+          await tester.binding.handlePopRoute();
+        case 'fora do mapa':
+          await tester.tapAt(const Offset(10, 20));
+        default:
+          await tester.tap(find.text('2'));
+      }
+      await _rebuildClosingRoute(tester, map);
+      expect(find.text('Questões'), findsNothing);
+      if (close == 'escolher questão') {
+        expect(find.text('Enunciado 2'), findsOneWidget);
+        await _tap(tester, 'Alternativa A');
+      }
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      final dialog = ModalRoute.of(tester.element(find.byType(AlertDialog)))!;
+      await tester.tap(find.text('Continuar rodada'));
+      await _rebuildClosingRoute(tester, dialog);
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('Sair do treino?'), findsOneWidget);
+      await _tap(tester, 'Sair da rodada');
+      expect(find.text('Abrir treino'), findsOneWidget);
+      expect(player.confirmed.single.questionId, 'q1');
+      expect(player.delivered, isEmpty);
+    });
+  }
+
   testWidgets('pula, marca, volta, troca, confirma e revê o gabarito', (
     tester,
   ) async {

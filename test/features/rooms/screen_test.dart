@@ -21,8 +21,10 @@ import 'package:efetivei/features/rooms/domain/round_controller.dart';
 import 'package:efetivei/features/rooms/domain/social_connection.dart';
 import 'package:efetivei/features/rooms/ui/round_screen.dart';
 import 'package:efetivei/features/rooms/ui/rooms_screen.dart';
+import 'package:efetivei/features/rooms/ui/room_invite_art.dart';
 import 'package:efetivei/features/rooms/ui/result_screen.dart';
 import 'package:efetivei/features/study/domain/session.dart';
+import 'package:efetivei/features/study/ui/screens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -89,6 +91,48 @@ Session sessionFor(FakeRoom room) {
 }
 
 void main() {
+  for (final brightness in Brightness.values) {
+    for (final reduced in [false, true]) {
+      testWidgets(
+        'convite sem login em ${brightness.name}, movimento reduzido=$reduced',
+        (tester) async {
+          tester.view.physicalSize = const Size(320, 650);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: ThemeData(brightness: brightness),
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  disableAnimations: reduced,
+                  textScaler: const TextScaler.linear(2),
+                ),
+                child: child!,
+              ),
+              home: Scaffold(body: studyView(StudyTab.salas)),
+            ),
+          );
+          final illustration = find.byType(RoomInviteArt);
+          expect(illustration, findsOneWidget);
+          final animation = find.ancestor(
+            of: illustration,
+            matching: find.byWidgetPredicate(
+              (widget) => widget is TweenAnimationBuilder<double>,
+            ),
+          );
+          expect(animation, reduced ? findsNothing : findsOneWidget);
+          await tester.pumpAndSettle();
+          final login = find.widgetWithText(FilledButton, 'Entrar com Google');
+          await tester.scrollUntilVisible(login, 120);
+          await tester.pumpAndSettle();
+          expect(login.hitTestable(), findsOneWidget);
+          expect(tester.widget<FilledButton>(login).onPressed, isNotNull);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+
   testWidgets('movimento reduzido, ação imediata e descarte durante confete', (
     tester,
   ) async {
@@ -155,27 +199,35 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        home: MediaQuery(
-          data: const MediaQueryData(
-            size: Size(320, 680),
-            textScaler: TextScaler.linear(2),
-          ),
-          child: CreateScreen(
-            Social(client, 'a'),
-            session,
-            seed: const {
-              'name': 'Revisão de sábado',
-              'selection': {
-                'pt': ['Crase'],
-                'mat': ['Frações'],
-              },
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: CreateScreen(
+          Social(client, 'a'),
+          session,
+          seed: const {
+            'name': 'Revisão de sábado',
+            'selection': {
+              'pt': ['Crase'],
+              'mat': ['Frações'],
             },
-          ),
+          },
         ),
       ),
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('Há 6 questões'), findsOneWidget);
+    await tester.tap(find.text('Escolher matérias e assuntos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Outras matérias'), findsOneWidget);
+    expect(find.text('Matemática'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'fracoes');
+    await tester.pumpAndSettle();
+    expect(find.text('Frações'), findsOneWidget);
+    await tester.tap(find.text('Usar seleção'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Usar 6 questões'));
     await tester.pumpAndSettle();
     expect(find.textContaining('3 de Português'), findsWidgets);

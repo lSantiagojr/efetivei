@@ -13,7 +13,126 @@ const _items = [
 
 ContentKey _key(ContentItem item) => (subject: item.subject, topic: item.topic);
 
+const _aliases = [
+  (subject: 'a', label: 'Administração Estratégica', topic: 'Gestão'),
+  (subject: 'b', label: 'Administração estratégica', topic: 'Gestão'),
+  (subject: 'b', label: 'Administração estratégica', topic: 'Controle'),
+  (subject: 'z', label: 'Arquivo', topic: 'Classificação'),
+];
+
 void main() {
+  testWidgets('assunto agrupado preserva a seleção parcial dos IDs', (
+    tester,
+  ) async {
+    var selection = ContentSelection({
+      'a': {'Gestão'},
+      'b': {'Controle'},
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, update) => ContentPicker(
+              items: _aliases,
+              selection: selection,
+              onChanged: (value) => update(() => selection = value),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'gestao');
+    await tester.pumpAndSettle();
+    final topic = find.widgetWithText(CheckboxListTile, 'Gestão');
+    expect(tester.widget<CheckboxListTile>(topic).value, isNull);
+    await tester.tap(topic);
+    await tester.pumpAndSettle();
+    expect(selection.toJson(), {
+      'a': ['Gestão'],
+      'b': ['Controle', 'Gestão'],
+    });
+    await tester.tap(topic);
+    await tester.pumpAndSettle();
+    expect(selection.toJson(), {
+      'b': ['Controle'],
+    });
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('grupos e nomes equivalentes no tema ${brightness.name}', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 850);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var selection = ContentSelection();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(brightness: brightness),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(2),
+              disableAnimations: true,
+            ),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, update) => ContentPicker(
+                items: _aliases,
+                selection: selection,
+                goalSubjects: const {'b'},
+                onChanged: (value) => update(() => selection = value),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Administração Estratégica'), findsOneWidget);
+      expect(find.text('Administração estratégica'), findsNothing);
+      final list = tester.widget<ListView>(find.byType(ListView));
+      final children =
+          (list.childrenDelegate as SliverChildListDelegate).children;
+      final goalHeader = children.indexWhere(
+        (widget) => widget is Text && widget.data == 'Do seu objetivo',
+      );
+      final otherHeader = children.indexWhere(
+        (widget) =>
+            widget is ExpansionTile &&
+            widget.title is Text &&
+            (widget.title as Text).data == 'Outras matérias',
+      );
+      expect(goalHeader, greaterThanOrEqualTo(0));
+      expect(otherHeader, greaterThan(goalHeader));
+      final scrollable = find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(
+        find.widgetWithText(ExpansionTile, 'Outras matérias'),
+        100,
+        scrollable: scrollable,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Arquivo'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('Do meu objetivo').hitTestable(),
+        -100,
+        scrollable: scrollable,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Do meu objetivo'));
+      await tester.pump();
+      expect(selection.toJson(), {'a': null, 'b': null});
+      expect(find.text('Seleção · 1 matéria · 3 questões'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'classificacao');
+      await tester.pumpAndSettle();
+      expect(find.text('Arquivo'), findsOneWidget);
+      expect(find.text('Classificação'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   test('seleção imutável e JSON preservam assuntos independentes e todos', () {
     final selection = ContentSelection({
       'pt': {'Crase'},

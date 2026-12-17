@@ -26,7 +26,7 @@ class BankPracticeScreen extends StatefulWidget {
 class _BankPracticeState extends State<BankPracticeScreen> {
   PracticeQueue? _queue;
   ContentSelection? _selection;
-  bool _loading = false, _failed = false, _goalOnly = false, _playing = false;
+  bool _loading = false, _failed = false, _playing = false;
   PracticeFilter _filter = PracticeFilter.all;
   CorrectionMode _correction = CorrectionMode.immediate;
   int? _quantity = 10, _minutes;
@@ -81,18 +81,18 @@ class _BankPracticeState extends State<BankPracticeScreen> {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) _pick(q, q.rows);
             });
-          } else if (widget.quick &&
-              _initialSubject == null &&
-              q.preferred.isNotEmpty) {
-            _selection = ContentSelection.all(q.preferred);
           }
         }
         _queue = q;
         final subject = _initialSubject, topic = _initialTopic;
-        _selection ??= widget.pickFirst
-            ? ContentSelection.all(const <String>[])
-            : subject == null
-            ? ContentSelection.all(q.subjects.keys)
+        _selection ??= subject == null
+            ? ContentSelection.all(
+                q.preferred.isNotEmpty
+                    ? q.preferred
+                    : widget.pickFirst
+                    ? const <String>[]
+                    : q.subjects.keys,
+              )
             : ContentSelection({
                 subject: topic == null ? null : {topic},
               });
@@ -264,7 +264,7 @@ class _BankPracticeState extends State<BankPracticeScreen> {
                 c.label(question?.topic ?? 'Questão arquivada'),
                 if (question != null)
                   Text(
-                    q.details(question)['prompt'],
+                    displayQuestionPrompt(q.details(question)['prompt']),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -315,15 +315,18 @@ class _BankPracticeState extends State<BankPracticeScreen> {
   }
 
   Widget _setup(BuildContext c, PracticeQueue q) {
-    final available = q
-        .match(_filter)
-        .where((row) => !_goalOnly || q.preferred.contains(row.subjectKey))
-        .toList();
+    final available = q.match(_filter);
     final selection = _selection!;
     final pool = selection.filter(available, practiceContent);
     final count = min(pool.length, _quantity ?? 0);
     final attempts = q.snapshot.attempts;
     final subjects = selection.subjects;
+    final goalOnly =
+        q.preferred.isNotEmpty &&
+        subjects.length == q.preferred.length &&
+        q.preferred.every(
+          (id) => subjects.containsKey(id) && subjects[id] == null,
+        );
     final minutesValid =
         _correction == CorrectionMode.immediate ||
         _timeInput.isEmpty ||
@@ -336,6 +339,9 @@ class _BankPracticeState extends State<BankPracticeScreen> {
         ),
         if (subjects.isNotEmpty)
           ExpansionTile(
+            expansionAnimationStyle: MediaQuery.disableAnimationsOf(c)
+                ? AnimationStyle.noAnimation
+                : null,
             minTileHeight: 48,
             tilePadding: EdgeInsets.zero,
             title: Text(
@@ -446,13 +452,16 @@ class _BankPracticeState extends State<BankPracticeScreen> {
         ),
       if (!widget.strictTopic)
         ExpansionTile(
+          expansionAnimationStyle: MediaQuery.disableAnimationsOf(c)
+              ? AnimationStyle.noAnimation
+              : null,
           minTileHeight: 48,
           title: const Text('Filtros'),
-          subtitle: _filter != PracticeFilter.all || _goalOnly
+          subtitle: _filter != PracticeFilter.all || goalOnly
               ? Text(
                   [
                     if (_filter != PracticeFilter.all) _filters[_filter]!,
-                    if (_goalOnly) 'Do meu objetivo',
+                    if (goalOnly) 'Do meu objetivo',
                   ].join(' · '),
                 )
               : null,
@@ -471,9 +480,12 @@ class _BankPracticeState extends State<BankPracticeScreen> {
                     visualDensity: VisualDensity.standard,
                     materialTapTargetSize: MaterialTapTargetSize.padded,
                     label: const Text('Do meu objetivo'),
-                    selected: _goalOnly,
-                    onSelected: (selected) =>
-                        setState(() => _goalOnly = selected),
+                    selected: goalOnly,
+                    onSelected: (selected) => setState(
+                      () => _selection = ContentSelection.all(
+                        selected ? q.preferred : q.subjects.keys,
+                      ),
+                    ),
                   ),
               ],
             ),

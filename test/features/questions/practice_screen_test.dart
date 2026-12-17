@@ -11,6 +11,63 @@ import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 void main() {
+  for (final goal in [false, true]) {
+    testWidgets('treino aplica seleção inicial conforme objetivo: $goal', (
+      tester,
+    ) async {
+      final registry = ActionRegistry();
+      final now = DateTime.utc(2026);
+      final session = Session(registry, () => now, Random(1), () {});
+      addTearDown(session.dispose);
+      registry.register(
+        AppAction<bool, PracticeSnapshot>(
+          name: 'practice.open',
+          validate: (_) => const [],
+          execute: (_) => ActionSuccess(
+            PracticeSnapshot([
+              for (final id in ['pt', 'mat'])
+                PracticeQuestion(
+                  id: id,
+                  createdAt: now,
+                  updatedAt: now,
+                  subjectKey: id,
+                  subjectLabel: id == 'pt' ? 'Português' : 'Matemática',
+                  topic: id == 'pt' ? 'Crase' : 'Frações',
+                  bookmarked: false,
+                  payload: '{}',
+                ),
+            ], []),
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        StudyScope(
+          session: session,
+          child: MaterialApp(
+            home: BankPracticeScreen(
+              subjects: goal ? const ['catalog:pt'] : const [],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(goal ? 'Começar · 1' : 'Começar · 2'), findsOneWidget);
+      expect(
+        find.text(goal ? '1 matéria selecionada' : '2 matérias selecionadas'),
+        findsOneWidget,
+      );
+      if (goal) {
+        await tester.tap(find.text('Escolher matérias e assuntos'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Tudo'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Usar seleção'));
+        await tester.pumpAndSettle();
+        expect(find.text('Começar · 2'), findsOneWidget);
+      }
+    });
+  }
+
   test('revisão sem erro pendente abre o treino do mesmo assunto', () {
     PracticeQuestion question(String id, String topic) => PracticeQuestion(
       id: id,

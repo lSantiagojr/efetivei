@@ -41,20 +41,24 @@ class _RoomsState extends State<_Rooms> {
     final look = RitmoTokens.of(context);
     return context.list([
       context.heading('Salas'),
-      context.panel(
-        [
-          Icon(Icons.groups_outlined, size: 64, color: look.onHighlight),
-          Text(
-            'Bora estudar em turma?',
-            style: context.tt.headlineSmall?.copyWith(color: look.onHighlight),
-          ),
-          Text(
-            'Escolha os assuntos e convide até 9 pessoas pelo código da sala.',
-            style: TextStyle(color: look.onHighlight),
-          ),
-        ],
-        color: look.highlight,
-        radius: RitmoTokens.highlightRadius,
+      RiseIn(
+        child: context.panel(
+          [
+            const RoomInviteArt(),
+            Text(
+              'Bora estudar em turma?',
+              style: context.tt.headlineSmall?.copyWith(
+                color: look.onHighlight,
+              ),
+            ),
+            Text(
+              'Escolha os assuntos e convide até 9 pessoas pelo código da sala.',
+              style: TextStyle(color: look.onHighlight),
+            ),
+          ],
+          color: look.highlight,
+          radius: RitmoTokens.highlightRadius,
+        ),
       ),
       gap,
       context.label('No seu ritmo ou em grupo'),

@@ -4,7 +4,10 @@ import '../../questions/domain/practice_queue.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../catalog/data/catalog_asset.dart';
 import '../../friends/domain/social.dart';
+import '../../goal/ui/goal_scope.dart';
+import '../../planner/data/local_planning.dart' show bankSubjects;
 import 'controls.dart';
 import '../../study/domain/session.dart';
 import '../domain/room_bank.dart';
@@ -52,6 +55,18 @@ class _CreateState extends State<CreateScreen> {
   }
 
   Future<void> choose() async {
+    final goals = context.getInheritedWidgetOfExactType<GoalScope>()?.notifier;
+    final goal = goals?.goal;
+    final goalSubjects = goal == null
+        ? const <String>{}
+        : bankSubjects(
+            goal,
+            await loadExamCatalog(),
+            customNames: {
+              for (final id in goal.levels.keys) id: goals!.subjectName(id),
+            },
+          ).values.expand((ids) => ids).toSet();
+    if (!mounted) return;
     var current = selection!;
     final result = await showScreen<ContentSelection>(
       context,
@@ -67,11 +82,12 @@ class _CreateState extends State<CreateScreen> {
               ),
             ],
           ),
-          resizeToAvoidBottomInset: false,
           body: SafeArea(
+            bottom: false,
             child: ContentPicker(
               items: items,
               selection: current,
+              goalSubjects: goalSubjects,
               onChanged: (v) => update(() => current = v),
             ),
           ),

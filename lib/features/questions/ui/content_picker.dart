@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/ritmo_tokens.dart';
 import '../domain/content_selection.dart';
+import '../domain/question_display.dart';
 
 export '../domain/content_selection.dart';
 
@@ -39,8 +40,8 @@ class _ContentPickerState extends State<ContentPicker> {
   String query = '';
   late Map<String, String> labels;
   late Map<String, Set<String>> topics;
-  late Map<String, int> subjectCounts;
   late Map<ContentKey, int> topicCounts;
+  late Map<String, List<String>> groups;
 
   @override
   void initState() {
@@ -60,22 +61,17 @@ class _ContentPickerState extends State<ContentPicker> {
   void _index() {
     labels = {};
     topics = {};
-    subjectCounts = {};
     topicCounts = {};
     for (final item in widget.items) {
       labels[item.subject] = item.label;
       (topics[item.subject] ??= {}).add(item.topic);
     }
+    groups = groupSubjects(labels);
     for (final key
         in widget.available ??
             widget.items.map(
               (item) => (subject: item.subject, topic: item.topic),
             )) {
-      subjectCounts.update(
-        key.subject,
-        (count) => count + 1,
-        ifAbsent: () => 1,
-      );
       topicCounts.update(key, (count) => count + 1, ifAbsent: () => 1);
     }
   }
@@ -91,22 +87,130 @@ class _ContentPickerState extends State<ContentPicker> {
 
   String _count(int count) => '$count ${count == 1 ? 'questão' : 'questões'}';
 
+  String _label(List<String> ids) =>
+      subjectDisplayLabel(ids.map((id) => labels[id]!));
+
+  bool _allSelected(List<String> ids) => ids.every(
+    (id) =>
+        widget.selection.subjects.containsKey(id) &&
+        widget.selection.subjects[id] == null,
+  );
+
+  Set<String> _selectedTopics(List<String> ids) => {
+    for (final id in ids)
+      if (widget.selection.subjects.containsKey(id))
+        ...widget.selection.subjects[id] ?? topics[id]!,
+  };
+
+  void _selectTopic(List<String> ids, String topic, bool selected) {
+    var next = widget.selection;
+    for (final id in ids) {
+      if (!topics[id]!.contains(topic)) continue;
+      final existing = next.subjects;
+      final changed = <String>{
+        if (existing.containsKey(id)) ...existing[id] ?? topics[id]!,
+      };
+      if (selected) {
+        changed.add(topic);
+      } else {
+        changed.remove(topic);
+      }
+      next = next.withSubject(id, changed);
+    }
+    widget.onChanged(next);
+  }
+
+  Widget _subject(
+    List<String> ids,
+    List<String> visible,
+    AnimationStyle? animation,
+  ) {
+    final label = _label(ids);
+    final all = _allSelected(ids);
+    final selected = _selectedTopics(ids);
+    final groupTopics = {for (final id in ids) ...topics[id]!};
+    int count(String topic) => ids.fold(
+      0,
+      (sum, id) => sum + (topicCounts[(subject: id, topic: topic)] ?? 0),
+    );
+    return ExpansionTile(
+      key: PageStorageKey((ids.first, query)),
+      initiallyExpanded: query.isNotEmpty,
+      expansionAnimationStyle: animation,
+      minTileHeight: 48,
+      title: Text(label),
+      subtitle: Text(
+        '${_count(groupTopics.fold(0, (sum, topic) => sum + count(topic)))} · '
+        '${all
+            ? 'Todos os assuntos'
+            : selected.isEmpty
+            ? 'Sem seleção'
+            : '${selected.length} selecionados'}',
+      ),
+      children: [
+        CheckboxListTile(
+          dense: false,
+          visualDensity: VisualDensity.standard,
+          title: const Text('Todos os assuntos'),
+          value: all,
+          onChanged: (checked) => widget.onChanged(
+            ContentSelection({
+              ...widget.selection.subjects,
+              for (final id in ids) id: checked! ? null : <String>{},
+            }),
+          ),
+        ),
+        for (final topic in visible)
+          CheckboxListTile(
+            dense: false,
+            visualDensity: VisualDensity.standard,
+            title: Text(topic),
+            subtitle: Text(_count(count(topic))),
+            tristate: true,
+            value:
+                ids
+                    .where((id) => topics[id]!.contains(topic))
+                    .every(
+                      (id) => widget.selection.includes((
+                        subject: id,
+                        topic: topic,
+                      )),
+                    )
+                ? true
+                : selected.contains(topic)
+                ? null
+                : false,
+            onChanged: (value) => _selectTopic(ids, topic, value != null),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final selection = widget.selection;
-    final chosen = selection.subjects;
     final selectedCount = topicCounts.entries
         .where((entry) => selection.includes(entry.key))
         .fold(0, (total, entry) => total + entry.value);
-    final summary = chosen.entries.map((entry) {
-      final subject = labels[entry.key] ?? entry.key;
-      final topics = entry.value?.join(', ') ?? 'Todos os assuntos';
-      return '$subject · $topics';
-    }).toList();
-    final subjects = labels.keys.toList()
-      ..sort((a, b) => labels[a]!.compareTo(labels[b]!));
-    final goal = subjects.where(widget.goalSubjects.contains).toList();
-    final visibleTopics = {for (final id in subjects) id: _visibleTopics(id)};
+    final summary = [
+      for (final ids in groups.values)
+        if (ids.any(selection.subjects.containsKey))
+          '${_label(ids)} · ${_allSelected(ids) ? 'Todos os assuntos' : _selectedTopics(ids).join(', ')}',
+    ];
+    final subjects = groups.keys.toList()..sort();
+    final goal = subjects
+        .where((id) => groups[id]!.any(widget.goalSubjects.contains))
+        .toList();
+    final visibleTopics = {
+      for (final id in subjects) id: _visibleTopics(groups[id]!),
+    };
+    final visibleGoal = goal.where((id) => visibleTopics[id]!.isNotEmpty);
+    final other = subjects.where(
+      (id) => !goal.contains(id) && visibleTopics[id]!.isNotEmpty,
+    );
+    final animation = MediaQuery.disableAnimationsOf(context)
+        ? AnimationStyle.noAnimation
+        : null;
     return Column(
       children: [
         Padding(
@@ -139,7 +243,11 @@ class _ContentPickerState extends State<ContentPicker> {
                     ),
                     onPressed: goal.isEmpty
                         ? null
-                        : () => widget.onChanged(ContentSelection.all(goal)),
+                        : () => widget.onChanged(
+                            ContentSelection.all([
+                              for (final id in goal) ...groups[id]!,
+                            ]),
+                          ),
                     child: const Text('Do meu objetivo'),
                   ),
                   TextButton(
@@ -147,7 +255,7 @@ class _ContentPickerState extends State<ContentPicker> {
                       minimumSize: const Size(48, 48),
                     ),
                     onPressed: () =>
-                        widget.onChanged(ContentSelection.all(subjects)),
+                        widget.onChanged(ContentSelection.all(labels.keys)),
                     child: const Text('Tudo'),
                   ),
                 ],
@@ -170,61 +278,26 @@ class _ContentPickerState extends State<ContentPicker> {
                   child: const Text('Limpar busca'),
                 ),
               ],
-              for (final id in subjects)
-                if (visibleTopics[id] case final List<String> visible
-                    when visible.isNotEmpty)
-                  ExpansionTile(
-                    key: PageStorageKey((id, query)),
-                    initiallyExpanded: query.isNotEmpty,
-                    minTileHeight: 48,
-                    title: Text(labels[id]!),
-                    subtitle: Text(
-                      '${_count(subjectCounts[id] ?? 0)} · '
-                      '${!chosen.containsKey(id)
-                          ? 'Sem seleção'
-                          : chosen[id] == null
-                          ? 'Todos os assuntos'
-                          : '${chosen[id]!.length} selecionados'}',
-                    ),
-                    children: [
-                      CheckboxListTile(
-                        dense: false,
-                        visualDensity: VisualDensity.standard,
-                        title: const Text('Todos os assuntos'),
-                        value: chosen.containsKey(id) && chosen[id] == null,
-                        onChanged: (checked) => widget.onChanged(
-                          selection.withSubject(id, checked! ? null : {}),
-                        ),
-                      ),
-                      for (final topic in visible)
-                        CheckboxListTile(
-                          dense: false,
-                          visualDensity: VisualDensity.standard,
-                          title: Text(topic),
-                          subtitle: Text(
-                            _count(
-                              topicCounts[(subject: id, topic: topic)] ?? 0,
-                            ),
-                          ),
-                          value: selection.includes((
-                            subject: id,
-                            topic: topic,
-                          )),
-                          onChanged: (checked) {
-                            final next = <String>{
-                              if (chosen.containsKey(id))
-                                ...?chosen[id] ?? topics[id],
-                            };
-                            if (checked!) {
-                              next.add(topic);
-                            } else {
-                              next.remove(topic);
-                            }
-                            widget.onChanged(selection.withSubject(id, next));
-                          },
-                        ),
-                    ],
-                  ),
+              if (visibleGoal.isNotEmpty) ...[
+                Text(
+                  'Do seu objetivo',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                for (final id in visibleGoal)
+                  _subject(groups[id]!, visibleTopics[id]!, animation),
+              ],
+              if (other.isNotEmpty)
+                ExpansionTile(
+                  key: PageStorageKey(('other', query)),
+                  initiallyExpanded: query.isNotEmpty,
+                  expansionAnimationStyle: animation,
+                  minTileHeight: 48,
+                  title: const Text('Outras matérias'),
+                  children: [
+                    for (final id in other)
+                      _subject(groups[id]!, visibleTopics[id]!, animation),
+                  ],
+                ),
             ],
           ),
         ),
@@ -238,7 +311,7 @@ class _ContentPickerState extends State<ContentPicker> {
                   child: Semantics(
                     liveRegion: true,
                     child: Text(
-                      'Seleção · ${chosen.length} ${chosen.length == 1 ? 'matéria' : 'matérias'}'
+                      'Seleção · ${summary.length} ${summary.length == 1 ? 'matéria' : 'matérias'}'
                       ' · ${_count(selectedCount)}',
                     ),
                   ),
@@ -252,6 +325,7 @@ class _ContentPickerState extends State<ContentPicker> {
                     tooltip: 'Ver seleção',
                     onPressed: () => showDialog<void>(
                       context: context,
+                      animationStyle: animation,
                       builder: (context) => AlertDialog(
                         scrollable: true,
                         title: const Text('Conteúdo selecionado'),
@@ -280,11 +354,11 @@ class _ContentPickerState extends State<ContentPicker> {
     );
   }
 
-  List<String> _visibleTopics(String subject) =>
-      topics[subject]!
+  List<String> _visibleTopics(List<String> ids) =>
+      {for (final id in ids) ...topics[id]!}
           .where(
             (topic) =>
-                _fold(labels[subject]!).contains(query) ||
+                _fold(_label(ids)).contains(query) ||
                 _fold(topic).contains(query),
           )
           .toList()

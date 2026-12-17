@@ -4,6 +4,7 @@ import 'dart:math';
 import '../../../core/db/database.dart';
 import '../data/practice_store.dart';
 import 'content_selection.dart';
+import 'question_display.dart';
 
 export '../../../core/db/database.dart' show PracticeQuestion;
 
@@ -49,7 +50,14 @@ class PracticeQueue {
       rows.add(q);
       subjects[q.subjectKey] = q.subjectLabel;
     }
-    preferred = subjects.keys.where(ids.contains).toSet();
+    final goalLabels = {
+      for (final entry in subjects.entries)
+        if (ids.contains(entry.key)) subjectDisplayKey(entry.value),
+    };
+    preferred = {
+      for (final entry in subjects.entries)
+        if (goalLabels.contains(subjectDisplayKey(entry.value))) entry.key,
+    };
   }
   final PracticeSnapshot snapshot;
   final String mode;

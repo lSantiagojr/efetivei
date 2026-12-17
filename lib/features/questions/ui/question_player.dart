@@ -9,6 +9,7 @@ import '../../../app/widgets/app_panel.dart';
 import '../../../app/widgets/option_tile.dart';
 import '../../mock/ui/mock_format.dart' show formatClock;
 import '../../mock/ui/widgets/question_view.dart';
+import '../domain/question_display.dart';
 import '../domain/question_round.dart';
 import 'question_map.dart';
 import 'round_ending.dart';
@@ -53,6 +54,16 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
   QuestionRound get _round => widget.round;
   bool get _immediate => _round.mode == CorrectionMode.immediate;
   bool get _locked => _saving || _submitting;
+  bool get _hasOverlay => _overlay?.isActive ?? false;
+
+  Future<T?> _pushOverlay<T>(Route<T> route) async {
+    _overlay = route;
+    try {
+      return await Navigator.of(context).push(route);
+    } finally {
+      if (identical(_overlay, route)) _overlay = null;
+    }
+  }
 
   @override
   void initState() {
@@ -116,7 +127,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
   }
 
   Future<void> _askDelivery() async {
-    if (_locked || _overlay != null || _finished) return;
+    if (_locked || _hasOverlay || _finished) return;
     if (!_checkTime()) return;
     final open = _round.open;
     if (open.isNotEmpty) {
@@ -171,42 +182,54 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
     required String cancel,
     required String confirm,
   }) async {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        _overlay = ModalRoute.of(context);
-        return AlertDialog(
-          scrollable: true,
-          title: Text(title),
-          content: Text(message),
-          actions: [
-            TextButton(
-              style: _touch,
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(cancel),
-            ),
-            TextButton(
-              style: _touch,
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(confirm),
-            ),
-          ],
-        );
-      },
+    final navigator = Navigator.of(context);
+    final result = await _pushOverlay(
+      DialogRoute<bool>(
+        context: context,
+        themes: InheritedTheme.capture(from: context, to: navigator.context),
+        animationStyle: MediaQuery.disableAnimationsOf(context)
+            ? AnimationStyle.noAnimation
+            : null,
+        barrierColor:
+            DialogTheme.of(context).barrierColor ??
+            Theme.of(context).dialogTheme.barrierColor ??
+            Theme.of(context).colorScheme.scrim.withValues(alpha: .54),
+        builder: (context) {
+          return AlertDialog(
+            scrollable: true,
+            title: Text(title),
+            content: Text(message),
+            actions: [
+              TextButton(
+                style: _touch,
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(cancel),
+              ),
+              TextButton(
+                style: _touch,
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(confirm),
+              ),
+            ],
+          );
+        },
+      ),
     );
-    _overlay = null;
     return result ?? false;
   }
 
   Future<void> _exit() async {
-    if (_saving || _overlay != null) return;
+    if (_saving || _hasOverlay) return;
     if (_finished) {
       Navigator.pop(context);
       return;
     }
     final exit = await _dialog(
-      title: 'Sair da rodada?',
-      message: _immediate ? 'As respostas confirmadas ficam no histórico.' : 'A rodada será encerrada. As respostas precisam ser entregues para entrar no histórico.',
+      title: 'Sair do treino?',
+      message: _immediate
+          ? 'As respostas confirmadas ficam no histórico.'
+          : 'A rodada será encerrada. As respostas precisam ser entregues '
+                'para entrar no histórico.',
       cancel: 'Continuar rodada',
       confirm: 'Sair da rodada',
     );
@@ -218,28 +241,50 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
     ..showSnackBar(SnackBar(content: Text(text)));
 
   QuestionMapState _state(RoundEntry entry) {
+    if (_immediate && entry.choice != null && entry.correct == null) {
+      return entry.marked
+          ? QuestionMapState.reviewPending
+          : QuestionMapState.pending;
+    }
+    if (entry.correct != null || !_immediate && entry.choice != null) {
+      return entry.marked
+          ? QuestionMapState.reviewAnswered
+          : QuestionMapState.answered;
+    }
     if (entry.marked) return QuestionMapState.review;
-    if (entry.choice != null) return QuestionMapState.answered;
     if (entry.skipped) return QuestionMapState.skipped;
     return QuestionMapState.unseen;
   }
 
   Future<void> _showMap() async {
-    if (!_checkTime()) return;
-    final selected = await showModalBottomSheet<int>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) {
-        _overlay = ModalRoute.of(context);
-        return QuestionMap(
-          states: _round.entries.map(_state).toList(),
-          currentIndex: _round.index,
-          onSelect: (index) => Navigator.pop(context, index),
-        );
-      },
+    if (_hasOverlay || !_checkTime()) return;
+    final navigator = Navigator.of(context);
+    final localizations = MaterialLocalizations.of(context);
+    final selected = await _pushOverlay(
+      ModalBottomSheetRoute<int>(
+        capturedThemes: InheritedTheme.capture(
+          from: context,
+          to: navigator.context,
+        ),
+        barrierLabel: localizations.scrimLabel,
+        barrierOnTapHint: localizations.scrimOnTapHint(
+          localizations.bottomSheetLabel,
+        ),
+        modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
+        isScrollControlled: true,
+        showDragHandle: true,
+        sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+            ? AnimationStyle.noAnimation
+            : null,
+        builder: (context) {
+          return QuestionMap(
+            states: _round.entries.map(_state).toList(),
+            currentIndex: _round.index,
+            onSelect: (index) => Navigator.pop(context, index),
+          );
+        },
+      ),
     );
-    _overlay = null;
     if (mounted && selected != null) _go(selected);
   }
 
@@ -278,7 +323,10 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
       child: Scaffold(
         appBar: AppBar(
           leading: BackButton(onPressed: _exit),
-          title: questionTitle(_round.index + 1, _round.entries.length),
+          title: DefaultTextStyle.merge(
+            style: const TextStyle(decoration: TextDecoration.none),
+            child: questionTitle(_round.index + 1, _round.entries.length),
+          ),
           actions: [
             IconButton(
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
@@ -298,6 +346,14 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (_immediate && !corrected)
+                  ActionButton(
+                    style: _touch,
+                    onPressed: entry.choice == null || _locked
+                        ? null
+                        : _confirm,
+                    child: Text(_saving ? 'Salvando…' : 'Confirmar resposta'),
+                  ),
                 if (_submitting && !_saving) ...[
                   Semantics(
                     liveRegion: true,
@@ -363,12 +419,13 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
                           : () => _favorite(question.id, !favorite),
                       icon: Icon(favorite ? Icons.star : Icons.star_border),
                     ),
-                  if (entry.choice == null)
+                  if (entry.choice == null || _immediate && !corrected)
                     TextButton(
                       style: _touch,
                       onPressed: _locked
                           ? null
                           : () {
+                              if (!_checkTime()) return;
                               setState(() => entry.skipped = true);
                               _next();
                             },
@@ -376,10 +433,21 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
                     ),
                 ],
               ),
+              if (_immediate && entry.choice != null && !corrected)
+                Semantics(
+                  liveRegion: true,
+                  child: const Text('Escolhida, falta confirmar'),
+                ),
               if (details['style'] case final String style)
                 Text('Estilo $style'),
               if (details['notice'] case final String notice) Text(notice),
-              QuestionView(details: details),
+              QuestionView(
+                details: {
+                  ...details,
+                  if (details['prompt'] case final String prompt)
+                    'prompt': displayQuestionPrompt(prompt),
+                },
+              ),
               const SizedBox(height: 16),
               for (final option in options.entries)
                 Padding(
@@ -421,12 +489,6 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
                         Text(explanation),
                     ],
                   ),
-                )
-              else if (_immediate)
-                ActionButton(
-                  style: _touch,
-                  onPressed: entry.choice == null || _locked ? null : _confirm,
-                  child: Text(_saving ? 'Salvando…' : 'Confirmar resposta'),
                 ),
               if (!_submitting || _saving)
                 TextButton(
