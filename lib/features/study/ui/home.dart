@@ -63,7 +63,11 @@ class _Home extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 height: 164,
-                child: SvgPicture.asset('assets/ritmo.svg', fit: BoxFit.fill),
+                child: SvgPicture.asset(
+                  'assets/ritmo.svg',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.bottomRight,
+                ),
               ),
               Positioned(
                 left: 18,
