@@ -319,7 +319,8 @@ void podiumCases() {
       ],
     };
     final anonymous = RoomReport(data, false);
-    check(anonymous.podium.length == min(3, ranks.length), 'Pódio $ranks');
+    check(anonymous.podium.single == ranking.first, 'Pódio $ranks');
+    check(anonymous.celebrate, 'Confete com acerto');
     check(
       !anonymous.ahead(subject).contains('Pessoa') &&
           anonymous.highlights.isEmpty,
@@ -340,7 +341,11 @@ void podiumCases() {
       check(RegExp('empate|dividiu').hasMatch(anonymous.message), 'Empate');
     }
     data['me'] = ranking.last;
-    check(anonymous.celebrate == (ranks.last <= 3), 'Confete');
+    if (ranks.length > 1) {
+      check(!anonymous.celebrate, 'Sem confete ao zerar');
+      check(anonymous.podium.isEmpty, 'Sem pódio para quem zerou');
+      check(anonymous.message.contains('0 acertos'), 'Incentivo ao zerar');
+    }
   }
 }
 

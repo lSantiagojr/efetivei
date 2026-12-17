@@ -23,6 +23,7 @@ import 'package:efetivei/features/rooms/ui/round_screen.dart';
 import 'package:efetivei/features/rooms/ui/rooms_screen.dart';
 import 'package:efetivei/features/rooms/ui/room_invite_art.dart';
 import 'package:efetivei/features/rooms/ui/result_screen.dart';
+import 'package:efetivei/features/rooms/ui/podium.dart';
 import 'package:efetivei/features/study/domain/session.dart';
 import 'package:efetivei/features/study/ui/screens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -389,6 +390,81 @@ void main() {
     expect(find.textContaining('Prova entregue'), findsOneWidget);
     expect(find.textContaining('acertos'), findsNothing);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('sala anônima mostra a contagem de respostas a um convidado', (
+    tester,
+  ) async {
+    final room = FakeRoom('host', 'anonymous')..start();
+    room.answers['a'] = {'position': 1, 'choice': 0};
+    final session = sessionFor(room);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RoundScreen(Social(FakeClient(room, 'b'), 'b'), session, 'room'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final count = find.text('1 de 3 já responderam');
+    await tester.scrollUntilVisible(count, 180);
+    expect(count, findsOneWidget);
+    expect(find.textContaining('a · anfitrião'), findsNothing);
+    expect(find.textContaining('aguardando resposta'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('avisa quando a conexão cai com a confirmação aberta', (
+    tester,
+  ) async {
+    final room = FakeRoom('exam', 'anonymous')..start();
+    final session = sessionFor(room);
+    final client = FakeClient(room, 'b');
+    await tester.pumpWidget(
+      MaterialApp(home: RoundScreen(Social(client, 'b'), session, 'room')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Entregar prova'));
+    await tester.pumpAndSettle();
+    client.connected = false;
+    room.events.add(1);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Entregar'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Sem rede. Reconecte para entregar a prova.'),
+      findsOneWidget,
+    );
+    expect(room.submitted, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('resultado solo zerado oferece revisão sem comemorar', (
+    tester,
+  ) async {
+    final room = FakeRoom('host', 'anonymous');
+    final session = sessionFor(room);
+    final api = Social(FakeClient(room, 'a'), 'a');
+    final person = {'id': 'a', 'name': 'Ana', 'rank': 1, 'correct': 0};
+    final round = RoundController(api, MemoryBank(), session.now)
+      ..result = {
+        'me': person,
+        'ranking': [person],
+      };
+    addTearDown(round.dispose);
+    await tester.pumpWidget(MaterialApp(home: ResultScreen(round)));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Ana, desta vez foram 0 acertos. Vamos rever as questões?'),
+      findsOneWidget,
+    );
+    expect(find.byType(Podium), findsNothing);
+    expect(find.byType(Confetti), findsNothing);
+    expect(find.byIcon(Icons.workspace_premium), findsNothing);
+    expect(find.text('Rever questões').hitTestable(), findsOneWidget);
   });
 
   for (final dark in [false, true]) {

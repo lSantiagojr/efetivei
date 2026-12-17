@@ -152,7 +152,10 @@ class _ResultState extends State<ResultScreen> {
       body: Stack(
         children: [
           page([
-            Podium(report),
+            if (report.podium.isEmpty)
+              notice(report.message)
+            else
+              Podium(report),
             if (ended != null) Text("Encerrada por ${displayName(ended)}"),
             panel([
               section(context, 'Ranking'),

@@ -139,7 +139,9 @@ Future<void> _playTrailSession(
     ),
   );
   if (start != true || !c.mounted) return;
-  final deadline = session.now().add(Duration(minutes: minutes));
+  final startedAt = session.now();
+  final deadline = startedAt.add(Duration(minutes: minutes));
+  final requiredQuestions = items.map((item) => item.id).toSet();
   final seen = <String>{}, favorites = <String, bool>{};
   var submitted = false;
   while (c.mounted && session.now().isBefore(deadline) && items.isNotEmpty) {
@@ -194,11 +196,30 @@ Future<void> _playTrailSession(
               result.value.length != answers.length) {
             return null;
           }
-          if (!submitted && answers.isNotEmpty) {
+          return result.value;
+        },
+        onDelivered: (deliveredAt) async {
+          if (submitted) return null;
+          requiredQuestions.removeAll([
+            for (final entry in round.entries)
+              if (entry.correct != null) entry.question.id,
+          ]);
+          final timeNeeded = trailTimeNeeded(
+            minutes,
+            deliveredAt.difference(startedAt),
+          );
+          if (requiredQuestions.isEmpty || timeNeeded == Duration.zero) {
             submitted = true;
             await onSubmitted();
+            return null;
           }
-          return result.value;
+          final questions = requiredQuestions.length;
+          final remaining = formatClock(
+            (timeNeeded.inMilliseconds + 999) ~/ 1000,
+          );
+          return 'A sessão ainda não contou. '
+              'Falta responder ${questions == 1 ? '1 questão' : '$questions questões'} '
+              'ou usar mais $remaining do tempo da sessão.';
         },
       ),
     );

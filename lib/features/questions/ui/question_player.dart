@@ -27,6 +27,7 @@ class QuestionPlayerScreen extends StatefulWidget {
     this.avatar,
     this.isFavorite,
     this.setFavorite,
+    this.onDelivered,
   });
 
   final QuestionRound round;
@@ -37,6 +38,7 @@ class QuestionPlayerScreen extends StatefulWidget {
   final ImageProvider? avatar;
   final bool Function(String)? isFavorite;
   final Future<bool> Function(String, bool)? setFavorite;
+  final Future<String?> Function(DateTime deliveredAt)? onDelivered;
 
   @override
   State<QuestionPlayerScreen> createState() => _QuestionPlayerScreenState();
@@ -50,6 +52,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
   bool _saving = false, _submitting = false, _finished = false;
   bool _expired = false, _changingFavorite = false;
   int? _remaining;
+  String? _deliveryFeedback;
 
   QuestionRound get _round => widget.round;
   bool get _immediate => _round.mode == CorrectionMode.immediate;
@@ -85,11 +88,12 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
   }
 
   bool _checkTime() {
-    if (_submitting || _finished) return false;
+    if (_finished) return false;
     final remaining = _round.remainingSeconds(widget.clock());
     if (remaining != _remaining) setState(() => _remaining = remaining);
-    if (remaining != 0) return true;
+    if (remaining != 0) return !_submitting;
     _expired = true;
+    if (_locked) return false;
     final overlay = _overlay;
     if (overlay != null && overlay.isActive) {
       Navigator.of(context).removeRoute(overlay);
@@ -149,7 +153,8 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
 
   Future<void> _deliver() async {
     if (_saving || _finished) return;
-    _timer?.cancel();
+    final deliveredAt = widget.clock();
+    if (_round.remainingSeconds(deliveredAt) == 0) _expired = true;
     if (!_immediate) {
       setState(() {
         _saving = true;
@@ -170,6 +175,10 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
         drafts[i].correct = correct;
       }
     }
+    _timer?.cancel();
+    final onDelivered = widget.onDelivered;
+    if (onDelivered != null) _deliveryFeedback = await onDelivered(deliveredAt);
+    if (!mounted) return;
     setState(() {
       _saving = false;
       _finished = true;
@@ -323,10 +332,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
       child: Scaffold(
         appBar: AppBar(
           leading: BackButton(onPressed: _exit),
-          title: DefaultTextStyle.merge(
-            style: const TextStyle(decoration: TextDecoration.none),
-            child: questionTitle(_round.index + 1, _round.entries.length),
-          ),
+          title: questionTitle(_round.index + 1, _round.entries.length),
           actions: [
             IconButton(
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
@@ -523,7 +529,8 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
     final best = scores.first;
     final improve = scores.last;
     final hasBest = best.correct > 0;
-    final hasImprove = improve.correct < improve.total;
+    final hasImprove =
+        (!hasBest || scores.length > 1) && improve.correct < improve.total;
     return Scaffold(
       appBar: AppBar(title: const Text('Resultado')),
       body: SafeArea(
@@ -536,6 +543,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
               avatar: widget.avatar,
             ),
             if (_expired) const Text('O tempo acabou.'),
+            if (_deliveryFeedback case final String feedback) Text(feedback),
             const SizedBox(height: 12),
             Text('Por matéria', style: Theme.of(context).textTheme.titleMedium),
             for (final score in scores)

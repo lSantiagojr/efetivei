@@ -99,41 +99,48 @@ class _RoundState extends State<RoundScreen> {
     }
   }
 
-  Widget members() => panel([
-    heading(context, Icons.groups_outlined, 'Participantes'),
-    if (round.state?['phase'] == 'question' && round.host)
-      Text(
-        "${round.people.where((p) => p['answered'] == true).length} de ${round.people.length} responderam",
-      ),
-    for (final (i, p) in round.people.indexed)
-      RiseIn(
-        key: ValueKey(p['id']),
-        order: i,
-        child: Row(
-          children: [
-            RoomAvatar(p),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                [
-                  p['name'] ?? 'Estudante',
-                  if (p['id'] == round.state!['host']) 'anfitrião',
-                  p['present'] == true ? 'presente' : 'ausente',
-                  if (p['submitted'] == true)
-                    'entregou'
-                  else if (round.submitted)
-                    'ainda não entregou'
-                  else if (round.open && p['answered_count'] != null)
-                    '${p['answered_count']} respostas'
-                  else if (round.open && p['answered'] != null)
-                    p['answered'] == true ? 'respondeu' : 'aguardando resposta',
-                ].join(' · '),
+  Widget members() {
+    final people = round.people;
+    final asking = round.state?['phase'] == 'question';
+    final answered = people.where((p) => p['answered'] == true).length;
+    final count = Text('$answered de ${people.length} já responderam');
+    if (asking && !round.open) return panel([count]);
+    return panel([
+      heading(context, Icons.groups_outlined, 'Participantes'),
+      if (asking && round.host) count,
+      for (final (i, p) in people.indexed)
+        RiseIn(
+          key: ValueKey(p['id']),
+          order: i,
+          child: Row(
+            children: [
+              RoomAvatar(p),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  [
+                    p['name'] ?? 'Estudante',
+                    if (p['id'] == round.state!['host']) 'anfitrião',
+                    p['present'] == true ? 'presente' : 'ausente',
+                    if (p['submitted'] == true)
+                      'entregou'
+                    else if (round.submitted)
+                      'ainda não entregou'
+                    else if (round.open && p['answered_count'] != null)
+                      '${p['answered_count']} respostas'
+                    else if (round.open && p['answered'] != null)
+                      p['answered'] == true
+                          ? 'respondeu'
+                          : 'aguardando resposta',
+                  ].join(' · '),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-  ]);
+    ]);
+  }
+
   Widget essay(Json e) {
     final live = e['mode'] == 'live', theme = e['theme'];
     final end = DateTime.tryParse(e[live ? 'ends_at' : 'deadline'] ?? '');
@@ -363,7 +370,14 @@ class _RoundState extends State<RoundScreen> {
     );
     if (!mounted) return;
     if (send == false && open.isNotEmpty) visit(open.first);
-    if (send == true) await round.act('submit_exam');
+    if (send == true && !await round.act('submit_exam') && mounted) {
+      final message = round.offline
+          ? 'Sem rede. Reconecte para entregar a prova.'
+          : round.pending.isNotEmpty
+          ? 'Aguarde o envio das respostas e tente entregar de novo.'
+          : 'Não consegui entregar a prova. Tente novamente.';
+      inform(context, message);
+    }
   }
 
   Widget navigation() {

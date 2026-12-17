@@ -40,14 +40,21 @@ class _Goals implements GoalSource {
 }
 
 void main() {
-  for (final brightness in Brightness.values) {
-    testWidgets('Trilha avança após entregar o treino em $brightness', (
-      t,
-    ) async {
+  for (final (brightness, availabilityOnly) in [
+    for (final brightness in Brightness.values) ...[
+      (brightness, true),
+      (brightness, false),
+    ],
+  ]) {
+    final scenario = availabilityOnly
+        ? 'Disponibilidade e progresso em uma linha'
+        : 'Trilha avança apenas ao cumprir a sessão';
+    testWidgets('$scenario em $brightness', (t) async {
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = const Size(320, 740);
       addTearDown(t.view.reset);
       final now = DateTime(2026, 12, 17, 9);
+      var clock = now;
       const goal = Goal(
         id: 'g',
         exam: 'Concurso',
@@ -117,7 +124,11 @@ void main() {
             validate: (_) => [],
             execute: (_) => ActionSuccess(
               PracticeSnapshot(
-                [question('crase', 'Crase'), question('regencia', 'Regência')],
+                [
+                  question('crase', 'Crase'),
+                  question('crase2', 'Crase'),
+                  question('regencia', 'Regência'),
+                ],
                 [
                   PracticeAttempt(
                     id: 'ontem',
@@ -154,7 +165,7 @@ void main() {
         );
       final session = Session(
         registry,
-        () => now,
+        () => clock,
         Random(1),
         () => fail('Gravação inesperada'),
       );
@@ -196,6 +207,20 @@ void main() {
         await t.pumpAndSettle();
       }
 
+      const first = 'Começar sessão 1 de 2';
+      if (availabilityOnly) {
+        await t.scrollUntilVisible(find.text(first), 210);
+        expect(
+          find.text('24 h disponíveis · 0 min de 1 h 5 min concluídos'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Nenhuma atividade concluída'),
+          findsNothing,
+        );
+        return;
+      }
+
       expect(
         find.textContaining(
           'Português · Regência. Ontem, você acertou 0 de 1 questão',
@@ -211,17 +236,21 @@ void main() {
       await t.pageBack();
       await t.pumpAndSettle();
 
-      const first = 'Começar sessão 1 de 2';
       await t.scrollUntilVisible(find.text(first), 210);
-      expect(find.textContaining('24 h disponíveis para hoje'), findsOneWidget);
-      expect(find.textContaining('0 min de 24 h'), findsNothing);
       expect(find.textContaining('Marcações só nesta tela'), findsNothing);
       await tap(first);
       await tap('Voltar');
       expect(find.text(first), findsOneWidget);
       expect(deliveries, isEmpty);
 
-      Future<void> deliver(String label, int minutes) async {
+      final blockKey = trailBlockKey(planKey(goal), plan.blocks.first);
+      Future<void> deliver(
+        String label,
+        int minutes, {
+        required int answers,
+        Duration elapsed = Duration.zero,
+        String? feedback,
+      }) async {
         await tap(label);
         expect(
           find.textContaining('$minutes min de tempo total'),
@@ -234,15 +263,38 @@ void main() {
           ModalRoute.of(t.element(player))!.transitionDuration,
           Duration.zero,
         );
-        expect(round.deadline, now.add(Duration(minutes: minutes)));
-        expect(round.entries.single.question.topic, 'Crase');
-        await tap('Sim');
-        await tap('Próxima');
+        expect(round.deadline, clock.add(Duration(minutes: minutes)));
+        expect(round.entries.map((entry) => entry.question.topic), [
+          'Crase',
+          'Crase',
+        ]);
+        for (var i = 0; i < answers; i++) {
+          if (i > 0) await tap('Próxima');
+          await tap('Sim');
+        }
+        clock = clock.add(elapsed);
+        await tap('Entregar rodada');
+        if (answers < round.entries.length) await tap('Entregar mesmo assim');
         expect(find.text('Resultado'), findsOneWidget);
+        if (feedback != null) {
+          await t.scrollUntilVisible(find.text(feedback), 120);
+          expect(find.text(feedback), findsOneWidget);
+        }
         await tap('Trocar conteúdo');
       }
 
-      await deliver(first, 50);
+      await deliver(
+        first,
+        50,
+        answers: 1,
+        elapsed: const Duration(minutes: 39, seconds: 59),
+        feedback:
+            'A sessão ainda não contou. '
+            'Falta responder 1 questão ou usar mais 00:01 do tempo da sessão.',
+      );
+      expect(session.completedTrailSessions(now, blockKey), 0);
+      expect(session.planner.revision, 0);
+      await deliver(first, 50, answers: 2);
       final progress = find.byWidgetPredicate(
         (widget) =>
             widget is LinearProgressIndicator &&
@@ -252,19 +304,15 @@ void main() {
       final restored = Session(registry, () => now, Random(1), () {})
         ..restore(null, stored, null);
       addTearDown(restored.dispose);
-      expect(
-        restored.completedTrailSessions(
-          planDay(now),
-          trailBlockKey(planKey(goal), plan.blocks.first),
-        ),
-        1,
-      );
+      expect(restored.completedTrailSessions(planDay(now), blockKey), 1);
       expect(session.planner.revision, 0);
-      await deliver('Começar sessão 2 de 2', 5);
-      expect(deliveries.map((answers) => answers.single.questionId), [
-        'crase',
-        'crase',
-      ]);
+      await deliver(
+        'Começar sessão 2 de 2',
+        5,
+        answers: 0,
+        elapsed: const Duration(minutes: 4),
+      );
+      expect(deliveries.map((answers) => answers.length), [1, 2]);
       expect(
         session.planner.onDay(now).first.state,
         CalendarBlockState.completed,
@@ -272,6 +320,7 @@ void main() {
       expect(session.planner.revision, 1);
       expect(t.takeException(), isNull);
     });
+    if (availabilityOnly) continue;
     for (final choice in [
       'Tenho 10 minutos',
       'Quero escolher a matéria',

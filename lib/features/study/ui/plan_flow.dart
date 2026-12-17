@@ -92,6 +92,11 @@ class _TodayPlan extends StatelessWidget {
                     .fold(0, (sum, min) => sum + min)),
     );
     final active = planner.hasWindow(today);
+    final showAvailability = availability >= highDailyAvailabilityMinutes;
+    final summary = [
+      if (showAvailability) '${_span(availability)} disponíveis',
+      if (total > 0) '${_span(done)} de ${_span(total)} concluídos',
+    ].join(' · ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -126,20 +131,8 @@ class _TodayPlan extends StatelessWidget {
               icon: Icons.play_arrow,
             ),
           ],
-          if (availability >= highDailyAvailabilityMinutes) ...[
-            gap,
-            c.hint(
-              'Você informou ${_span(availability)} disponíveis para hoje. '
-              'Esse tempo é a janela que você reservou na rotina.',
-            ),
-          ],
+          if (summary.isNotEmpty) ...[gap, c.hint(summary)],
           if (total > 0) ...[
-            const SizedBox(height: 20),
-            c.hint(
-              done == 0
-                  ? 'Nenhuma atividade concluída. ${_span(total)} previstos no cronograma de hoje.'
-                  : '${_span(done)} concluídos dos ${_span(total)} previstos no cronograma de hoje.',
-            ),
             const SizedBox(height: 8),
             SmoothProgress(done / total, label: 'Plano de hoje'),
             const SizedBox(height: 8),

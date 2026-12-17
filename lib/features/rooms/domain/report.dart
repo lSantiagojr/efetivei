@@ -37,13 +37,20 @@ class RoomReport {
     return '$correct de ${items.length} · Você ${items.isEmpty ? 0 : (100 * correct / items.length).round()}% · Turma ${subject['accuracy_pct']}%';
   }
 
-  List<Json> get podium => ranking.where((p) => p['rank'] <= 3).toList();
-  bool get celebrate => me['rank'] is int && me['rank'] <= 3;
+  bool _hasHits(Json person) => (person['correct'] as int? ?? 0) > 0;
+  List<Json> get podium => _hasHits(me)
+      ? ranking.where((p) => p['rank'] <= 3 && _hasHits(p)).toList()
+      : [];
+  bool get celebrate => _hasHits(me) && me['rank'] is int && me['rank'] <= 3;
   String get message {
     final rank = me['rank'];
     if (rank == null) return 'Vamos rever a rodada?';
     final first = (me['name'] as String? ?? '').trim().split(' ').first;
     final prefix = first.isEmpty ? '' : '$first, ';
+    if (!_hasHits(me)) {
+      return '${first.isEmpty ? 'Desta' : '${prefix}desta'} vez foram 0 acertos. '
+          'Vamos rever as questões?';
+    }
     final tied = ranking.where((p) => p['rank'] == rank).length > 1;
     final variants = switch ((ranking.length, tied, rank)) {
       (1, _, _) => [

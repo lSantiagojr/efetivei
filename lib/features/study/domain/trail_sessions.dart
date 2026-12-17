@@ -14,6 +14,14 @@ List<int> trailSessions(StudyCalendarBlock block) =>
     ? studySessions(block.minutes)
     : const [];
 
+Duration trailTimeNeeded(int minutes, Duration elapsed) {
+  final minimum = Duration(
+    seconds: minutes * Duration.secondsPerMinute * 4 ~/ 5,
+  );
+  final remaining = minimum - elapsed;
+  return remaining.isNegative ? Duration.zero : remaining;
+}
+
 String trailBlockKey(String goal, StudyCalendarBlock block) => jsonEncode([
   goal,
   block.date.toIso8601String(),

@@ -60,6 +60,7 @@ import '../../goal/domain/goal.dart';
 import '../../goal/ui/goal_prompt.dart';
 import '../../goal/ui/goal_scope.dart';
 import '../../mock/domain/mock_exam.dart';
+import '../../mock/ui/mock_format.dart' show formatClock;
 import '../../mock/ui/mock_hub_screen.dart';
 import '../../rooms/ui/room_invite_art.dart';
 import '../../stats/ui/stats_screen.dart';

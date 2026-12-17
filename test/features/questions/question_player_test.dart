@@ -2,6 +2,7 @@ import 'package:efetivei/features/questions/domain/question_round.dart';
 import 'package:efetivei/features/questions/ui/question_map.dart';
 import 'package:efetivei/features/questions/ui/question_player.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _Player {
@@ -11,6 +12,7 @@ class _Player {
   bool failDelivery = false;
   String? prompt;
   bool reduced = false;
+  bool singleSubject = false;
 
   Widget app(CorrectionMode mode, {bool timed = false, bool dark = false}) {
     var nextId = 0;
@@ -47,8 +49,10 @@ class _Player {
                       for (var i = 1; i <= 3; i++)
                         (
                           id: 'q$i',
-                          subject: i.isOdd ? 'pt' : 'mat',
-                          subjectLabel: i.isOdd ? 'Português' : 'Matemática',
+                          subject: singleSubject || i.isOdd ? 'pt' : 'mat',
+                          subjectLabel: singleSubject || i.isOdd
+                              ? 'Português'
+                              : 'Matemática',
                           topic: i.isOdd ? 'Crase' : 'Frações',
                           details: {
                             'prompt': prompt ?? 'Enunciado $i',
@@ -124,10 +128,15 @@ void main() {
             (widget.data == 'Questão 1 de 3' ||
                 widget.semanticsLabel == 'Questão 1 de 3'),
       );
+      final paragraph = find.descendant(
+        of: title,
+        matching: find.byType(RichText),
+      );
       expect(
-        DefaultTextStyle.of(tester.element(title)).style.decoration,
+        tester.renderObject<RenderParagraph>(paragraph).text.style?.decoration,
         TextDecoration.none,
       );
+      expect(tester.widget<Text>(title).style?.decoration, TextDecoration.none);
       final confirm = find.text('Confirmar resposta');
       expect(confirm.hitTestable(), findsOneWidget);
       expect(
@@ -327,6 +336,46 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('uma matéria com acerto parcial tem um único destaque', (
+    tester,
+  ) async {
+    final player = _Player()..singleSubject = true;
+    await tester.pumpWidget(player.app(CorrectionMode.atEnd));
+    await _tap(tester, 'Abrir treino');
+    await _tap(tester, 'Alternativa B');
+    await _tap(tester, 'Entregar rodada');
+    await _tap(tester, 'Entregar mesmo assim');
+    await tester.scrollUntilVisible(
+      find.text('Melhor desempenho · Português'),
+      100,
+    );
+    await tester.scrollUntilVisible(find.text('Trocar conteúdo'), 100);
+    expect(find.text('A melhorar · Português'), findsNothing);
+  });
+
+  testWidgets('o relógio continua após falha até o prazo expirar', (
+    tester,
+  ) async {
+    final player = _Player()..failDelivery = true;
+    await tester.pumpWidget(player.app(CorrectionMode.atEnd, timed: true));
+    await _tap(tester, 'Abrir treino');
+    await _tap(tester, 'Alternativa B');
+    await _tap(tester, 'Entregar rodada');
+    await _tap(tester, 'Entregar mesmo assim');
+    player.now = player.now.add(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.ensureVisible(find.textContaining('Tempo restante'));
+    expect(find.text('Tempo restante · 00:02'), findsOneWidget);
+    player.now = player.now.add(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Tempo restante · 00:00'), findsOneWidget);
+    expect(player.delivered, hasLength(1));
+    player.failDelivery = false;
+    await _tap(tester, 'Tentar entregar de novo');
+    expect(find.text('O tempo acabou.'), findsOneWidget);
+    expect(player.delivered.last, player.delivered.first);
+  });
 
   testWidgets(
     'o tempo total esgotado fecha o mapa e entrega só a resposta escolhida',

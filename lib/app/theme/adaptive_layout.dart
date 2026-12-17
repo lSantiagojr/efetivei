@@ -14,15 +14,18 @@ double textWidth(BuildContext context, String text, TextStyle? style) {
 Widget questionTitle(int current, int total) => LayoutBuilder(
   builder: (context, box) {
     final title = 'Questão $current de $total';
-    final style = DefaultTextStyle.of(context).style;
-    if (textWidth(context, title, style) <= box.maxWidth) return Text(title);
-    final size = style.fontSize!;
+    final style = DefaultTextStyle.of(context).style
+        .copyWith(decoration: TextDecoration.none);
+    if (textWidth(context, title, style) <= box.maxWidth) {
+      return Text(title, style: style);
+    }
+    final size = style.fontSize ?? 14;
     final enlarged = MediaQuery.textScalerOf(context).scale(size) > size;
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: enlarged
-          ? Text('$current/$total', semanticsLabel: title)
-          : Text(title),
+          ? Text('$current/$total', semanticsLabel: title, style: style)
+          : Text(title, style: style),
     );
   },
 );
