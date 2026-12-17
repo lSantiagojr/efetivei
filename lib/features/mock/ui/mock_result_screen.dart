@@ -5,6 +5,7 @@ import '../../../app/widgets/action_button.dart';
 import '../../../app/widgets/app_panel.dart';
 import '../../../app/widgets/smooth_progress.dart';
 import '../../questions/ui/widgets/answer_summary.dart';
+import '../../questions/ui/widgets/report_colors.dart';
 import '../../questions/ui/widgets/subject_report.dart';
 
 import '../../../core/actions/actions.dart';
@@ -231,38 +232,62 @@ class _BlockRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reached = MockResult.reached(block, tally);
+    final colors = ReportColors(context);
+    final color = switch (reached) {
+      null => colors.scheme.onSurfaceVariant,
+      true => colors.success,
+      false => colors.scheme.error,
+    };
+    final share = tally.total == 0 ? 0.0 : tally.correct / tally.total;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            reached == null
-                ? Icons.remove
-                : reached
-                ? Icons.check_circle_outline
-                : Icons.cancel_outlined,
-            size: 20,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: .09),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
               children: [
-                Text(
-                  '${block.name}: ${tally.correct} de ${tally.total}'
-                  '${block.minimum == null ? '' : ' · mínimo ${block.minimum}'
-                            '${reached! ? ' atingido' : ' não atingido'}'}',
+                Expanded(
+                  child: Text(
+                    '${block.name} · ${tally.correct} de ${tally.total}',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
                 ),
-                const SizedBox(height: 8),
-                SmoothProgress(
-                  tally.total == 0 ? 0 : tally.correct / tally.total,
-                  label: block.name,
+                Icon(
+                  reached == null
+                      ? Icons.remove
+                      : reached
+                      ? Icons.check_circle_outline
+                      : Icons.cancel_outlined,
+                  color: color,
+                  size: 22,
                 ),
               ],
             ),
-          ),
-        ],
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: SizedBox(
+                height: 5,
+                child: SmoothProgress(share, color: color, label: block.name),
+              ),
+            ),
+            if (block.minimum != null)
+              Text(
+                reached!
+                    ? 'Mínimo de ${block.minimum} atingido'
+                    : 'Mínimo de ${block.minimum} não atingido',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+          ],
+        ),
       ),
     );
   }

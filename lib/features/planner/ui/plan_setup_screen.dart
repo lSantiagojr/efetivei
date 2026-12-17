@@ -124,10 +124,16 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
     }
     final minutes = dailyMinutes.cast<int>();
     final total = minutes.fold(0, (sum, day) => sum + day);
-    if (total == 0) return 'Pausa total · 0 min na semana';
+    if (total == 0) return 'Semana de pausa';
     final rests = minutes.where((day) => day == 0).length;
     final restLabel = rests == 1 ? 'dia de descanso' : 'dias de descanso';
-    return '$total min na semana · $rests $restLabel';
+    final h = total ~/ 60, m = total % 60;
+    final span = h == 0
+        ? '$m min'
+        : m == 0
+        ? '$h h'
+        : '$h h $m min';
+    return '$span por semana · $rests $restLabel';
   }
 
   String _subjectName(String id) =>
