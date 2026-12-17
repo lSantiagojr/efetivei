@@ -10,7 +10,7 @@ void _workshop(BuildContext c) => c.page('Oficina de redação', (c) {
       gap,
       c.action(
         s.solo == null ? 'Sortear tema' : 'Retomar redação',
-        () => c.push(_EssayView(s.startEssay(null))),
+        () => c.push(_EssayView(s.startEssay())),
         icon: Icons.arrow_forward,
       ),
     ], color: c.colors.primaryContainer),
@@ -23,8 +23,8 @@ void _workshop(BuildContext c) => c.page('Oficina de redação', (c) {
     rule,
     c.label('Em grupo'),
     c.action(
-      'Agendar oficina',
-      () => c.push(const _Create(mode: 2)),
+      'Abrir Salas para agendar',
+      () => GoRouter.of(c).go('/salas'),
       soft: true,
     ),
     gap,
@@ -171,7 +171,7 @@ class _EssayViewState extends State<_EssayView> {
           ),
           c.heading(
             e.saved
-                ? (e.shared ? 'No mural' : 'Privada')
+                ? 'Privada'
                 : closed || solo && latePhoto
                 ? 'Encerrado'
                 : _clock(left),
@@ -232,20 +232,6 @@ class _EssayViewState extends State<_EssayView> {
             ),
           ],
         ],
-        if (e.saved && widget.room?.online != true)
-          c.action(
-            e.shared ? 'Retirar do mural' : 'Compartilhar com a sala',
-            () async {
-              if (e.shared ||
-                  await _confirm(
-                    c,
-                    'Compartilhar a foto?',
-                    'A imagem aparecerá no mural desta sala com seu nome. Nenhum arquivo sai do aparelho.',
-                  )) {
-                s.change(() => e.shared = !e.shared);
-              }
-            },
-          ),
         gap,
         c.hint(
           'A foto é descartada ao encerrar o aplicativo. Para revisão externa, copie o texto e anexe a imagem manualmente, sem dados pessoais.',

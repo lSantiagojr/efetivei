@@ -4,24 +4,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../friends/domain/social.dart';
 import '../../friends/ui/friends_screen.dart';
-import '../../friends/ui/widgets/social_controls.dart';
+import 'controls.dart';
 import '../../study/domain/session.dart';
 import '../domain/social_connection.dart';
 import 'create_screen.dart';
 import 'round_screen.dart';
 
 class RoomsScreen extends StatefulWidget {
-  const RoomsScreen(
-    this.api,
-    this.session,
-    this.connection,
-    this.local, {
-    super.key,
-  });
+  const RoomsScreen(this.api, this.session, this.connection, {super.key});
   final Social api;
   final Session session;
   final SocialConnection connection;
-  final Widget local;
+
   @override
   State<RoomsScreen> createState() => _HubState();
 }
@@ -124,15 +118,10 @@ class _HubState extends State<RoomsScreen> {
   Widget build(BuildContext context) {
     final list = rooms ?? [];
     if (error == Social.offline) {
-      return Column(
-        children: [
-          SafeArea(
-            bottom: false,
-            child: button('Sem rede · Reconectar', reload),
-          ),
-          Expanded(child: widget.local),
-        ],
-      );
+      return page([
+        notice('Sem rede. Conecte-se para acessar suas salas.'),
+        button('Reconectar', reload),
+      ]);
     }
     return page([
       section(context, 'Salas'),
@@ -198,14 +187,6 @@ class _HubState extends State<RoomsScreen> {
           ]),
       ],
       button('Atualizar salas', reload),
-      const SizedBox(height: 12),
-      button(
-        'Salas deste aparelho',
-        () => showScreen<void>(
-          context,
-          Scaffold(appBar: AppBar(), body: widget.local),
-        ),
-      ),
     ]);
   }
 

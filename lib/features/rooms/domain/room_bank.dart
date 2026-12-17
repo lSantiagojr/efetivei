@@ -10,6 +10,8 @@ import '../../questions/data/practice_store.dart';
 import '../../questions/domain/practice_queue.dart';
 import '../../study/domain/session.dart';
 import 'round_controller.dart';
+import '../../questions/domain/content_selection.dart';
+import 'draw.dart';
 
 class RoomBank implements RoundBank {
   RoomBank(this.session, this.user, this.id);
@@ -41,20 +43,35 @@ class RoomBank implements RoundBank {
   @override
   Future<List<Json>> batch(int size) async {
     final bank = await load(), config = plan;
-    final subjects = List<String>.from(config['subjects'] ?? []),
-        used = Set<String>.from(config['used'] ?? []);
-    final pool =
-        bank.rows
-            .where(
-              (q) =>
-                  (subjects.isEmpty || subjects.contains(q.subjectKey)) &&
-                  !used.contains(q.id),
-            )
-            .toList()
-          ..shuffle(session.random);
+    final subjects = List<String>.from(config['subjects'] ?? []);
+    final used = Set<String>.from(config['used'] ?? []);
+    final ids = List<String>.from(config['draw'] ?? []);
+    final pool = ids.isNotEmpty
+        ? [
+            for (final id in ids)
+              if (!used.contains(id) && bank.snapshot.byId[id] != null)
+                bank.snapshot.byId[id]!,
+          ]
+        : balancedDraw(
+            bank.rows.where((q) => !used.contains(q.id)),
+            subjects.isEmpty
+                ? ContentSelection.all(bank.subjects.keys)
+                : ContentSelection.all(subjects),
+            (q) => (subject: q.subjectKey, topic: q.topic),
+            session.random,
+          );
+    return encodeBatch(bank, pool.map((q) => q.id), size);
+  }
+
+  static List<Json> encodeBatch(
+    PracticeQueue bank,
+    Iterable<String> ids,
+    int size,
+  ) {
     final result = <Json>[];
     var bytes = 2;
-    for (final q in pool) {
+    for (final id in ids) {
+      final q = bank.snapshot.byId[id]!;
       final d = bank.details(q), options = d['options'] as Map;
       final item = <String, dynamic>{
         'id': q.id,

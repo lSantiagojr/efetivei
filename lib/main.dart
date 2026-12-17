@@ -300,7 +300,6 @@ class _AppState extends ConsumerState<Efetivei> {
                                   api,
                                   session,
                                   social,
-                                  studyView(tab),
                                   key: ValueKey(api),
                                 ),
                         ),

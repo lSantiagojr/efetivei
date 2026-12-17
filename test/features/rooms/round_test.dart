@@ -5,6 +5,13 @@ import 'scenarios.dart';
 
 void main() {
   test(
+    'Dois assuntos, quantidade insuficiente, pular e voltar',
+    drawAndNavigate,
+  );
+  test('Pódio, empate, comparação nominal e anônima', podiumCases);
+  test('Falha, troca, reconexão e entrega', retryExam);
+
+  test(
     'Novo anfitrião escolhe matérias sem interromper o relógio',
     transferPlan,
   );

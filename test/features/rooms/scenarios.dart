@@ -1,3 +1,9 @@
+import 'dart:math';
+
+import 'package:efetivei/features/questions/domain/content_selection.dart';
+import 'package:efetivei/features/questions/domain/question_round.dart';
+import 'package:efetivei/features/rooms/domain/draw.dart';
+import 'package:efetivei/features/rooms/domain/report.dart';
 import 'package:efetivei/features/friends/domain/social.dart';
 import 'package:efetivei/features/rooms/domain/round_controller.dart';
 
@@ -175,7 +181,168 @@ Future<void> transferPlan() async {
   }
 }
 
+Future<void> retryExam() async {
+  final room = FakeRoom('exam', 'anonymous')..start();
+  final client = FakeClient(room, 'b');
+  final bank = MemoryBank();
+  RoundController connect() =>
+      RoundController(Social(client, 'b'), bank, () => room.now);
+  var round = connect();
+  try {
+    await round.refresh();
+    client.connected = false;
+    round.queue(1, 0, false);
+    await Future<void>.delayed(Duration.zero);
+    check(
+      round.offline && round.pending[1]?['choice'] == 0,
+      'Falha mantém resposta',
+    );
+    round.queue(1, 1, true);
+    check(!await round.act('submit_exam'), 'Não entrega com pendências');
+    round.dispose();
+    client.connected = true;
+    round = connect();
+    await round.refresh();
+    await Future<void>.delayed(Duration.zero);
+    check(
+      round.pending.isEmpty &&
+          room.answers['b']?['choice'] == 1 &&
+          room.answers['b']?['guessed'] == true,
+      'Recupera última troca ao reabrir',
+    );
+    round.queue(1, 0, false);
+    round.queue(1, 1, false);
+    await Future<void>.delayed(Duration.zero);
+    check(
+      round.answers.single['choice'] == 1 &&
+          round.answers.single['guessed'] == false,
+      'Troca rápida',
+    );
+    check(
+      await round.act('submit_exam') && round.submitted,
+      'Entrega após sincronização',
+    );
+    round.queue(1, 0, false);
+    check(round.pending.isEmpty, 'Entrega bloqueia alterações');
+  } finally {
+    round.dispose();
+    await room.events.close();
+  }
+}
+
+void drawAndNavigate() {
+  final selection = ContentSelection({
+    'pt': {'Crase'},
+    'mat': {'Frações'},
+  });
+  final result = balancedDraw<ContentKey>(
+    [
+      for (var i = 0; i < 4; i++) (subject: 'pt', topic: 'Crase'),
+      (subject: 'pt', topic: 'Verbo'),
+      (subject: 'mat', topic: 'Frações'),
+      (subject: 'mat', topic: 'Soma'),
+    ],
+    ContentSelection.fromJson(selection.toJson()),
+    (q) => q,
+    Random(42),
+  );
+  check(
+    result.take(2).map((q) => q.subject).toSet().length == 2,
+    'Alterna matérias',
+  );
+  check(
+    result.length == 5 && result.every(selection.includes),
+    'Só há cinco questões dos dois assuntos',
+  );
+  final round = QuestionRound(
+    questions: [
+      for (final (i, q) in result.indexed)
+        (
+          id: '$i',
+          subject: q.subject,
+          subjectLabel: q.subject,
+          topic: q.topic,
+          details: <String, Object?>{},
+        ),
+    ],
+    mode: CorrectionMode.atEnd,
+    newAttemptId: () => '',
+  );
+  round.visit(1);
+  round.current.choice = 'A';
+  round.current.marked = true;
+  round.visit(0);
+  check(round.current.skipped && round.open.first == 0, 'Pulou e voltou');
+  round.visit(1);
+  check(
+    round.current.marked && round.current.choice == 'A',
+    'Marca preservada',
+  );
+}
+
+void podiumCases() {
+  final subject = <String, dynamic>{
+    'subject_key': 'pt',
+    'subject_name': 'Português',
+    'accuracy_pct': 50,
+  };
+  for (final ranks in [
+    [1],
+    [1, 2],
+    [1, 2, 3],
+    [1, 1, 3],
+    [1, 2, 3, 4],
+  ]) {
+    final ranking = <Json>[
+      for (final (i, rank) in ranks.indexed)
+        {
+          'id': i,
+          'name': 'Pessoa $i',
+          'rank': rank,
+          'correct': i == 0 ? 1 : 0,
+          'answers': [
+            {'position': 1, 'correct': i == 0, 'choice': i},
+          ],
+        },
+    ];
+    final data = <String, dynamic>{
+      'ranking': ranking,
+      'me': ranking.first,
+      'subjects': [subject],
+      'questions': [
+        {'position': 1, 'subject_key': 'pt'},
+      ],
+    };
+    final anonymous = RoomReport(data, false);
+    check(anonymous.podium.length == min(3, ranks.length), 'Pódio $ranks');
+    check(
+      !anonymous.ahead(subject).contains('Pessoa') &&
+          anonymous.highlights.isEmpty,
+      'Privacidade',
+    );
+    if (ranks.length > 1) {
+      check(
+        anonymous.answer(ranking.last, anonymous.questions.single) == null,
+        'Não lê resposta de outra pessoa',
+      );
+      check(anonymous.ahead(subject).contains('turma'), 'Comparação coletiva');
+      check(
+        RoomReport(data, true).ahead(subject).contains('Pessoa 1'),
+        'Comparação nominal',
+      );
+    }
+    if (ranks.where((r) => r == 1).length == 2) {
+      check(RegExp('empate|dividiu').hasMatch(anonymous.message), 'Empate');
+    }
+    data['me'] = ranking.last;
+    check(anonymous.celebrate == (ranks.last <= 3), 'Confete');
+  }
+}
+
 Future<void> main() async {
+  drawAndNavigate();
+  podiumCases();
+  await retryExam();
   await transferPlan();
   await eventsAndRecovery();
   for (final pace in ['timed', 'host', 'exam']) {

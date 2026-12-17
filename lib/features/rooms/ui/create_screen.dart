@@ -1,20 +1,25 @@
+import '../../questions/ui/content_picker.dart';
+import '../domain/draw.dart';
+import '../../questions/domain/practice_queue.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../friends/domain/social.dart';
-import '../../friends/ui/widgets/social_controls.dart';
+import 'controls.dart';
 import '../../study/domain/session.dart';
 import '../domain/room_bank.dart';
 
 String paceName(String pace) => switch (pace) {
   'timed' => 'Tempo por questão',
-  'host' => 'Anfitrião avança',
-  _ => 'Simulado',
+  'host' => 'Anfitrião conduz',
+  _ => 'Prova com tempo total',
 };
 String whenLabel(DateTime t) =>
     '${t.day}/${t.month}/${t.year} às ${t.hour}:${t.minute.toString().padLeft(2, '0')}';
 
 class CreateScreen extends StatefulWidget {
-  const CreateScreen(this.api, this.session, {super.key});
+  const CreateScreen(this.api, this.session, {this.seed = const {}, super.key});
+  final Json seed;
   final Social api;
   final Session session;
   @override
@@ -22,24 +27,101 @@ class CreateScreen extends StatefulWidget {
 }
 
 class _CreateState extends State<CreateScreen> {
-  String name = '', pace = 'timed', essay = 'none';
+  String name = 'Sala de estudos', pace = 'exam', essay = 'none';
   bool anonymous = true, busy = false;
-  int seconds = 60, minutes = 60, count = 10, writing = 60;
+  int minutes = 30, count = 10, writing = 60;
   DateTime? start, due;
-  final subjects = <String>{}, friends = <String>{};
-  Map<String, String>? catalog;
+  final friends = <String>{};
+  PracticeQueue? catalog;
+  ContentSelection? selection;
+  List<ContentItem> items = [];
+  List<Json> drawn = [];
+  bool customCount = false, customTime = false;
+  int get minimum => pace == 'exam' ? 5 : 1;
+  List<Json> get batch => drawn.take(count.clamp(0, 60)).toList();
+  void redraw(ContentSelection value) {
+    selection = value;
+    final queue = catalog!;
+    final pool = balancedDraw(
+      queue.rows,
+      value,
+      (q) => (subject: q.subjectKey, topic: q.topic),
+      widget.session.random,
+    );
+    drawn = RoomBank.encodeBatch(queue, pool.map((q) => q.id), 60);
+  }
+
+  Future<void> choose() async {
+    var current = selection!;
+    final result = await showScreen<ContentSelection>(
+      context,
+      StatefulBuilder(
+        builder: (c, update) => Scaffold(
+          appBar: AppBar(
+            title: const Text('Conteúdo'),
+            actions: [
+              IconButton(
+                tooltip: 'Limpar seleção',
+                onPressed: () => update(() => current = ContentSelection()),
+                icon: const Icon(Icons.deselect),
+              ),
+            ],
+          ),
+          resizeToAvoidBottomInset: false,
+          body: SafeArea(
+            child: ContentPicker(
+              items: items,
+              selection: current,
+              onChanged: (v) => update(() => current = v),
+            ),
+          ),
+          bottomNavigationBar: SafeArea(
+            child: button(
+              'Usar seleção',
+              () => Navigator.pop(c, current),
+              primary: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    if (mounted && result != null) setState(() => redraw(result));
+  }
+
   late final source = RoomBank(widget.session, widget.api.user, '');
   List<Json>? contacts;
   String? error;
   @override
   void initState() {
     super.initState();
+    final seed = widget.seed;
+    name = seed['name'] ?? name;
+    pace = seed['pace'] == 'host' ? 'host' : 'exam';
+    anonymous = seed['visibility'] != 'open';
+    count = seed['count'] ?? count;
+    minutes = seed['minutes'] ?? minutes;
+    essay = seed['essay'] ?? essay;
+    writing = seed['writing'] ?? writing;
+    customCount = ![10, 20, 30].contains(count);
+    customTime = ![30, 40, 60].contains(minutes);
     load();
   }
 
   Future<void> load() async {
     try {
-      catalog = (await source.load()).subjects;
+      final queue = await source.load();
+      catalog = queue;
+      items = [
+        for (final q in queue.rows)
+          (subject: q.subjectKey, label: q.subjectLabel, topic: q.topic),
+      ];
+      redraw(
+        selection ??
+            (widget.seed['selection'] != null
+                ? ContentSelection.fromJson(widget.seed['selection'])
+                : ContentSelection.all(queue.subjects.keys)),
+      );
+      if (mounted) setState(() {});
       contacts = (await widget.api.friends())
           .where((p) => p['status'] == 'accepted')
           .toList();
@@ -93,29 +175,29 @@ class _CreateState extends State<CreateScreen> {
       inform(context, 'Defina o prazo entre agora e o encontro.');
       return;
     }
-    if (pace == 'exam' && (count < 5 || count > 60 || minutes <= 0)) {
-      inform(context, 'Use de 5 a 60 questões e informe a duração.');
-      return;
-    }
+    if (!valid) return;
+    final config = <String, dynamic>{
+      'subjects': selection!.subjects.keys.toList(),
+      'selection': selection!.toJson(),
+      'count': count,
+      'minutes': minutes,
+      'pace': pace,
+      'name': name.trim(),
+      'essay': essay,
+      'writing': writing,
+      'visibility': anonymous ? 'anonymous' : 'open',
+      'draw': [for (final q in batch) q['id']],
+      'distribution': distribution(batch),
+    };
+    final invited = friends.toList();
     setState(() => busy = true);
     try {
-      final available = (await source.load()).rows
-          .where((q) => subjects.isEmpty || subjects.contains(q.subjectKey))
-          .length;
-      if (!mounted) return;
-      if (available < (pace == 'exam' ? count : 1)) {
-        inform(
-          context,
-          'Há $available questões nessa seleção. Inclua mais matérias.',
-        );
-        return;
-      }
       final room = await widget.api.send('create_room', {
-        'name': name.trim(),
+        'name': publicName,
         'starts_at': start?.toUtc().toIso8601String(),
         'visibility': anonymous ? 'anonymous' : 'open',
         'pace': pace,
-        'seconds_per_question': pace == 'timed' ? seconds : null,
+        'seconds_per_question': null,
         'exam_minutes': pace == 'exam' ? minutes : null,
         'essay': essay,
         'essay_minutes': essay == 'none' ? null : writing,
@@ -124,16 +206,12 @@ class _CreateState extends State<CreateScreen> {
             : null,
       });
       final id = room['id'] as String;
-      RoomBank(
-        widget.session,
-        widget.api.user,
-        id,
-      ).remember({'subjects': subjects.toList(), 'count': count});
-      if (friends.isNotEmpty) {
+      RoomBank(widget.session, widget.api.user, id).remember(config);
+      if (invited.isNotEmpty) {
         try {
           await widget.api.send('invite_to_room', {
             'room': id,
-            'friends': friends.toList(),
+            'friends': invited,
           });
         } on SocialError catch (_) {
           if (mounted) {
@@ -150,6 +228,27 @@ class _CreateState extends State<CreateScreen> {
     } finally {
       if (mounted) setState(() => busy = false);
     }
+  }
+
+  bool get valid =>
+      count >= minimum &&
+      count <= 60 &&
+      drawn.length >= count &&
+      (pace != 'exam' || minutes > 0 && minutes <= 2147483647);
+  String get summary =>
+      '$count questões · ${pace == 'exam' ? '$minutes min' : 'sem relógio'}';
+  // O nome é o único campo de texto compartilhado antes do início.
+  String get publicName {
+    final base = name.trim();
+    final title = '$base · $summary';
+    final full = '$title · ${distribution(batch)}';
+    final compact = '$title · ${distribution(batch).replaceAll(' de ', ' ')}';
+    if (full.length > 80 && compact.length <= 80) return compact;
+    return full.length <= 80
+        ? full
+        : title.length <= 80
+        ? title
+        : base;
   }
 
   Widget number(String label, int initial, ValueChanged<int> change) => stack([
@@ -176,7 +275,7 @@ class _CreateState extends State<CreateScreen> {
         ChoiceChip(
           materialTapTargetSize: MaterialTapTargetSize.padded,
           visualDensity: VisualDensity.standard,
-          label: Text('$n $suffix'),
+          label: Text(suffix == 'min' && n == 60 ? '1 h' : '$n $suffix'.trim()),
           selected: n == current,
           onSelected: (_) => setState(() => change(n)),
         ),
@@ -185,16 +284,117 @@ class _CreateState extends State<CreateScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Criar sala')),
+    bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+        ? null
+        : SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: MediaQuery.sizeOf(context).height * .17,
+                    ),
+                    child: SingleChildScrollView(
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          count < minimum || count > 60
+                              ? 'Escolha de $minimum a 60 questões.'
+                              : pace == 'exam' &&
+                                    (minutes <= 0 || minutes > 2147483647)
+                              ? 'Informe a duração em minutos.'
+                              : catalog == null
+                              ? 'Buscando questões…'
+                              : count > drawn.length
+                              ? 'Há ${drawn.length} questões disponíveis. Ajuste a quantidade ou o conteúdo.'
+                              : '$summary\n${distribution(batch)}',
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (catalog != null && count > drawn.length)
+                    button(
+                      drawn.length >= minimum
+                          ? 'Usar ${drawn.length} questões'
+                          : 'Ajustar conteúdo',
+                      drawn.length >= minimum
+                          ? () => setState(() {
+                              count = drawn.length;
+                              customCount = false;
+                            })
+                          : choose,
+                    )
+                  else
+                    button(
+                      busy ? 'Criando…' : 'Criar sala',
+                      busy || !valid ? null : create,
+                      primary: true,
+                    ),
+                ],
+              ),
+            ),
+          ),
     body: page([
+      section(context, 'O que vai cair na prova?'),
+      if (catalog != null) ...[
+        button('Escolher matérias e assuntos', choose),
+        Text('${selection!.subjects.length} matérias selecionadas'),
+        for (final entry in selection!.subjects.entries)
+          if (entry.value != null)
+            Text(
+              '${catalog!.subjects[entry.key] ?? entry.key} · ${entry.value!.join(', ')}',
+            ),
+      ],
+      section(context, 'Quantas questões?'),
+      times([10, 20, 30], customCount ? 0 : count, '', (v) {
+        count = v;
+        customCount = false;
+      }),
+      button('Outra quantidade', () => setState(() => customCount = true)),
+      if (customCount)
+        number(
+          'Questões ($minimum a 60)',
+          count,
+          (v) => setState(() => count = v),
+        ),
+      section(context, 'Modelo'),
+      for (final model in ['exam', 'host'])
+        pick(
+          paceName(model),
+          pace == model,
+          () => setState(() => pace = model),
+          hint: model == 'host'
+              ? 'A turma avança junto, sem relógio.'
+              : 'Cada pessoa usa o tempo como quiser.',
+        ),
+      if (pace == 'exam') ...[
+        times([30, 40, 60], customTime ? 0 : minutes, 'min', (v) {
+          minutes = v;
+          customTime = false;
+        }),
+        button('Outro tempo', () => setState(() => customTime = true)),
+        if (customTime)
+          number(
+            'Tempo total em minutos',
+            minutes,
+            (v) => setState(() => minutes = v),
+          ),
+      ],
+      const SizedBox(height: 16),
+
       TextFormField(
         initialValue: name,
         maxLength: 32,
-        onChanged: (v) => name = v,
+        onChanged: (v) => setState(() => name = v),
         decoration: const InputDecoration(
           labelText: 'Nome da sala',
           border: OutlineInputBorder(),
         ),
       ),
+      Text('No convite · $publicName'),
       section(context, 'Visibilidade'),
       pick(
         'Anônima',
@@ -208,50 +408,6 @@ class _CreateState extends State<CreateScreen> {
         () => setState(() => anonymous = false),
         hint: 'Na correção, todos veem quem marcou cada opção.',
       ),
-      section(context, 'Avanço'),
-      for (final entry in const {
-        'timed': 'Fecha no prazo ou quando todos respondem.',
-        'host': 'O anfitrião confirma a correção e a próxima questão.',
-        'exam': 'Um prazo para a prova toda. Revise antes de entregar.',
-      }.entries)
-        pick(
-          paceName(entry.key),
-          pace == entry.key,
-          () => setState(() => pace = entry.key),
-          hint: entry.value,
-        ),
-      if (pace == 'timed')
-        times([30, 60, 90], seconds, 's', (v) => seconds = v),
-      if (pace == 'exam')
-        panel([
-          number('Tempo da prova em minutos', minutes, (v) => minutes = v),
-          number('Questões (5 a 60)', count, (v) => count = v),
-        ]),
-      const SizedBox(height: 12),
-      panel([
-        section(context, 'Matérias'),
-        Text(
-          subjects.isEmpty
-              ? 'Todas as matérias'
-              : '${subjects.length} selecionadas',
-        ),
-        if (catalog != null)
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            title: const Text('Escolher'),
-            children: [
-              for (final item in catalog!.entries)
-                pick(
-                  item.value,
-                  subjects.contains(item.key),
-                  () => setState(() {
-                    if (!subjects.add(item.key)) subjects.remove(item.key);
-                  }),
-                  multi: true,
-                ),
-            ],
-          ),
-      ]),
       panel([
         section(context, 'Redação'),
         for (final item in const {
@@ -305,11 +461,6 @@ class _CreateState extends State<CreateScreen> {
         ] else if (contacts == null)
           const LinearProgressIndicator(semanticsLabel: 'Carregando amigos'),
       ]),
-      button(
-        busy ? 'Criando…' : 'Criar sala',
-        busy || catalog == null ? null : create,
-        primary: true,
-      ),
     ]),
   );
 }

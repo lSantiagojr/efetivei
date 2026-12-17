@@ -1,8 +1,17 @@
+import '../../../app/widgets/confetti.dart';
+import '../../../app/widgets/count_up.dart';
+import '../../study/ui/screens.dart' show BankPracticeScreen;
+import '../domain/room_bank.dart';
+import 'create_screen.dart';
+import 'round_screen.dart';
+import 'podium.dart';
+import 'avatar.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/widgets/smooth_progress.dart';
 import '../../friends/domain/social.dart';
-import '../../friends/ui/widgets/social_controls.dart';
+import 'controls.dart';
 import '../../mock/ui/mock_format.dart';
 import '../../mock/ui/widgets/question_view.dart';
 import '../domain/report.dart';
@@ -25,15 +34,62 @@ class _ResultState extends State<ResultScreen> {
       "${p['answered']} respondidas",
       if (ms != null)
         "${p['finish_ms'] == null ? 'Média' : 'Prova'} ${formatClock((ms / 1000).round())}",
-      "${p['guesses']} chutes (${p['correct_guesses']} certos)",
-      "Sequência de ${p['longest_streak']}",
-      if (p['best_subject'] != null)
+      if (p['guesses'] != null && p['correct_guesses'] != null)
+        "${p['guesses']} chutes (${p['correct_guesses']} certos)",
+      if (p['longest_streak'] != null) "Sequência de ${p['longest_streak']}",
+      if (p['id'] != report.me['id'] && p['best_subject'] != null)
         'Ponto forte · ${subject(p['best_subject'])}',
-      if (p['weakest_subject'] != null)
+      if (p['id'] != report.me['id'] && p['weakest_subject'] != null)
         'Revisar · ${subject(p['weakest_subject'])}',
     ].join(' · ');
   }
 
+  Future<void> rematch() async {
+    final round = widget.round;
+    final bank = round.bank;
+    if (bank is! RoomBank) return;
+    final plan = bank.plan;
+    final topics = <String, Set<String>>{};
+    for (final q in report.questions) {
+      if (q['subject_key'] is String && q['topic'] is String) {
+        (topics[q['subject_key']] ??= {}).add(q['topic']);
+      }
+    }
+    final essay = round.state?['essay'];
+    final seed = <String, dynamic>{
+      'visibility': round.state?['visibility'],
+      'pace': round.state?['pace'],
+      'count': report.questions.length.clamp(round.exam ? 5 : 1, 60),
+      if (essay is Map) ...{
+        'essay': essay['mode'],
+        'writing': essay['minutes'],
+      },
+      if (topics.isNotEmpty)
+        'selection': {for (final e in topics.entries) e.key: e.value.toList()},
+      ...plan,
+    };
+    if (plan['selection'] == null) {
+      inform(
+        context,
+        'A revanche usa os assuntos desta rodada. Confira a quantidade e o tempo antes de criar.',
+      );
+    }
+    final id = await showScreen<String>(
+      context,
+      CreateScreen(round.api, bank.session, seed: seed),
+    );
+    if (mounted && id != null) {
+      await showScreen<void>(context, RoundScreen(round.api, bank.session, id));
+    }
+  }
+
+  void review() => showScreen<void>(
+    context,
+    Scaffold(
+      appBar: AppBar(title: const Text('Rever questões')),
+      body: page([for (final q in report.questions) correction(q)]),
+    ),
+  );
   Future<void> record() async {
     setState(() => busy = true);
     await widget.round.save(report.mistakes, rows(report.me['answers']));
@@ -93,77 +149,101 @@ class _ResultState extends State<ResultScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Resultado')),
-      body: page([
-        panel([
-          heading(context, Icons.flag_outlined, 'Pódio'),
-          for (final p in ranking.take(3))
-            Text(
-              "${p['rank']}º · ${p['name']} · ${p['correct']} acertos",
-              style: theme.textTheme.titleMedium,
-            ),
-          if (ended != null) Text("Encerrada por ${ended['name']}"),
-        ], color: theme.colorScheme.primaryContainer),
-        panel([
-          section(context, 'Ranking'),
-          for (final p in ranking)
-            stack([
-              Text(
-                "${p['rank']}º · ${p['name']} · ${p['correct']} acertos",
-                style: theme.textTheme.titleMedium,
+      body: Stack(
+        children: [
+          page([
+            Podium(report),
+            if (ended != null) Text("Encerrada por ${displayName(ended)}"),
+            panel([
+              section(context, 'Ranking'),
+              for (final p in ranking)
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    color: p['id'] == me['id']
+                        ? theme.colorScheme.primaryContainer
+                        : null,
+                  ),
+                  child: stack([
+                    Text(
+                      "${p['rank']}º · ${displayName(p)}${p['id'] == me['id'] ? ' · Você' : ''} · ${p['correct']} acertos",
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    if (report.open) Text(detail(p)),
+                  ]),
+                ),
+            ]),
+            if (report.weak case final Json weak)
+              button(
+                "Treinar ${weak['subject_name']}",
+                () => showScreen<void>(
+                  context,
+                  BankPracticeScreen(initialSubject: weak['subject_key']),
+                ),
+                primary: true,
               ),
-              if (report.open) Text(detail(p)),
+            if (widget.round.bank is RoomBank) button('Revanche', rematch),
+            button('Rever questões', review),
+            panel([
+              section(context, 'Destaques'),
+              for (final h in report.highlights) Text(h),
+              for (final (key, label) in [
+                ('easiest_subject', 'Mais acertos da turma'),
+                ('hardest_subject', 'Desafio da turma'),
+              ])
+                if (data[key] case final Map s)
+                  Text("$label · ${s['subject_name']} (${s['accuracy_pct']}%)"),
             ]),
-        ]),
-        panel([
-          section(context, 'Destaques'),
-          for (final h in report.highlights) Text(h),
-          for (final (key, label) in [
-            ('easiest_subject', 'Mais acertos da turma'),
-            ('hardest_subject', 'Desafio da turma'),
-          ])
-            if (data[key] case final Map s)
-              Text("$label · ${s['subject_name']} (${s['accuracy_pct']}%)"),
-        ]),
-        panel([
-          heading(context, Icons.landscape_outlined, 'Você nesta sala'),
-          Text(
-            "${me['correct']} de $total acertos",
-            style: theme.textTheme.headlineSmall,
-          ),
-          SmoothProgress(
-            total == 0 ? 0 : me['correct'] / total,
-            label: 'Seus acertos',
-          ),
-          Text(detail(me)),
-          for (final s in rows(data['subjects']))
-            stack([
-              Text(s['subject_name'], style: theme.textTheme.titleMedium),
-              Text(report.comparison(s)),
+            panel([
+              heading(context, Icons.landscape_outlined, 'Você nesta sala'),
+              CountUp(me['correct'], suffix: ' de $total acertos'),
+              Text(
+                "${report.mistakes.length} erros · ${report.review.length - report.mistakes.length} em branco",
+              ),
+              if (report.scores.firstOrNull case final Json best
+                  when report.hits(me, best) > 0)
+                Text("Melhor matéria · ${best['subject_name']}"),
+              if (report.weak case final Json weak)
+                Text("A melhorar · ${weak['subject_name']}"),
+              SmoothProgress(
+                total == 0 ? 0 : me['correct'] / total,
+                label: 'Seus acertos',
+              ),
+              Text(detail(me)),
+              for (final s in rows(data['subjects']))
+                stack([
+                  Text(s['subject_name'], style: theme.textTheme.titleMedium),
+                  Text(report.comparison(s)),
+                  if (report.ahead(s).isNotEmpty) Text(report.ahead(s)),
+                ]),
             ]),
-        ]),
-        panel([
-          section(context, 'Para revisar'),
-          if (report.review.isEmpty)
-            const Text('Você acertou todas as questões.'),
-          if (report.mistakes.isNotEmpty)
-            button(
-              'Enviar ao caderno de erros',
-              busy ? null : record,
-              primary: true,
-            ),
-          if (report.review.length > report.mistakes.length)
-            const Text('As questões em branco ficam só neste resultado.'),
-          if (widget.round.warning != null) notice(widget.round.warning!),
-          for (final q in report.review) correction(q),
-        ]),
-        panel([
-          section(context, 'Acertos'),
-          for (final q in report.questions.where(
-            (q) => report.answer(me, q)?['correct'] == true,
-          ))
-            correction(q),
-        ]),
-      ]),
+            panel([
+              section(context, 'Para revisar'),
+              if (report.review.isEmpty)
+                const Text('Você acertou todas as questões.'),
+              if (report.mistakes.isNotEmpty)
+                button(
+                  'Enviar ao caderno de erros',
+                  busy ? null : record,
+                  primary: true,
+                ),
+              if (report.review.length > report.mistakes.length)
+                const Text('As questões em branco ficam só neste resultado.'),
+              if (widget.round.warning != null) notice(widget.round.warning!),
+              for (final q in report.review) correction(q),
+            ]),
+            panel([
+              section(context, 'Acertos'),
+              for (final q in report.questions.where(
+                (q) => report.answer(me, q)?['correct'] == true,
+              ))
+                correction(q),
+            ]),
+          ]),
+          if (report.celebrate) const Positioned.fill(child: Confetti()),
+        ],
+      ),
     );
   }
 }

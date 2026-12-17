@@ -35,6 +35,82 @@ class RoundController {
   String get id => bank.id;
   bool get host => state?['host'] == api.user;
   bool get exam => state?['pace'] == 'exam';
+  bool get fixed => bank.plan['draw'] is List;
+  final pending = <int, Json>{};
+  bool _sending = false, _restored = false;
+  void _rememberDuration(Json data) {
+    if (bank.plan['minutes'] != null) return;
+    final start = DateTime.tryParse(data['phase_started_at'] ?? '');
+    final end = DateTime.tryParse(data['deadline'] ?? '');
+    if (start != null && end != null && end.isAfter(start)) {
+      bank.remember({'minutes': end.difference(start).inMinutes});
+    }
+  }
+
+  void persist() => bank.remember({'pending': pending.values.toList()});
+  void queue(int position, int choice, bool guessed) {
+    if (closed ||
+        !exam ||
+        submitted ||
+        state?['phase'] != 'exam' ||
+        left == 0 ||
+        busy) {
+      return;
+    }
+    pending[position] = {
+      'position': position,
+      'choice': choice,
+      'guessed': guessed,
+    };
+    persist();
+    notifyListeners();
+    unawaited(flush());
+  }
+
+  // Uma escrita por vez. Uma troca mais nova prevalece mesmo se a anterior falhar.
+  Future<void> flush() async {
+    if (_sending ||
+        closed ||
+        pending.isEmpty ||
+        offline ||
+        submitted ||
+        state?['phase'] != 'exam') {
+      return;
+    }
+    _sending = true;
+    try {
+      while (!closed &&
+          pending.isNotEmpty &&
+          !submitted &&
+          state?['phase'] == 'exam' &&
+          left != 0) {
+        final item = pending.entries.first;
+        await rpc('answer_question', item.value);
+        if (closed) return;
+        await refresh();
+        if (closed) return;
+        if (offline || _reading) return;
+        if (pending[item.key] == item.value) {
+          if (!answers.any(
+            (a) =>
+                a['position'] == item.key &&
+                a['choice'] == item.value['choice'] &&
+                a['guessed'] == item.value['guessed'],
+          )) {
+            return;
+          }
+          pending.remove(item.key);
+          persist();
+        }
+      }
+    } on SocialError catch (e) {
+      fail(e);
+    } finally {
+      _sending = false;
+      if (!closed) notifyListeners();
+    }
+  }
+
   bool get needsPlan {
     if (!host ||
         state?['phase'] == 'done' ||
@@ -55,6 +131,9 @@ class RoundController {
     }
     bank.remember({
       'subjects': subjects,
+      'draw': null,
+      'selection': null,
+      'distribution': null,
       if (exam) 'count': count,
       'used': {
         ...?bank.plan['used'] as List?,
@@ -123,7 +202,13 @@ class RoundController {
   }
 
   Future<bool> act(String name, [Json args = const {}]) async {
-    if (closed || busy || offline) return false;
+    if (closed ||
+        busy ||
+        offline ||
+        pending.isNotEmpty &&
+            ['end_room', 'submit_exam', 'leave_room'].contains(name)) {
+      return false;
+    }
     busy = true;
     error = null;
     notifyListeners();
@@ -156,6 +241,29 @@ class RoundController {
       _at = clock();
       _server = DateTime.parse(data['server_now']);
       final phase = data['phase'];
+      if (exam && phase == 'exam' && !_restored) _rememberDuration(data);
+      if (exam && phase != 'lobby' && !_restored) {
+        _restored = true;
+        for (final item in rows(bank.plan['pending'])) {
+          pending[item['position']] = item;
+        }
+      }
+      if (exam && !_sending && pending.isNotEmpty) {
+        final before = pending.length;
+        for (final a in answers) {
+          final item = pending[a['position']];
+          if (item != null &&
+              a['choice'] == item['choice'] &&
+              a['guessed'] == item['guessed']) {
+            pending.remove(a['position']);
+          }
+        }
+        if (before != pending.length) persist();
+      }
+      if ((phase == 'done' || submitted) && pending.isNotEmpty) {
+        pending.clear();
+        persist();
+      }
       if (phase == 'done') {
         final report = await rpc('room_results');
         if (closed) return;
@@ -168,6 +276,10 @@ class RoundController {
       }
       notifyListeners();
       if (heartbeat) await rpc('heartbeat');
+      if (!closed && exam && pending.isNotEmpty && !_sending && left != 0) {
+        // A leitura em curso precisa terminar antes de verificar o envio.
+        scheduleMicrotask(flush);
+      }
       if (closed) return;
       if (!exam &&
           _saved != data['position'] &&
@@ -178,7 +290,12 @@ class RoundController {
       if (closed || busy || phase == 'lobby') return;
       final remaining = data['queued_questions'] as int? ?? 0;
       final total = (data['position'] as int? ?? 0) + remaining;
-      if (host && !exam && !needsPlan && remaining <= 3 && total < 200) {
+      if (host &&
+          !exam &&
+          !fixed &&
+          !needsPlan &&
+          remaining <= 3 &&
+          total < 200) {
         await supply(min(12, 200 - total), total: total);
         if (_again) return;
       }
@@ -211,10 +328,10 @@ class RoundController {
     try {
       final list = await bank.batch(size);
       if (closed) return;
-      if (list.isEmpty || exam && list.length < size) {
+      if (list.isEmpty || (exam || fixed) && list.length < size) {
         _exhausted = true;
-        throw const SocialError(
-          'Questões insuficientes. Selecione mais matérias ou reduza a quantidade.',
+        throw SocialError(
+          'Há ${list.length} questões disponíveis. Selecione mais matérias ou reduza a quantidade.',
         );
       }
       await bank.reserve(list);

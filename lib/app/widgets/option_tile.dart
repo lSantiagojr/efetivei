@@ -1,3 +1,5 @@
+import 'press_feedback.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/motion.dart';
@@ -65,41 +67,44 @@ class OptionTile extends StatelessWidget {
             width: state == OptionState.selected ? 2 : 1,
           ),
         ),
-        child: OutlinedButton(
+        child: PressFeedback(
           onPressed: onTap,
-          style: ButtonStyle(
-            animationDuration: duration,
-            visualDensity: VisualDensity.standard,
-            minimumSize: const WidgetStatePropertyAll(
-              Size(0, RitmoTokens.minimumTapSize),
+          builder: (press) => OutlinedButton(
+            onPressed: press,
+            style: ButtonStyle(
+              animationDuration: duration,
+              visualDensity: VisualDensity.standard,
+              minimumSize: const WidgetStatePropertyAll(
+                Size(0, RitmoTokens.minimumTapSize),
+              ),
+              padding: const WidgetStatePropertyAll(EdgeInsets.all(12)),
+              shape: const WidgetStatePropertyAll(
+                RoundedRectangleBorder(borderRadius: radius),
+              ),
+              side: const WidgetStatePropertyAll(BorderSide.none),
+              foregroundColor: WidgetStatePropertyAll(foreground),
+              iconColor: WidgetStatePropertyAll(foreground),
+              iconSize: const WidgetStatePropertyAll(20),
+              textStyle: WidgetStatePropertyAll(theme.textTheme.bodyMedium),
             ),
-            padding: const WidgetStatePropertyAll(EdgeInsets.all(12)),
-            shape: const WidgetStatePropertyAll(
-              RoundedRectangleBorder(borderRadius: radius),
-            ),
-            side: const WidgetStatePropertyAll(BorderSide.none),
-            foregroundColor: WidgetStatePropertyAll(foreground),
-            iconColor: WidgetStatePropertyAll(foreground),
-            iconSize: const WidgetStatePropertyAll(20),
-            textStyle: WidgetStatePropertyAll(theme.textTheme.bodyMedium),
-          ),
-          child: Row(
-            children: [
-              leading,
-              const SizedBox(width: 12),
-              Expanded(child: child),
-              if (indicator != null) ...[
-                const SizedBox(width: 8),
-                Icon(
-                  indicator,
-                  semanticLabel: switch (state) {
-                    OptionState.correct => 'Resposta correta',
-                    OptionState.incorrect => 'Resposta incorreta',
-                    _ => null,
-                  },
-                ),
+            child: Row(
+              children: [
+                leading,
+                const SizedBox(width: 12),
+                Expanded(child: child),
+                if (indicator != null) ...[
+                  const SizedBox(width: 8),
+                  Icon(
+                    indicator,
+                    semanticLabel: switch (state) {
+                      OptionState.correct => 'Resposta correta',
+                      OptionState.incorrect => 'Resposta incorreta',
+                      _ => null,
+                    },
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

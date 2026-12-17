@@ -1,3 +1,17 @@
+import 'package:efetivei/app/widgets/confetti.dart';
+import 'package:efetivei/app/widgets/count_up.dart';
+import 'package:efetivei/app/widgets/press_feedback.dart';
+import 'package:efetivei/app/widgets/rise_in.dart';
+
+import 'dart:convert';
+
+import 'package:efetivei/core/db/database.dart';
+import 'package:efetivei/features/questions/data/practice_store.dart';
+import 'package:efetivei/features/rooms/ui/create_screen.dart';
+import 'package:efetivei/features/rooms/domain/room_bank.dart';
+import 'package:efetivei/app/widgets/option_tile.dart';
+import 'package:efetivei/features/questions/ui/question_map.dart';
+
 import 'dart:math';
 
 import 'package:efetivei/core/actions/actions.dart';
@@ -14,7 +28,211 @@ import 'package:material_ui/material_ui.dart';
 import 'contract_check.dart' show fixture;
 import 'fake_room.dart';
 
+class _CreateClient extends FakeClient {
+  _CreateClient(super.room, super.user);
+  Json? creation;
+  @override
+  Future<Object?> request(String rpc, Json args) async {
+    if (rpc == 'list_friends') return [];
+    if (rpc == 'create_room') {
+      creation = args;
+      return {'id': 'new'};
+    }
+    return super.request(rpc, args);
+  }
+}
+
+Session sessionFor(FakeRoom room) {
+  final registry = ActionRegistry();
+  registry.register(
+    AppAction<String, bool>(
+      name: 'study.select',
+      validate: (_) => [],
+      execute: (_) async => const ActionSuccess(true),
+    ),
+  );
+  registry.register(
+    AppAction<bool, PracticeSnapshot>(
+      name: 'practice.open',
+      validate: (_) => [],
+      execute: (_) async => ActionSuccess(
+        PracticeSnapshot([
+          for (var i = 0; i < 8; i++)
+            PracticeQuestion(
+              id: 'q$i',
+              createdAt: room.now,
+              updatedAt: room.now,
+              subjectKey: i < 3 ? 'pt' : 'mat',
+              subjectLabel: i < 3 ? 'Português' : 'Matemática',
+              topic: i < 3
+                  ? 'Crase'
+                  : i < 6
+                  ? 'Frações'
+                  : 'Soma',
+              bookmarked: false,
+              payload: jsonEncode({
+                'prompt': 'Teste $i',
+                'options': {'A': 'Sim', 'B': 'Não'},
+                'answer': 'B',
+              }),
+            ),
+        ], const []),
+      ),
+    ),
+  );
+  final session = Session(registry, () => room.now, Random(3), () {});
+  addTearDown(session.dispose);
+  addTearDown(room.events.close);
+  return session;
+}
+
 void main() {
+  testWidgets('movimento reduzido, ação imediata e descarte durante confete', (
+    tester,
+  ) async {
+    var taps = 0;
+    Widget screen(bool reduced) => MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: reduced),
+        child: Scaffold(
+          body: Stack(
+            children: [
+              Center(
+                child: PressFeedback(
+                  onPressed: () => taps++,
+                  builder: (press) => FilledButton(
+                    onPressed: press,
+                    child: const RiseIn(
+                      order: 2,
+                      child: CountUp(19, suffix: ' acertos'),
+                    ),
+                  ),
+                ),
+              ),
+              const Positioned.fill(child: Confetti()),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(screen(true));
+    expect(find.text('19 acertos'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(Confetti),
+        matching: find.byType(CustomPaint),
+      ),
+      findsNothing,
+    );
+    await tester.tap(find.text('19 acertos'));
+    expect(taps, 1);
+    await tester.pumpWidget(screen(false));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      find.descendant(
+        of: find.byType(Confetti),
+        matching: find.byType(CustomPaint),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byType(FilledButton));
+    expect(taps, 2);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('criar com dois assuntos e ajustar ao total disponível', (
+    tester,
+  ) async {
+    final room = FakeRoom('exam', 'anonymous');
+    final session = sessionFor(room);
+    final client = _CreateClient(room, 'a');
+    tester.view.physicalSize = const Size(320, 680);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 680),
+            textScaler: TextScaler.linear(2),
+          ),
+          child: CreateScreen(
+            Social(client, 'a'),
+            session,
+            seed: const {
+              'selection': {
+                'pt': ['Crase'],
+                'mat': ['Frações'],
+              },
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Há 6 questões'), findsOneWidget);
+    await tester.tap(find.text('Usar 6 questões'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('3 de Português'), findsWidgets);
+    expect(find.textContaining('3 de Matemática'), findsWidgets);
+    await tester.tap(find.text('Criar sala').last);
+    await tester.pumpAndSettle();
+    expect(client.creation?['pace'], 'exam');
+    expect(client.creation?['exam_minutes'], 30);
+    expect(client.creation?['seconds_per_question'], isNull);
+    final batch = await RoomBank(session, 'a', 'new').batch(6);
+    expect(batch.length, 6);
+    expect(batch.map((q) => q['topic']).toSet(), {'Crase', 'Frações'});
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('mapa, revisão, troca imediata, abertas e entrega sem notas', (
+    tester,
+  ) async {
+    final room = FakeRoom('exam', 'anonymous')..start();
+    final session = sessionFor(room);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RoundScreen(Social(FakeClient(room, 'b'), 'b'), session, 'room'),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 750));
+    await tester.pump();
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 750));
+      await tester.pump();
+    }
+
+    await tap(find.text('Pular'));
+    await tap(find.byTooltip('Marcar para revisar'));
+    await tap(find.byTooltip('Mapa de questões'));
+    final map = tester.widget<QuestionMap>(find.byType(QuestionMap));
+    expect(map.states.take(2), [
+      QuestionMapState.skipped,
+      QuestionMapState.review,
+    ]);
+    await tap(find.text('1'));
+    await tap(find.byType(OptionTile).first);
+    expect(room.answers['b']?['choice'], 0);
+    await tap(find.byType(OptionTile).at(1));
+    expect(room.answers['b']?['choice'], 1);
+    await tap(find.byTooltip('Entregar prova'));
+    expect(find.textContaining('4 em aberto'), findsOneWidget);
+    await tap(find.text('Ir à primeira em aberto'));
+    expect(find.text('Questão 2 de 5'), findsOneWidget);
+    await tap(find.byTooltip('Entregar prova'));
+    await tap(find.text('Entregar'));
+    expect(room.submitted, contains('b'));
+    expect(find.textContaining('Prova entregue'), findsOneWidget);
+    expect(find.textContaining('acertos'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   for (final dark in [false, true]) {
     testWidgets('320 dp a 200% · correção e resultado · escuro $dark', (
       tester,

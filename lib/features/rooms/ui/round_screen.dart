@@ -1,11 +1,16 @@
 import 'dart:async';
 
+import '../../../app/widgets/rise_in.dart';
+import '../../questions/ui/question_map.dart';
+import '../../questions/domain/question_round.dart';
+import 'avatar.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/widgets/option_tile.dart';
 import '../../../app/widgets/smooth_progress.dart';
 import '../../friends/domain/social.dart';
-import '../../friends/ui/widgets/social_controls.dart';
+import 'controls.dart';
 import '../../mock/ui/mock_format.dart';
 import '../../mock/ui/widgets/exam_text.dart';
 import '../../mock/ui/widgets/question_view.dart';
@@ -29,7 +34,39 @@ class RoundScreen extends StatefulWidget {
 class _RoundState extends State<RoundScreen> {
   late final bank = RoomBank(widget.session, widget.api.user, widget.id);
   late final round = RoundController(widget.api, bank, widget.session.now);
-  int index = 0;
+  QuestionRound? examRound;
+  int get index => examRound?.index ?? 0;
+  void syncExam() {
+    if (!round.exam ||
+        round.questions.isEmpty ||
+        round.state?['phase'] != 'exam') {
+      return;
+    }
+    examRound ??= QuestionRound(
+      questions: [
+        for (final q in round.questions)
+          (
+            id: q['id'],
+            subject: q['subject_key'] ?? '',
+            subjectLabel: q['subject_name'],
+            topic: q['topic'] ?? '',
+            details: q,
+          ),
+      ],
+      mode: CorrectionMode.atEnd,
+      newAttemptId: () => '',
+    );
+    for (final entry in examRound!.entries) {
+      final pos = entry.question.details['position'];
+      final a =
+          round.pending[pos] ??
+          round.answers.where((x) => x['position'] == pos).firstOrNull;
+      entry.choice = a?['choice']?.toString();
+    }
+  }
+
+  void visit(int destination) => setState(() => examRound!.visit(destination));
+
   final picks = <int, int>{}, guesses = <int, bool>{};
   Room? paper;
   StreamSubscription<String?>? auth;
@@ -41,7 +78,7 @@ class _RoundState extends State<RoundScreen> {
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
     });
-    round.onChanged = () => setState(() {});
+    round.onChanged = () => setState(syncExam);
     round.start();
   }
 
@@ -63,19 +100,37 @@ class _RoundState extends State<RoundScreen> {
 
   Widget members() => panel([
     heading(context, Icons.groups_outlined, 'Participantes'),
-    for (final p in round.people)
+    if (round.state?['phase'] == 'question' && round.host)
       Text(
-        [
-          p['name'] ?? 'Estudante',
-          if (p['id'] == round.state!['host']) 'anfitrião',
-          p['present'] == true ? 'presente' : 'ausente',
-          if (p['submitted'] == true)
-            'entregou'
-          else if (p['answered_count'] != null)
-            '${p['answered_count']} respostas'
-          else if (p['answered'] != null)
-            p['answered'] == true ? 'respondeu' : 'aguardando resposta',
-        ].join(' · '),
+        "${round.people.where((p) => p['answered'] == true).length} de ${round.people.length} responderam",
+      ),
+    for (final (i, p) in round.people.indexed)
+      RiseIn(
+        key: ValueKey(p['id']),
+        order: i,
+        child: Row(
+          children: [
+            RoomAvatar(p),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                [
+                  p['name'] ?? 'Estudante',
+                  if (p['id'] == round.state!['host']) 'anfitrião',
+                  p['present'] == true ? 'presente' : 'ausente',
+                  if (p['submitted'] == true)
+                    'entregou'
+                  else if (round.submitted)
+                    'ainda não entregou'
+                  else if (round.open && p['answered_count'] != null)
+                    '${p['answered_count']} respostas'
+                  else if (round.open && p['answered'] != null)
+                    p['answered'] == true ? 'respondeu' : 'aguardando resposta',
+                ].join(' · '),
+              ),
+            ),
+          ],
+        ),
       ),
   ]);
   Widget essay(Json e) {
@@ -129,11 +184,6 @@ class _RoundState extends State<RoundScreen> {
           if (!mounted) return;
           final offset = widget.session.now().difference(round.now);
           paper ??= Room(
-            round.state!['name'],
-            widget.session.now(),
-            code: round.state!['code'],
-            mode: live ? 1 : 2,
-            online: true,
             minutes: e['minutes'],
             deadline: live ? null : end?.add(offset),
           );
@@ -222,6 +272,16 @@ class _RoundState extends State<RoundScreen> {
           data['code'],
           style: Theme.of(context).textTheme.headlineSmall,
         ),
+        if (plan['distribution'] != null) ...[
+          Text(plan['distribution']),
+          if (plan['selection'] case final Map selection)
+            for (final topics in selection.values)
+              if (topics is List) Text(topics.join(' · ')),
+          if (round.exam) Text("${plan['minutes']} min para a prova toda"),
+        ] else
+          Text(data['name'] ?? 'Sala'),
+        if (data['pace'] == 'host') const Text('Sem relógio'),
+        const Text('Convide a turma com este código.'),
         button('Copiar código', () => copyCode(context, data['code'])),
         Text(
           '${paceName(data['pace'])} · ${round.open ? 'Normal' : 'Anônima'}',
@@ -234,7 +294,9 @@ class _RoundState extends State<RoundScreen> {
         if (!round.needsPlan)
           button(
             round.exam ? 'Iniciar prova · $count questões' : 'Iniciar rodada',
-            round.busy ? null : () => round.supply(round.exam ? count! : 12),
+            round.busy
+                ? null
+                : () => round.supply(round.exam || round.fixed ? count! : 12),
             primary: true,
           ),
         button(
@@ -256,44 +318,101 @@ class _RoundState extends State<RoundScreen> {
     final selected = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
-      builder: (c) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.all(20),
-          children: [
-            section(c, 'Questões'),
-            const Text('✓ Respondida · ? Chute · □ Em branco'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final (i, q) in round.questions.indexed)
-                  gridTile(c, i, q['position']),
-              ],
-            ),
-          ],
-        ),
+      builder: (c) => QuestionMap(
+        currentIndex: index,
+        states: [
+          for (final entry in examRound!.entries)
+            entry.marked
+                ? QuestionMapState.review
+                : entry.choice != null
+                ? QuestionMapState.answered
+                : entry.skipped
+                ? QuestionMapState.skipped
+                : QuestionMapState.unseen,
+        ],
+        onSelect: (i) => Navigator.pop(c, i),
       ),
     );
-    if (mounted && selected != null) setState(() => index = selected);
+    if (mounted && selected != null) visit(selected);
   }
 
-  Widget gridTile(BuildContext c, int i, int pos) {
-    final a = round.answers.where((a) => a['position'] == pos).firstOrNull;
-    final (icon, status) = a == null
-        ? (Icons.crop_square, 'em branco')
-        : a['guessed'] == true
-        ? (Icons.help_outline, 'chute')
-        : (Icons.check, 'respondida');
-    return Semantics(
-      label: 'Questão $pos, $status',
-      selected: index == i,
-      child: OutlinedButton(
-        onPressed: () => Navigator.pop(c, i),
-        style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+  Future<void> submit() async {
+    final open = examRound!.open;
+    final send = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        scrollable: true,
+        title: const Text('Entregar prova?'),
+        content: Text(
+          open.isEmpty
+              ? 'Depois de entregar, não dá para trocar as respostas.'
+              : '${open.length} em aberto. Vão ficar em branco se você entregar agora.',
+        ),
+        actions: [
+          button(
+            open.isEmpty ? 'Voltar' : 'Ir à primeira em aberto',
+            () => Navigator.pop(c, false),
+          ),
+          button('Entregar', () => Navigator.pop(c, true), primary: true),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (send == false && open.isNotEmpty) visit(open.first);
+    if (send == true) await round.act('submit_exam');
+  }
+
+  Widget navigation() {
+    final model = examRound!;
+    final entry = model.current;
+    final last = index + 1 == model.entries.length;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [Text('$pos'), Icon(icon)],
+          children: [
+            Row(
+              children: [
+                IconButton(
+                  tooltip: 'Anterior',
+                  onPressed: index == 0 ? null : () => visit(index - 1),
+                  icon: const Icon(Icons.arrow_back),
+                ),
+                IconButton(
+                  tooltip: entry.marked
+                      ? 'Retirar marca de revisão'
+                      : 'Marcar para revisar',
+                  onPressed: () => setState(() => entry.marked = !entry.marked),
+                  icon: Icon(entry.marked ? Icons.flag : Icons.flag_outlined),
+                ),
+                Expanded(
+                  child: button(
+                    last
+                        ? 'Entregar'
+                        : entry.choice == null
+                        ? 'Pular'
+                        : 'Próxima',
+                    last
+                        ? round.pending.isEmpty && !round.busy && !round.offline
+                              ? submit
+                              : null
+                        : () => visit(index + 1),
+                    primary: true,
+                  ),
+                ),
+              ],
+            ),
+            if (round.offline || round.pending.isNotEmpty)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  round.offline
+                      ? 'Sem rede · ${round.pending.length} pendentes. Tentando de novo…'
+                      : '${round.pending.length} pendentes…',
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -301,6 +420,21 @@ class _RoundState extends State<RoundScreen> {
 
   List<Widget> play(Json data) {
     final exam = round.exam, qs = round.questions;
+    if (exam && round.submitted) {
+      return [
+        notice('Prova entregue. Aguardando a turma.'),
+        members(),
+        if (round.host)
+          button(
+            'Encerrar sala',
+            () => leave(
+              'end_room',
+              'Encerrar sala',
+              'A rodada termina para todos.',
+            ),
+          ),
+      ];
+    }
     if (qs.isEmpty) return [notice('Buscando questão…')];
     final q = exam
         ? qs[index]
@@ -309,7 +443,9 @@ class _RoundState extends State<RoundScreen> {
             orElse: () => qs.last,
           );
     final pos = q['position'] as int, reveal = data['phase'] == 'reveal';
-    final a = round.answers.where((a) => a['position'] == pos).firstOrNull;
+    final a =
+        round.pending[pos] ??
+        round.answers.where((a) => a['position'] == pos).firstOrNull;
     final choice = reveal || round.submitted || !exam && a != null
             ? (a?['choice'])
             : (picks[pos] ?? a?['choice']),
@@ -319,7 +455,7 @@ class _RoundState extends State<RoundScreen> {
         round.submitted ||
         !exam && a != null ||
         round.busy ||
-        round.offline ||
+        !exam && round.offline ||
         round.left == 0;
     final options = List<String>.from(q['options']);
     final version = data['version'] as int;
@@ -332,19 +468,24 @@ class _RoundState extends State<RoundScreen> {
         ),
       if (exam) button('Mapa de questões', grid),
       section(context, exam ? 'Questão $pos de ${qs.length}' : 'Questão $pos'),
-      if (round.left != null)
+      if (!exam && round.left != null)
         Text(
           '${reveal ? 'Próxima em' : 'Tempo restante'} · ${formatClock(round.left!)}',
         ),
       if (exam) ...[
-        Text('${round.answers.length} de ${qs.length} respondidas'),
+        Text(
+          '${(qs.length - examRound!.open.length)} de ${qs.length} respondidas',
+        ),
         SmoothProgress(
-          round.answers.length / qs.length,
+          (qs.length - examRound!.open.length) / qs.length,
           label: 'Prova respondida',
         ),
       ],
       const SizedBox(height: 12),
-      Text('${q['subject_name']} · ${q['topic']}'),
+      RiseIn(
+        key: ValueKey(pos),
+        child: Text('${q['subject_name']} · ${q['topic']}'),
+      ),
       QuestionView(
         details: {
           'prompt': q['statement'],
@@ -365,7 +506,15 @@ class _RoundState extends State<RoundScreen> {
                       ? OptionState.incorrect
                       : OptionState.selected
                 : OptionState.neutral,
-            onTap: locked ? null : () => setState(() => picks[pos] = i),
+            onTap: locked
+                ? null
+                : () {
+                    if (exam) {
+                      round.queue(pos, i, guessed);
+                    } else {
+                      setState(() => picks[pos] = i);
+                    }
+                  },
             child: ExamText(text),
           ),
         ),
@@ -377,7 +526,7 @@ class _RoundState extends State<RoundScreen> {
                 ? 'Você não marcou'
                 : a['choice'] == q['correct_choice']
                 ? 'Você acertou'
-                : 'Você errou',
+                : 'Reveja esta questão',
           ),
           if (round.open)
             for (final p in rows(
@@ -399,55 +548,60 @@ class _RoundState extends State<RoundScreen> {
         pick(
           'Chutei',
           guessed,
-          locked ? null : () => setState(() => guesses[pos] = !guessed),
-          multi: true,
-        ),
-        button(
-          a == null ? 'Confirmar resposta' : 'Atualizar resposta',
-          locked ||
-                  choice == null ||
-                  a != null && a['choice'] == choice && a['guessed'] == guessed
+          locked
               ? null
-              : () async {
-                  if (await round.answer(pos, choice, guessed) && mounted) {
-                    setState(() {
-                      picks.remove(pos);
-                      guesses.remove(pos);
-                    });
+              : () {
+                  setState(() => guesses[pos] = !guessed);
+                  if (exam && choice != null) {
+                    round.queue(pos, choice, !guessed);
                   }
                 },
-          primary: true,
+          multi: true,
         ),
-      ],
-      if (exam) ...[
-        Wrap(
-          spacing: 8,
-          children: [
-            button(
-              'Anterior',
-              index == 0 ? null : () => setState(() => index--),
+        if (exam) ...[
+          if (a != null)
+            notice(
+              round.pending.containsKey(pos)
+                  ? 'Resposta pendente'
+                  : 'Resposta salva. Dá para trocar até entregar.',
             ),
-            button(
-              'Próxima',
-              index + 1 >= qs.length ? null : () => setState(() => index++),
+        ] else ...[
+          if (data['pace'] == 'host')
+            notice(
+              'Você pode trocar antes de enviar. Depois, o servidor mantém a primeira resposta.',
             ),
-          ],
-        ),
-        if (!round.submitted)
           button(
-            'Entregar prova',
-            round.busy
+            a == null ? 'Enviar resposta' : 'Atualizar resposta',
+            locked ||
+                    choice == null ||
+                    a != null &&
+                        a['choice'] == choice &&
+                        a['guessed'] == guessed
                 ? null
-                : () => leave(
-                    'submit_exam',
-                    'Entregar prova',
-                    '${round.answers.length} de ${qs.length} respostas confirmadas. As demais contarão como erro. Você não poderá alterar a prova.',
-                  ),
+                : () async {
+                    if (await round.answer(pos, choice, guessed) && mounted) {
+                      setState(() {
+                        picks.remove(pos);
+                        guesses.remove(pos);
+                      });
+                    }
+                  },
+            primary: true,
           ),
+        ],
       ],
-      const SizedBox(height: 16),
-      members(),
-      if (data['pace'] == 'host')
+      if (!exam) ...[const SizedBox(height: 16), members()],
+      if (data['pace'] == 'host' &&
+          reveal &&
+          round.host &&
+          data['queued_questions'] == 0 &&
+          round.fixed)
+        button(
+          'Concluir rodada',
+          round.busy ? null : () => round.act('end_room'),
+          primary: true,
+        )
+      else if (data['pace'] == 'host')
         if (!round.host)
           notice('Aguardando o anfitrião')
         else
@@ -470,7 +624,7 @@ class _RoundState extends State<RoundScreen> {
                   },
             primary: reveal || a != null,
           ),
-      if (!exam || round.host)
+      if ((!exam || round.host) && round.pending.isEmpty)
         button(
           'Encerrar sala',
           round.busy
@@ -488,11 +642,37 @@ class _RoundState extends State<RoundScreen> {
   Widget build(BuildContext context) {
     final data = round.state;
     if (round.result != null) return ResultScreen(round);
+    final playing =
+        data?['phase'] == 'exam' && !round.submitted && examRound != null;
     return Scaffold(
       appBar: AppBar(
-        title: Text(data?['name'] ?? 'Sala', overflow: TextOverflow.ellipsis),
+        actions: playing
+            ? [
+                IconButton(
+                  tooltip: 'Mapa de questões',
+                  onPressed: grid,
+                  icon: const Icon(Icons.grid_view),
+                ),
+                IconButton(
+                  tooltip: 'Entregar prova',
+                  onPressed:
+                      round.busy || round.offline || round.pending.isNotEmpty
+                      ? null
+                      : submit,
+                  icon: const Icon(Icons.done_all),
+                ),
+              ]
+            : null,
+        title: playing
+            ? Semantics(
+                label: 'Tempo restante da prova',
+                child: FittedBox(child: Text(formatClock(round.left ?? 0))),
+              )
+            : Text(data?['name'] ?? 'Sala', overflow: TextOverflow.ellipsis),
       ),
-      bottomNavigationBar: round.offline
+      bottomNavigationBar: playing
+          ? navigation()
+          : round.offline
           ? SafeArea(
               child: Semantics(
                 liveRegion: true,
@@ -530,7 +710,7 @@ class _RoundState extends State<RoundScreen> {
           const SizedBox(height: 16),
           button(
             'Sair da sala',
-            round.busy
+            round.busy || round.pending.isNotEmpty
                 ? null
                 : () => leave(
                     'leave_room',

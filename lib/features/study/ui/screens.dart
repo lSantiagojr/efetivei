@@ -39,8 +39,8 @@ import '../../../app/theme/illustrations.dart';
 import '../../../app/theme/motion.dart';
 import '../../../app/theme/ritmo_tokens.dart';
 import '../../../app/widgets/app_panel.dart';
+import '../../../app/widgets/press_feedback.dart';
 import '../../../app/widgets/icon_badge.dart';
-import '../../../app/widgets/option_tile.dart';
 import '../../../app/widgets/smooth_progress.dart';
 import '../../account/domain/account.dart';
 import '../../catalog/data/catalog_asset.dart';
@@ -53,7 +53,6 @@ import '../../goal/ui/goal_prompt.dart';
 import '../../goal/ui/goal_scope.dart';
 import '../../mock/domain/mock_exam.dart';
 import '../../mock/ui/mock_hub_screen.dart';
-import '../../mock/ui/widgets/exam_text.dart';
 import '../../stats/ui/stats_screen.dart';
 import 'study_scope.dart';
 export 'study_scope.dart';
@@ -211,7 +210,6 @@ extension _Look on BuildContext {
 const gap = SizedBox(height: 12), gapX = SizedBox(width: 11);
 const rule = Divider(height: 1);
 String _pad(int i) => i.toString().padLeft(2, '0');
-String _hour(DateTime t) => '${_pad(t.hour)}:${_pad(t.minute)}';
 String _date(DateTime t) => '${_pad(t.day)}/${_pad(t.month)}';
 String _clock(int seconds) {
   final n = seconds.clamp(0, 999999);
