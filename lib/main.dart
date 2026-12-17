@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 
+import 'app/theme/app_system_bars.dart';
 import 'core/drive/drive_client.dart';
 import 'core/providers.dart';
 import 'core/actions/actions.dart';
@@ -335,7 +336,6 @@ class _AppState extends ConsumerState<Efetivei> {
             listenable: session,
             builder: (context, child) {
               final a = session.appearance;
-              final icons = a.dark ? Brightness.light : Brightness.dark;
               return MaterialApp.router(
                 locale: const Locale('pt', 'BR'),
                 supportedLocales: const [Locale('pt', 'BR')],
@@ -347,24 +347,12 @@ class _AppState extends ConsumerState<Efetivei> {
                 darkTheme: a.buildTheme(true),
                 themeMode: a.dark ? ThemeMode.dark : ThemeMode.light,
                 routerConfig: router,
-                builder: (context, child) =>
-                    AnnotatedRegion<SystemUiOverlayStyle>(
-                      value: SystemUiOverlayStyle(
-                        statusBarIconBrightness: icons,
-                        statusBarBrightness: a.dark
-                            ? Brightness.dark
-                            : Brightness.light,
-                        systemNavigationBarColor: Theme.of(context)
-                            .colorScheme
-                            .surfaceContainerLow,
-                        systemNavigationBarIconBrightness: icons,
-                        systemNavigationBarContrastEnforced: false,
-                      ),
-                      child: StudyScope(
-                        session: session,
-                        child: GoalScope(goals: goals, child: child!),
-                      ),
-                    ),
+                builder: (context, child) => AppSystemBars(
+                  child: StudyScope(
+                    session: session,
+                    child: GoalScope(goals: goals, child: child!),
+                  ),
+                ),
               );
             },
           ),

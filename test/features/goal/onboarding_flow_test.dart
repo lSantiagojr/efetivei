@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
+import 'package:efetivei/features/study/ui/study_scope.dart';
 import 'package:efetivei/features/catalog/domain/exam_catalog.dart';
 import 'package:efetivei/features/goal/ui/onboarding_screen.dart';
 import 'package:efetivei/features/edital/data/notice_service.dart';
@@ -418,6 +419,74 @@ void main() {
       expect(find.text('Pular por enquanto'), findsNothing);
     });
   }
+
+  testWidgets('Meu edital abre o leitor de PDF com objetivo salvo', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await store.saveSetting('onboarding', 'done');
+      await GoalRepository(
+        store,
+        () => DateTime(2026, 12, 17),
+      ).saveGoal(const Goal(exam: 'INSS'));
+    });
+    await open(tester, 390);
+    await tap(tester, find.byTooltip('Abrir menu'));
+    await tap(tester, find.text('Meu edital'));
+    await tap(tester, find.text('Trocar ou enviar PDF'));
+    expect(find.text('Escolher PDF'), findsOneWidget);
+    expect(find.text('Confirme seu objetivo'), findsNothing);
+    await tap(tester, find.text('Escolher PDF'));
+    expect(find.text('Passo 6 de 6 · Revisão'), findsOneWidget);
+  });
+
+  testWidgets('barra do sistema acompanha o tema do app com celular claro', (
+    tester,
+  ) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    addTearDown(tester.view.resetPadding);
+    final overlay = <MethodCall>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'SystemChrome.setSystemUIOverlayStyle') {
+        overlay.add(call);
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+
+    await open(tester, 390);
+    final screen = tester.element(find.byType(OnboardingScreen));
+    final session = StudyScope.of(screen);
+    for (final dark in [true, false]) {
+      session.style(session.appearance.copyWith(dark: dark));
+      await tester.pumpAndSettle();
+      final brightness = dark ? Brightness.light : Brightness.dark;
+      final color = Theme.of(screen).colorScheme.surfaceContainerLow;
+      expect(
+        overlay.last.arguments,
+        containsPair(
+          'systemNavigationBarIconBrightness',
+          brightness.toString(),
+        ),
+      );
+      expect(
+        overlay.last.arguments,
+        containsPair('systemNavigationBarColor', color.toARGB32()),
+      );
+      final paintedInset = find.byWidgetPredicate(
+        (widget) => widget is ColoredBox && widget.color == color,
+      );
+      expect(
+        tester.getRect(paintedInset),
+        const Rect.fromLTWH(0, 712, 390, 48),
+      );
+    }
+  });
 
   testWidgets('quem já passou pelo primeiro acesso vai direto à Home', (
     tester,

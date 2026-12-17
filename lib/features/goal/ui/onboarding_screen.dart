@@ -37,9 +37,11 @@ class OnboardingScreen extends ConsumerStatefulWidget {
     super.key,
     required this.onDone,
     this.editing = false,
-  });
+    this.startWithPdf = false,
+  }) : assert(!startWithPdf || editing);
   final VoidCallback onDone;
   final bool editing;
+  final bool startWithPdf;
 
   @override
   ConsumerState<OnboardingScreen> createState() => _OnboardingState();
@@ -300,6 +302,11 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
     if (loaded) return;
     loaded = true;
     final g = goals.goal;
+    if (widget.startWithPdf) {
+      step = 1;
+      path = _Path.pdf;
+      return;
+    }
     if (widget.editing) step = g == null ? 1 : 2;
     if (g == null) return;
     _populate(g);

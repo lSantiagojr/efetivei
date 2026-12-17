@@ -5,11 +5,15 @@ import 'goal_scope.dart';
 import 'onboarding_screen.dart';
 
 /// Abre o formulário do objetivo para editar.
-Future<void> openGoalForm(BuildContext context) {
+Future<void> openGoalForm(BuildContext context, {bool startWithPdf = false}) {
   final nav = Navigator.of(context, rootNavigator: true);
   return nav.push(
     MaterialPageRoute<void>(
-      builder: (_) => OnboardingScreen(editing: true, onDone: nav.pop),
+      builder: (_) => OnboardingScreen(
+        editing: true,
+        startWithPdf: startWithPdf,
+        onDone: nav.pop,
+      ),
     ),
   );
 }

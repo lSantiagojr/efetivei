@@ -292,7 +292,7 @@ void _edital(BuildContext c) => c.page('Meu edital', (c) {
     gap,
     c.action(
       goal == null ? 'Definir concurso ou enviar PDF' : 'Trocar ou enviar PDF',
-      () => openGoalForm(c),
+      () => openGoalForm(c, startWithPdf: goal != null),
       icon: Icons.upload_file,
     ),
   ]);
