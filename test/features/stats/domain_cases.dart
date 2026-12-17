@@ -118,8 +118,11 @@ final cases = <String, void Function()>{
     check(voice.message.contains('Português · Crase'), true);
     check(voice.message.contains('Ontem, você acertou 1 de 2 questões'), true);
     final noHistory = Companion.choose(now: today, review: review);
-    check(noHistory.message.contains('Retomada planejada.'), true);
-    check(noHistory.message.contains('acertou'), false);
+    check(noHistory.action, NextStudy.short);
+    check(
+      Companion.choose(now: today, attempts: [], review: review).action,
+      NextStudy.choose,
+    );
   },
   'evolução só com amostras suficientes nas duas semanas': () {
     final attempts = [

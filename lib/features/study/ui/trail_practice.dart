@@ -10,7 +10,12 @@ int _finishedSessions(BuildContext c, StudyCalendarBlock block) {
 }
 
 class _TrailSessionButton extends StatefulWidget {
-  const _TrailSessionButton({super.key, required this.block});
+  const _TrailSessionButton({
+    super.key,
+    required this.block,
+    required this.onReturn,
+  });
+  final Future<void> Function() onReturn;
   final StudyCalendarBlock block;
 
   @override
@@ -42,46 +47,52 @@ class _TrailSessionButtonState extends State<_TrailSessionButton> {
   }
 
   Future<void> _start(int index, List<int> durations) async {
-    final block = widget.block;
-    final session = context.s;
-    final goals = GoalScope.of(context);
-    final goal = goals.goal;
-    if (goal == null || goal.id == null) return;
-    final root = Navigator.of(context, rootNavigator: true).context;
-    final goalKey = planKey(goal);
-    final key = trailBlockKey(goalKey, block);
     setState(() => _opening = true);
     try {
-      await _playTrailSession(
-        root,
-        session,
-        block,
-        durations[index],
-        onSubmitted: () async {
-          session.recordTrailSession(block.date, key, index);
-          if (index + 1 < durations.length || goals.goal != goal) return;
-          final planner = session.planner;
-          final plan = planner.latest;
-          if (plan == null || plan.goalId != goal.id) return;
-          final current = plan.blocks
-              .where((candidate) => trailBlockKey(goalKey, candidate) == key)
-              .firstOrNull;
-          if (current == null ||
-              current.state == CalendarBlockState.completed) {
-            return;
-          }
-          final done = await _saveCompletedBlock(planner, goal, plan, current);
-          if (!done && root.mounted) {
-            root.message(
-              'Sessões registradas. Confira o cronograma atualizado.',
-            );
-          }
-        },
-      );
+      await _startTrailSession(context, widget.block, index, durations);
+      if (mounted) await widget.onReturn();
     } finally {
       if (mounted) setState(() => _opening = false);
     }
   }
+}
+
+Future<void> _startTrailSession(
+  BuildContext context,
+  StudyCalendarBlock block,
+  int index,
+  List<int> durations,
+) async {
+  final session = context.s;
+  final goals = GoalScope.of(context);
+  final goal = goals.goal;
+  if (goal == null || goal.id == null) return;
+  final root = Navigator.of(context, rootNavigator: true).context;
+  final goalKey = planKey(goal);
+  final key = trailBlockKey(goalKey, block);
+  await _playTrailSession(
+    root,
+    session,
+    block,
+    durations[index],
+    onSubmitted: () async {
+      session.recordTrailSession(block.date, key, index);
+      if (index + 1 < durations.length || goals.goal != goal) return;
+      final planner = session.planner;
+      final plan = planner.latest;
+      if (plan == null || plan.goalId != goal.id) return;
+      final current = plan.blocks
+          .where((candidate) => trailBlockKey(goalKey, candidate) == key)
+          .firstOrNull;
+      if (current == null || current.state == CalendarBlockState.completed) {
+        return;
+      }
+      final done = await _saveCompletedBlock(planner, goal, plan, current);
+      if (!done && root.mounted) {
+        root.message('Sessões registradas. Confira o cronograma atualizado.');
+      }
+    },
+  );
 }
 
 Future<void> _playTrailSession(
@@ -92,19 +103,24 @@ Future<void> _playTrailSession(
   required Future<void> Function() onSubmitted,
 }) async {
   final title = _blockTitle(c, block);
-  final result = await session.registry.run('practice.open', true);
+  final bank = await _readPracticeBank(c);
   if (!c.mounted) return;
-  if (result is! ActionSuccess<PracticeSnapshot>) {
+  if (bank == null) {
     c.message('Não consegui abrir o acervo. Tente novamente.');
+    return;
+  }
+  if (block.activity == StudyActivity.review &&
+      !hasReviewMaterial(block, bank)) {
+    c.message(_nothingToReview);
     return;
   }
   final mode = block.activity == StudyActivity.review ? 'errors' : 'practice';
   final queue = block.subjectKey == wholeExamKey
-      ? PracticeQueue(result.value, mode, const [])
+      ? PracticeQueue(bank, mode, const [])
       : PracticeQueue.topic(
-          result.value,
+          bank,
           mode,
-          subject: _blockSubject(block),
+          subject: blockPracticeSubject(block),
           topic: block.topic,
         );
   var items = queue.start(queue.rows, session.random);

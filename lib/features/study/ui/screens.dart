@@ -11,6 +11,7 @@ import '../../planner/data/plan_files.dart';
 import '../../planner/data/plan_store.dart' show planKey;
 import '../../planner/domain/import_week.dart';
 import '../../planner/domain/availability.dart';
+import '../domain/day_study.dart';
 import '../../planner/domain/plan_exchange.dart';
 import '../../planner/ui/plan_exchange_screen.dart';
 import '../../planner/domain/plan_controller.dart';

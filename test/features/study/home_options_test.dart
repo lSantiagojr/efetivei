@@ -40,14 +40,17 @@ class _Goals implements GoalSource {
 }
 
 void main() {
-  for (final (brightness, availabilityOnly) in [
+  for (final (brightness, availabilityOnly, firstDay) in [
     for (final brightness in Brightness.values) ...[
-      (brightness, true),
-      (brightness, false),
+      (brightness, true, false),
+      (brightness, false, true),
+      (brightness, false, false),
     ],
   ]) {
     final scenario = availabilityOnly
         ? 'Disponibilidade e progresso em uma linha'
+        : firstDay
+        ? 'Primeiro dia com uma revisão programada e caderno vazio'
         : 'Trilha avança apenas ao cumprir a sessão';
     testWidgets('$scenario em $brightness', (t) async {
       t.view.devicePixelRatio = 1;
@@ -72,18 +75,18 @@ void main() {
           StudyCalendarBlock(
             date: planDay(now),
             startMinute: 0,
+            minutes: 10,
+            subjectKey: firstDay ? wholeExamKey : 'pt',
+            activity: StudyActivity.review,
+            topic: firstDay ? notebookTopic : 'Regência',
+          ),
+          StudyCalendarBlock(
+            date: planDay(now),
+            startMinute: 10,
             minutes: 55,
             subjectKey: 'pt',
             activity: StudyActivity.questions,
             topic: 'Crase',
-          ),
-          StudyCalendarBlock(
-            date: planDay(now),
-            startMinute: 55,
-            minutes: 10,
-            subjectKey: 'pt',
-            activity: StudyActivity.review,
-            topic: 'Regência',
           ),
         ],
         nextCursor: 0,
@@ -130,17 +133,18 @@ void main() {
                   question('regencia', 'Regência'),
                 ],
                 [
-                  PracticeAttempt(
-                    id: 'ontem',
-                    createdAt: yesterday,
-                    updatedAt: yesterday,
-                    questionId: 'regencia',
-                    selected: 'B',
-                    expected: 'A',
-                    mode: 'practice',
-                    answeredMillis: yesterday.millisecondsSinceEpoch,
-                    guessed: false,
-                  ),
+                  if (!firstDay)
+                    PracticeAttempt(
+                      id: 'ontem',
+                      createdAt: yesterday,
+                      updatedAt: yesterday,
+                      questionId: 'regencia',
+                      selected: 'B',
+                      expected: 'A',
+                      mode: 'practice',
+                      answeredMillis: yesterday.millisecondsSinceEpoch,
+                      guessed: false,
+                    ),
                 ],
               ),
             ),
@@ -172,6 +176,8 @@ void main() {
       final goals = GoalController(registry, const _Goals(goal));
       await goals.load();
       await session.planner.load(goal);
+      final tab = ValueNotifier(StudyTab.hoje);
+      addTearDown(tab.dispose);
       await t.pumpWidget(
         StudyScope(
           session: session,
@@ -186,7 +192,12 @@ void main() {
                 ),
                 child: child!,
               ),
-              home: Scaffold(body: studyView(StudyTab.hoje)),
+              home: Scaffold(
+                body: ValueListenableBuilder(
+                  valueListenable: tab,
+                  builder: (_, value, _) => studyView(value),
+                ),
+              ),
             ),
           ),
         ),
@@ -208,6 +219,43 @@ void main() {
       }
 
       const first = 'Começar sessão 1 de 2';
+      if (firstDay) {
+        const guidance =
+            'Ainda não há o que revisar. Comece pelas questões de hoje.';
+        expect(find.text('Abrir revisão'), findsNothing);
+        await tap('Começar por aqui');
+        expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('Questões · Português'),
+          ),
+          findsOneWidget,
+        );
+        expect(find.byType(BankPracticeScreen), findsNothing);
+        await tap('Voltar');
+        await t.scrollUntilVisible(
+          find.text(guidance),
+          210,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Caderno de erros'), findsNothing);
+        tab.value = StudyTab.plano;
+        await t.pumpAndSettle();
+        await t.scrollUntilVisible(
+          find.text(guidance),
+          210,
+          scrollable: find.byType(Scrollable).first,
+        );
+        final practice = find.text('Questões · Português');
+        await t.scrollUntilVisible(
+          practice,
+          210,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(practice, findsOneWidget);
+        expect(find.text('Caderno de erros'), findsNothing);
+        return;
+      }
       if (availabilityOnly) {
         await t.scrollUntilVisible(find.text(first), 210);
         expect(
@@ -221,29 +269,18 @@ void main() {
         return;
       }
 
-      expect(
-        find.textContaining(
-          'Português · Regência. Ontem, você acertou 0 de 1 questão',
-        ),
-        findsOneWidget,
-      );
-      await tap('Abrir revisão');
-      final review = t.widget<BankPracticeScreen>(
-        find.byType(BankPracticeScreen),
-      );
-      expect(review.initialTopic, 'Regência');
-      expect(review.initialSubject, 'pt');
-      await t.pageBack();
-      await t.pumpAndSettle();
-
-      await t.scrollUntilVisible(find.text(first), 210);
-      expect(find.textContaining('Marcações só nesta tela'), findsNothing);
-      await tap(first);
+      expect(find.text('Abrir revisão'), findsNothing);
+      expect(find.textContaining('primeira atividade de hoje'), findsOneWidget);
+      await tap('Começar por aqui');
+      expect(find.textContaining('50 min de tempo total'), findsOneWidget);
       await tap('Voltar');
       expect(find.text(first), findsOneWidget);
       expect(deliveries, isEmpty);
 
-      final blockKey = trailBlockKey(planKey(goal), plan.blocks.first);
+      final blockKey = trailBlockKey(
+        planKey(goal),
+        plan.blocks.singleWhere((b) => b.activity == StudyActivity.questions),
+      );
       Future<void> deliver(
         String label,
         int minutes, {
@@ -314,13 +351,49 @@ void main() {
       );
       expect(deliveries.map((answers) => answers.length), [1, 2]);
       expect(
-        session.planner.onDay(now).first.state,
+        session.planner
+            .onDay(now)
+            .singleWhere((b) => b.activity == StudyActivity.questions)
+            .state,
         CalendarBlockState.completed,
       );
       expect(session.planner.revision, 1);
+      await t.scrollUntilVisible(
+        find.text('Abrir revisão'),
+        -210,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        find.textContaining(
+          'Português · Regência. Ontem, você acertou 0 de 1 questão',
+        ),
+        findsOneWidget,
+      );
+      await tap('Abrir revisão');
+      final review = t.widget<BankPracticeScreen>(
+        find.byType(BankPracticeScreen),
+      );
+      expect(review.initialTopic, 'Regência');
+      expect(review.initialSubject, 'pt');
+      await t.pageBack();
+      await t.pumpAndSettle();
+
+      tab.value = StudyTab.plano;
+      await t.pumpAndSettle();
+      final practice = find.text('Questões · Português');
+      final scheduledReview = find.text('Revisão · Português');
+      await t.scrollUntilVisible(
+        practice,
+        210,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        t.getTopLeft(practice).dy,
+        lessThan(t.getTopLeft(scheduledReview).dy),
+      );
       expect(t.takeException(), isNull);
     });
-    if (availabilityOnly) continue;
+    if (availabilityOnly || firstDay) continue;
     for (final choice in [
       'Tenho 10 minutos',
       'Quero escolher a matéria',

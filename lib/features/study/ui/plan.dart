@@ -34,6 +34,25 @@ class _Plan extends StatefulWidget {
 class _PlanState extends State<_Plan> {
   int mode = 1;
   DateTime? selected;
+  PracticeSnapshot? bank;
+  bool active = false;
+  int _request = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (visible && !active) _refresh();
+    active = visible;
+  }
+
+  Future<void> _refresh() async {
+    final request = ++_request;
+    final result = await _readPracticeBank(context);
+    if (!mounted || request != _request) return;
+    setState(() => bank = result);
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context,
@@ -42,7 +61,12 @@ class _PlanState extends State<_Plan> {
         first = DateTime.utc(d.year, d.month);
     final base = mode == 0 ? first : d.subtract(Duration(days: d.weekday - 1));
     final offset = mode == 0 ? first.weekday - 1 : 0;
-    final items = planner.onDay(d);
+    final dayStudy = orderDayStudy(
+      planner.onDay(d),
+      bank,
+      requireReviewMaterial: !d.isAfter(planDay(c.s.now())),
+    );
+    final items = dayStudy.blocks;
 
     void step(int n) => setState(
       () => selected = mode == 0
@@ -214,7 +238,8 @@ class _PlanState extends State<_Plan> {
           ),
       ], padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4)),
       c.label('${weekdays[d.weekday - 1]} · ${_date(d)}'),
-      if (items.isEmpty && !planner.loading)
+      if (dayStudy.missingReview) c.hint(_nothingToReview),
+      if (items.isEmpty && !dayStudy.missingReview && !planner.loading)
         c.hint(
           planner.hasWindow(d)
               ? 'Nenhum bloco neste dia.'
@@ -222,7 +247,7 @@ class _PlanState extends State<_Plan> {
         ),
       if (items.isNotEmpty)
         c.panel([
-          _Trail(items),
+          _Trail(items, onReturn: _refresh),
         ], padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6)),
       gap,
       c.action(

@@ -59,7 +59,9 @@ void main() {
       }
 
       await tap('Abrir rotina');
+      await tap('Mais detalhes: ajustar dia a dia');
       final fields = find.byType(TextField);
+      await t.ensureVisible(fields.first);
       await t.enterText(fields.at(0), '600');
       await t.enterText(fields.at(1), '1440');
       await t.enterText(fields.at(2), '599');

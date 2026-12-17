@@ -6,7 +6,7 @@ typedef PlannedReview = ({
   String? reason,
 });
 
-enum NextStudy { short, choose, review, focus }
+enum NextStudy { short, choose, review, focus, planned }
 
 DateTime _day(DateTime d) => DateTime.utc(d.year, d.month, d.day);
 
@@ -31,6 +31,7 @@ class Companion {
     Iterable<DateTime> activity = const [],
     List<Attempt>? attempts,
     PlannedReview? review,
+    String? nextActivity,
     int visit = 0,
   }) {
     final today = _day(now);
@@ -109,6 +110,14 @@ class Companion {
       subject: focus?.$1,
       topic: focus?.$2,
     );
+    if (nextActivity != null) {
+      return Companion(
+        greeting,
+        context,
+        'Bora começar pela primeira atividade de hoje? $nextActivity.',
+        NextStudy.planned,
+      );
+    }
     // Retomada, revisão agendada, dificuldade recente, avanço e convite livre.
     if (attempts != null && ages.isNotEmpty && ages.every((n) => n >= 3)) {
       return suggest(
@@ -116,7 +125,7 @@ class Companion {
         NextStudy.short,
       );
     }
-    if (review != null) {
+    if (review != null && attempts?.isNotEmpty == true) {
       final invitation = vary([
         'Vamos começar por aí?',
         'Quer revisar agora?',

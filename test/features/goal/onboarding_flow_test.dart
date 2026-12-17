@@ -5,12 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:efetivei/features/study/ui/study_scope.dart';
 import 'package:efetivei/features/catalog/domain/exam_catalog.dart';
 import 'package:efetivei/features/goal/ui/onboarding_screen.dart';
+import 'package:efetivei/features/goal/ui/goal_scope.dart';
 import 'package:efetivei/features/edital/data/notice_service.dart';
 import 'package:efetivei/features/goal/domain/goal.dart';
 import 'package:drift/native.dart';
 import 'package:efetivei/core/db/database.dart';
 import 'package:efetivei/core/providers.dart';
 import 'package:efetivei/features/goal/data/goal_repository.dart';
+import 'package:efetivei/features/questions/data/practice_store.dart';
 import 'package:efetivei/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,6 +85,7 @@ class _Fake extends NoticeService {
 
 void main() {
   late AppDatabase store;
+  setUpAll(bundledPractice);
   setUp(() => store = AppDatabase(NativeDatabase.memory()));
   tearDown(() => store.close());
 
@@ -134,6 +137,28 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(target);
     await tester.pumpAndSettle();
+  }
+
+  Future<void> finishOnboarding(WidgetTester tester) async {
+    final button = find.text('Concluir');
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    final goals = GoalScope.of(tester.element(button));
+    await tester.tap(button);
+    // Os isolates do acervo precisam de tempo real, e as telas de frames.
+    for (var i = 0; i < 200 && !goals.onboardingSeen; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+        find.text('Não consegui montar seu cronograma. Tente de novo.'),
+        findsNothing,
+      );
+    }
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(goals.onboardingSeen, isTrue);
   }
 
   for (final (error, label) in [
@@ -282,7 +307,8 @@ void main() {
     );
     await tester.scrollUntilVisible(geo, 250);
     expect(tester.widget<CheckboxListTile>(geo).value, isFalse);
-    await tap(tester, find.text('Concluir'));
+    await tap(tester, find.text('Continuar'));
+    await finishOnboarding(tester);
     final repo = GoalRepository(store, DateTime.now);
     expect((await tester.runAsync(repo.activeGoal))!.levels, {
       'inf': SubjectLevel.easy,
@@ -300,7 +326,7 @@ void main() {
     await tap(tester, find.text('Escolher PDF'));
     await tap(tester, find.text('Analista').first);
     await tap(tester, find.text('Continuar'));
-    expect(find.text('Etapa 4 de 4'), findsOneWidget);
+    expect(find.text('Etapa 4 de 5'), findsOneWidget);
     await tap(tester, find.text('Pular por enquanto'));
     expect(await tester.runAsync(repo.activeGoal), isNull);
     expect(
@@ -321,7 +347,8 @@ void main() {
       await tester.pumpAndSettle();
       await tap(tester, find.textContaining('Banco do Brasil').first);
       await tap(tester, find.text('Continuar'));
-      await tap(tester, find.text('Concluir'));
+      await tap(tester, find.text('Continuar'));
+      await finishOnboarding(tester);
       final repo = GoalRepository(store, DateTime.now);
       final goal = (await tester.runAsync(repo.activeGoal))!;
       expect(goal.source, GoalOrigin.catalog);
@@ -334,7 +361,8 @@ void main() {
       await tap(tester, find.text('Continuar'));
       await tap(tester, find.text('Só estudando'));
       await tap(tester, find.text('Geral'));
-      await tap(tester, find.text('Concluir'));
+      await tap(tester, find.text('Continuar'));
+      await finishOnboarding(tester);
       final goal = (await tester.runAsync(
         GoalRepository(store, DateTime.now).activeGoal,
       ))!;
@@ -349,7 +377,8 @@ void main() {
       expect(find.text('Passo 6 de 6 · Revisão'), findsOneWidget);
       await tap(tester, find.text('Analista').first);
       await tap(tester, find.text('Continuar'));
-      await tap(tester, find.text('Concluir'));
+      await tap(tester, find.text('Continuar'));
+      await finishOnboarding(tester);
       final goal = (await tester.runAsync(
         GoalRepository(store, DateTime.now).activeGoal,
       ))!;
@@ -363,7 +392,7 @@ void main() {
     testWidgets('primeiro acesso completo em ${width}dp', (tester) async {
       await open(tester, width);
       expect(find.text('Como podemos te chamar?'), findsOneWidget);
-      expect(find.text('Etapa 1 de 4'), findsOneWidget);
+      expect(find.text('Etapa 1 de 5'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'Ana');
       await tap(tester, find.text('Continuar'));
 
@@ -385,7 +414,7 @@ void main() {
       await tap(tester, find.text('Ainda sem edital'));
       await tap(tester, next);
 
-      expect(find.text('Etapa 4 de 4'), findsOneWidget);
+      expect(find.text('Etapa 4 de 5'), findsOneWidget);
       await tap(tester, find.text('Informática'));
       expect(
         tester
@@ -394,10 +423,30 @@ void main() {
         isTrue,
       );
       await tap(tester, find.text('Nunca estudei'));
-      await tap(tester, find.text('Concluir'));
+      await tap(tester, find.text('Continuar'));
+      expect(find.text('Etapa 5 de 5'), findsOneWidget);
+      expect(find.text('Dias de descanso'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      await tap(tester, find.text('Sex'));
+      await tap(tester, find.text('45 min'));
+      await tap(tester, find.text('1 h').last);
+      await finishOnboarding(tester);
       expect(tester.takeException(), isNull);
 
       expect(find.text('Bom dia, Ana'), findsOneWidget);
+      expect(find.text('Abrir revisão'), findsNothing);
+      expect(find.textContaining('primeira atividade de hoje'), findsOneWidget);
+      final home = tester.element(find.text('Bom dia, Ana'));
+      final planner = StudyScope.of(home).planner;
+      expect(planner.latest!.routine.profile.dailyMinutes, [
+        60,
+        60,
+        60,
+        60,
+        0,
+        0,
+        0,
+      ]);
       await tester.scrollUntilVisible(find.text('INSS'), 200);
       expect(find.text('Ainda sem edital · Cebraspe'), findsOneWidget);
       final repo = GoalRepository(store, DateTime.now);

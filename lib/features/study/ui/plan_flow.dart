@@ -59,27 +59,55 @@ String? _script(StudyActivity a) => switch (a) {
   _ => null,
 };
 
+const _nothingToReview =
+    'Ainda não há o que revisar. Comece pelas questões de hoje.';
+
+Future<PracticeSnapshot?> _readPracticeBank(BuildContext c) async {
+  final result = await c.s.registry.run('practice.open', true);
+  return switch (result) {
+    ActionSuccess(:final PracticeSnapshot value) => value,
+    _ => null,
+  };
+}
+
+StudyCalendarBlock? _nextBlock(
+  BuildContext c,
+  List<StudyCalendarBlock> items,
+) => items.where((block) {
+  final sessions = trailSessions(block);
+  return block.state != CalendarBlockState.completed &&
+      (sessions.isEmpty || _finishedSessions(c, block) < sessions.length);
+}).firstOrNull;
+
+Future<void> _startNextBlock(BuildContext c, StudyCalendarBlock block) async {
+  final durations = trailSessions(block);
+  if (durations.isEmpty) {
+    await _startBlock(c, block);
+  } else {
+    final index = _finishedSessions(c, block);
+    if (index < durations.length) {
+      await _startTrailSession(c, block, index, durations);
+    }
+  }
+}
+
 class _TodayPlan extends StatelessWidget {
-  const _TodayPlan();
+  const _TodayPlan(this.dayStudy, {required this.next, required this.onReturn});
+  final DayStudy dayStudy;
+  final StudyCalendarBlock? next;
+  final Future<void> Function() onReturn;
+
   @override
   Widget build(BuildContext c) {
     final planner = c.s.planner;
     if (planner.loading) return const LinearProgressIndicator();
     final today = planDay(c.s.now());
-    final items = planner.onDay(today);
+    final items = dayStudy.blocks;
     final plan = planner.latest;
     final availability = plan != null && covers(plan, today)
         ? plan.routine.profile.dailyMinutes[today.weekday - 1]
         : 0;
-    int completed(StudyCalendarBlock b) => _finishedSessions(c, b);
-    final next = items
-        .where(
-          (b) =>
-              b.state != CalendarBlockState.completed &&
-              (trailSessions(b).isEmpty ||
-                  completed(b) < trailSessions(b).length),
-        )
-        .firstOrNull;
+    final next = this.next;
     final total = items.fold<int>(0, (n, b) => n + b.minutes);
     final done = items.fold<int>(
       0,
@@ -88,7 +116,7 @@ class _TodayPlan extends StatelessWidget {
           (b.state == CalendarBlockState.completed
               ? b.minutes
               : trailSessions(b)
-                    .take(completed(b))
+                    .take(_finishedSessions(c, b))
                     .fold(0, (sum, min) => sum + min)),
     );
     final active = planner.hasWindow(today);
@@ -125,18 +153,18 @@ class _TodayPlan extends StatelessWidget {
             const SizedBox(height: 4),
             c.hint(_summary(next)),
             gap,
-            c.action(
-              'Iniciar atividade',
-              () => _startBlock(c, next),
-              icon: Icons.play_arrow,
-            ),
+            c.action('Iniciar atividade', () async {
+              await _startBlock(c, next);
+              if (c.mounted) await onReturn();
+            }, icon: Icons.play_arrow),
           ],
+          if (dayStudy.missingReview) ...[gap, c.hint(_nothingToReview)],
           if (summary.isNotEmpty) ...[gap, c.hint(summary)],
           if (total > 0) ...[
             const SizedBox(height: 8),
             SmoothProgress(done / total, label: 'Plano de hoje'),
             const SizedBox(height: 8),
-            _Trail(items, next: next),
+            _Trail(items, next: next, onReturn: onReturn),
           ],
           TextButton(
             onPressed: () => GoRouter.of(c).go('/plano'),
@@ -362,7 +390,8 @@ IconData _activityIcon(StudyActivity a) => switch (a) {
 /// O dia como uma trilha: os blocos na ordem, ligados por uma linha que fica
 /// cheia nos trechos concluídos. O próximo bloco aparece preenchido.
 class _Trail extends StatelessWidget {
-  const _Trail(this.blocks, {this.next});
+  const _Trail(this.blocks, {this.next, required this.onReturn});
+  final Future<void> Function() onReturn;
   final List<StudyCalendarBlock> blocks;
   final StudyCalendarBlock? next;
 
@@ -401,7 +430,10 @@ class _Trail extends StatelessWidget {
                     ),
                   ),
                   InkWell(
-                    onTap: () => _blockActions(c, b),
+                    onTap: () async {
+                      await _blockActions(c, b);
+                      if (c.mounted) await onReturn();
+                    },
                     borderRadius: BorderRadius.circular(
                       RitmoTokens.actionRadius,
                     ),
@@ -442,7 +474,11 @@ class _Trail extends StatelessWidget {
                 ],
               ),
               if (trailSessions(b).isNotEmpty && !done(i))
-                _TrailSessionButton(key: ValueKey(b), block: b),
+                _TrailSessionButton(
+                  key: ValueKey(b),
+                  block: b,
+                  onReturn: onReturn,
+                ),
             ],
           ),
       ],
@@ -450,16 +486,25 @@ class _Trail extends StatelessWidget {
   }
 }
 
-String _blockSubject(StudyCalendarBlock b) =>
-    b.contentId ?? b.subjectKey.replaceFirst(RegExp('^catalog:'), '');
-
 Future<void> _startBlock(BuildContext c, StudyCalendarBlock b) async {
   final s = c.s;
-  final subject = _blockSubject(b);
-  // Correção, erros e reforço abrem o caderno de erros de todas as matérias.
-  if (b.subjectKey == wholeExamKey && b.activity == StudyActivity.review) {
-    await c.push(const BankPracticeScreen(mode: 'errors'));
-    return;
+  final subject = blockPracticeSubject(b);
+  if (b.activity == StudyActivity.review) {
+    final bank = await _readPracticeBank(c);
+    if (!c.mounted) return;
+    if (bank == null) {
+      c.message('Não consegui abrir o acervo. Tente novamente.');
+      return;
+    }
+    if (!hasReviewMaterial(b, bank)) {
+      c.message(_nothingToReview);
+      return;
+    }
+    // Correção, erros e reforço abrem o caderno de todas as matérias.
+    if (b.subjectKey == wholeExamKey) {
+      await c.push(const BankPracticeScreen(mode: 'errors'));
+      return;
+    }
   }
   switch (b.activity) {
     case StudyActivity.questions:

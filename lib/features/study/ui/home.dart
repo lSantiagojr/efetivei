@@ -16,10 +16,11 @@ class _Home extends StatefulWidget {
 }
 
 class _HomeState extends State<_Home> {
-  List<Attempt>? history;
+  PracticeSnapshot? bank;
+  int _request = 0;
   DateTime? day;
   int visit = 0;
-  bool active = false, expanded = false;
+  bool active = false, expanded = false, opening = false;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -45,23 +46,10 @@ class _HomeState extends State<_Home> {
   }
 
   Future<void> _refresh() async {
-    final request = visit;
-    final result = await context.s.registry.run('practice.open', true);
-    if (!mounted || request != visit) return;
-    setState(() {
-      history = switch (result) {
-        ActionSuccess(:final PracticeSnapshot value) => [
-          for (final a in value.attempts)
-            (
-              date: DateTime.fromMillisecondsSinceEpoch(a.answeredMillis),
-              subject: value.byId[a.questionId]?.subjectKey ?? '',
-              topic: value.byId[a.questionId]?.topic ?? '',
-              right: a.selected == a.expected,
-            ),
-        ],
-        _ => null,
-      };
-    });
+    final request = ++_request;
+    final result = await _readPracticeBank(context);
+    if (!mounted || request != _request) return;
+    setState(() => bank = result);
   }
 
   Future<void> _train({
@@ -97,14 +85,22 @@ class _HomeState extends State<_Home> {
   @override
   Widget build(BuildContext context) {
     final c = context, s = c.s, now = s.now();
-    final review = s.planner
-        .onDay(planDay(now))
-        .where(
-          (b) =>
-              b.activity == StudyActivity.review &&
-              b.state != CalendarBlockState.completed,
-        )
-        .firstOrNull;
+    final dayStudy = orderDayStudy(s.planner.onDay(planDay(now)), bank);
+    final next = _nextBlock(c, dayStudy.blocks);
+    final review = next?.activity == StudyActivity.review ? next : null;
+    final newActivity = review == null ? next : null;
+    final snapshot = bank;
+    final history = snapshot == null
+        ? null
+        : [
+            for (final a in snapshot.attempts)
+              (
+                date: DateTime.fromMillisecondsSinceEpoch(a.answeredMillis),
+                subject: snapshot.byId[a.questionId]?.subjectKey ?? '',
+                topic: snapshot.byId[a.questionId]?.topic ?? '',
+                right: a.selected == a.expected,
+              ),
+          ];
     final reviewTitle = review == null
         ? null
         : review.subjectKey == wholeExamKey
@@ -119,13 +115,14 @@ class _HomeState extends State<_Home> {
       exam: GoalScope.of(c).goal?.examDate,
       activity: s.recentActivity.map((a) => a.startedAt.toLocal()),
       attempts: history,
+      nextActivity: newActivity == null ? null : _blockTitle(c, newActivity),
       review: review == null
           ? null
           : (
               title: reviewTitle!,
               subject: review.subjectKey == wholeExamKey
                   ? null
-                  : _blockSubject(review),
+                  : blockPracticeSubject(review),
               topic: review.topic,
               reason: review.reason,
             ),
@@ -245,17 +242,26 @@ class _HomeState extends State<_Home> {
                   voice.action == NextStudy.review
                       ? 'Abrir revisão'
                       : 'Começar por aqui',
-                  () async {
-                    if (voice.action == NextStudy.review && review != null) {
-                      await _startBlock(c, review);
-                      if (mounted) await _refresh();
-                    } else {
-                      await _train(
-                        focus: voice,
-                        pick: voice.action == NextStudy.choose,
-                      );
-                    }
-                  },
+                  opening
+                      ? null
+                      : () async {
+                          setState(() => opening = true);
+                          try {
+                            if ((voice.action == NextStudy.review ||
+                                    voice.action == NextStudy.planned) &&
+                                next != null) {
+                              await _startNextBlock(c, next);
+                              if (mounted) await _refresh();
+                            } else {
+                              await _train(
+                                focus: voice,
+                                pick: voice.action == NextStudy.choose,
+                              );
+                            }
+                          } finally {
+                            if (mounted) setState(() => opening = false);
+                          }
+                        },
                 ),
                 Semantics(
                   expanded: expanded,
@@ -306,7 +312,7 @@ class _HomeState extends State<_Home> {
         padding: EdgeInsets.zero,
         radius: RitmoTokens.heroRadius,
       ),
-      c.panel([const _TodayPlan()]),
+      c.panel([_TodayPlan(dayStudy, next: next, onReturn: _refresh)]),
       const _GoalCard(),
     ]);
   }

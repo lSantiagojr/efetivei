@@ -12,6 +12,10 @@ import '../../../app/theme/ritmo_tokens.dart';
 import '../../../core/actions/actions.dart';
 import '../../account/domain/account.dart';
 import '../../account/ui/account_screen.dart';
+import '../../planner/domain/availability.dart';
+import '../../planner/domain/plan_controller.dart';
+import '../../planner/domain/study_profile.dart';
+import '../../planner/ui/widgets/study_availability_editor.dart';
 import '../../study/domain/session.dart';
 import '../../study/ui/study_scope.dart';
 import '../domain/goal.dart';
@@ -51,6 +55,11 @@ enum _DateChoice { later, date, noNotice }
 
 class _OnboardingState extends ConsumerState<OnboardingScreen> {
   int step = 0;
+  List<int?>? _dailyMinutes;
+  bool _showAvailabilityErrors = false;
+  bool _goalSaved = false;
+
+  int get _lastStep => widget.editing ? 3 : 4;
 
   _Path path = _Path.choose;
   GoalOrigin origin = GoalOrigin.manual;
@@ -83,6 +92,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
       } else if (step == 3 && origin == GoalOrigin.general) {
         step = 1;
       } else {
+        _goalSaved = false;
         step--;
       }
     });
@@ -401,34 +411,99 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
       setState(() => errors = _goalErrors());
       if (errors.isNotEmpty || !_prepare()) return;
     }
-    if (step < 3) return setState(() => step++);
-    setState(() => busy = true);
-    final saved = await goals.save(
-      Goal(
-        source: origin,
-        catalogExamId: examId,
-        area: area,
-        noticeHash: hash,
-        essay: essay,
-        durationMinutes: int.tryParse(duration.text),
-        exam: exam.text,
-        role: _text(role),
-        board: board == '' ? _text(otherBoard) : board,
-        examDate: dateChoice == _DateChoice.date ? examDate : null,
-        noNotice: dateChoice == _DateChoice.noNotice,
-        levels: Map.of(levels),
-        draftSubjects: drafts,
-      ),
-    );
-    if (saved is ActionFailure) {
-      if (mounted) {
-        setState(() => busy = false);
-        _message(_error(saved));
-      }
+    if (step < _lastStep) {
+      setState(() {
+        step++;
+        if (!widget.editing && step == _lastStep) {
+          _dailyMinutes ??=
+              session.planner.latest?.routine.profile.dailyMinutes ??
+              defaultDailyStudyMinutes;
+        }
+      });
       return;
     }
-    if (!widget.editing) await goals.finish(OnboardingOutcome.done);
-    if (mounted) widget.onDone();
+    final minutes = _dailyMinutes ?? defaultDailyStudyMinutes;
+    if (!widget.editing && minutes.contains(null)) {
+      setState(() => _showAvailabilityErrors = true);
+      return;
+    }
+
+    setState(() => busy = true);
+    try {
+      if (!widget.editing &&
+          !await confirmStudyAvailability(context, minutes.cast<int>())) {
+        return;
+      }
+      if (!mounted) return;
+      if (!_goalSaved) {
+        final saved = await goals.save(
+          Goal(
+            source: origin,
+            catalogExamId: examId,
+            area: area,
+            noticeHash: hash,
+            essay: essay,
+            durationMinutes: int.tryParse(duration.text),
+            exam: exam.text,
+            role: _text(role),
+            board: board == '' ? _text(otherBoard) : board,
+            examDate: dateChoice == _DateChoice.date ? examDate : null,
+            noNotice: dateChoice == _DateChoice.noNotice,
+            levels: Map.of(levels),
+            draftSubjects: drafts,
+          ),
+        );
+        if (!mounted) return;
+        if (saved is ActionFailure) {
+          _message(_error(saved));
+          return;
+        }
+        _goalSaved = true;
+      }
+      if (!widget.editing) {
+        final goal = goals.goal;
+        if (goal == null ||
+            !await _saveInitialPlan(goal, minutes.cast<int>())) {
+          if (mounted) {
+            _message('Não consegui montar seu cronograma. Tente de novo.');
+          }
+          return;
+        }
+        if (!mounted) return;
+        final finished = await goals.finish(OnboardingOutcome.done);
+        if (!mounted) return;
+        if (finished is ActionFailure) {
+          _message(_error(finished));
+          return;
+        }
+      }
+      widget.onDone();
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<bool> _saveInitialPlan(Goal goal, List<int> minutes) async {
+    final planner = session.planner;
+    await planner.load(goal);
+    if (!mounted || planner.failed) return false;
+    final inventory = goal.levels.isEmpty
+        ? null
+        : await planner.inventory(goal);
+    if (!mounted || inventory == null && goal.levels.isNotEmpty) return false;
+    final proposal = buildPlan(
+      goal: goal,
+      routine: (
+        profile: StudyProfile(dailyMinutes: minutes),
+        fixedWeekdays: const {},
+        reviewOnly: false,
+      ),
+      now: session.now(),
+      inventory: inventory ?? const {},
+      previous: planner.latest,
+      history: planner.allBlocks,
+    );
+    return planner.save(goal, proposal.plan, planner.revision);
   }
 
   Future<void> _google(Account account) async {
@@ -566,8 +641,8 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                       horizontal: RitmoTokens.pageInset,
                     ),
                     child: Semantics(
-                      label: 'Etapa ${step + 1} de 4',
-                      child: SmoothProgress((step + 1) / 4),
+                      label: 'Etapa ${step + 1} de ${_lastStep + 1}',
+                      child: SmoothProgress((step + 1) / (_lastStep + 1)),
                     ),
                   ),
                   Expanded(
@@ -581,7 +656,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                       ),
                       children: [
                         Text(
-                          'Etapa ${step + 1} de 4',
+                          'Etapa ${step + 1} de ${_lastStep + 1}',
                           style: text.labelLarge?.copyWith(
                             color: colors.primary,
                           ),
@@ -591,7 +666,17 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                           0 => _you(text, colors),
                           1 => _paths(text),
                           2 => _goal(text, colors),
-                          _ => _knowledge(text, colors),
+                          3 => _knowledge(text, colors),
+                          _ => [
+                            Text('Tempo de estudo', style: text.headlineSmall),
+                            const SizedBox(height: 16),
+                            StudyAvailabilityEditor(
+                              initial:
+                                  _dailyMinutes ?? defaultDailyStudyMinutes,
+                              showErrors: _showAvailabilityErrors,
+                              onChanged: (value) => _dailyMinutes = value,
+                            ),
+                          ],
                         },
                       ],
                     ),
@@ -610,7 +695,13 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                         ),
                         child: FilledButton(
                           onPressed: busy || !canGo ? null : _next,
-                          child: Text(step < 3 ? 'Continuar' : 'Concluir'),
+                          child: Text(
+                            busy
+                                ? 'Salvando…'
+                                : step < _lastStep
+                                ? 'Continuar'
+                                : 'Concluir',
+                          ),
                         ),
                       ),
                     ),
