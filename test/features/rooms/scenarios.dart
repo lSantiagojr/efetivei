@@ -53,12 +53,17 @@ Future<void> scenario(String pace, String visibility) async {
       await b.act('submit_exam');
       check(a.submitted && a.result == null, 'Sem correção antecipada');
     } else if (pace == 'host') {
+      final history = (a.bank as MemoryBank).records;
+      check(history.isEmpty, 'Histórico aguarda o fechamento');
+      check(await a.answer(1, 1, false), 'Troca na questão aberta');
       check(!await b.advance(room.version), 'Somente anfitrião');
       await b.answer(1, 1, false);
       final version = room.version;
       await a.advance(version);
       await a.advance(version);
       check(room.phase == 'reveal', 'Confirmação idempotente');
+      check(!await a.answer(1, 0, true), 'Troca recusada após fechar');
+      check(history[1] == 1, 'Histórico guarda a resposta final');
     } else {
       room.now = room.deadline!;
       await b.refresh();

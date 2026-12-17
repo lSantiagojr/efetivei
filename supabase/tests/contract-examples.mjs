@@ -53,7 +53,7 @@ export async function captureContractExamples() {
     return {
       name: 'Sala de estudos', starts_at: null, visibility, pace, seconds_per_question: pace === 'timed' ? 30 : null,
       exam_minutes: pace === 'exam' ? 20 : null, essay, essay_minutes: essay === 'live' ? 10 : null,
-      essay_deadline: null,
+      essay_deadline: null, summary: null,
     };
   }
 
@@ -70,7 +70,10 @@ export async function captureContractExamples() {
     await call(owner, 'unshare_material', { id: material, friend });
     await call(owner, 'delete_material', { id: material });
 
-    const host = await call(owner, 'create_room', roomArgs('host', 'anonymous', 'live'));
+    const host = await call(owner, 'create_room', {
+      ...roomArgs('host', 'anonymous', 'live'),
+      summary: { question_count: 1, minutes: null, seconds: null, content: [['Matemática', 'Tópico']] },
+    });
     await call(owner, 'invite_to_room', { room: host.id, friends: [friend] });
     await call(friend, 'my_rooms');
     await call(friend, 'join_room', { code: host.code });

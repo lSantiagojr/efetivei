@@ -127,7 +127,18 @@
         "exam_minutes": null,
         "essay": "live",
         "essay_minutes": 10,
-        "essay_deadline": null
+        "essay_deadline": null,
+        "summary": {
+          "question_count": 1,
+          "minutes": null,
+          "seconds": null,
+          "content": [
+            [
+              "Matemática",
+              "Tópico"
+            ]
+          ]
+        }
       },
       "response": {
         "id": "02000000-0000-4000-8000-000000000001",
@@ -145,7 +156,8 @@
             "exam_minutes": 20,
             "essay": "none",
             "essay_minutes": null,
-            "essay_deadline": null
+            "essay_deadline": null,
+            "summary": null
           },
           "response": {
             "id": "02000000-0000-4000-8000-000000000002",
@@ -163,7 +175,8 @@
             "exam_minutes": null,
             "essay": "none",
             "essay_minutes": null,
-            "essay_deadline": null
+            "essay_deadline": null,
+            "summary": null
           },
           "response": {
             "id": "02000000-0000-4000-8000-000000000003",
@@ -181,7 +194,8 @@
             "exam_minutes": null,
             "essay": "none",
             "essay_minutes": null,
-            "essay_deadline": null
+            "essay_deadline": null,
+            "summary": null
           },
           "response": {
             "id": "02000000-0000-4000-8000-000000000004",
@@ -199,7 +213,8 @@
             "exam_minutes": null,
             "essay": "none",
             "essay_minutes": null,
-            "essay_deadline": null
+            "essay_deadline": null,
+            "summary": null
           },
           "response": {
             "id": "02000000-0000-4000-8000-000000000005",
@@ -230,6 +245,17 @@
           "name": "Sala de estudos",
           "pace": "host",
           "phase": "lobby",
+          "summary": {
+            "content": [
+              [
+                "Matemática",
+                "Tópico"
+              ]
+            ],
+            "minutes": null,
+            "seconds": null,
+            "question_count": 1
+          },
           "version": 1,
           "starts_at": null,
           "invited_by": "00000000-0000-4000-8000-000000000001",
@@ -530,6 +556,17 @@
             "submitted": false
           }
         ],
+        "summary": {
+          "content": [
+            [
+              "Matemática",
+              "Tópico"
+            ]
+          ],
+          "minutes": null,
+          "seconds": null,
+          "question_count": 1
+        },
         "version": 6,
         "deadline": null,
         "ended_by": null,
@@ -601,6 +638,17 @@
                 "submitted": false
               }
             ],
+            "summary": {
+              "content": [
+                [
+                  "Matemática",
+                  "Tópico"
+                ]
+              ],
+              "minutes": null,
+              "seconds": null,
+              "question_count": 1
+            },
             "version": 7,
             "deadline": null,
             "ended_by": null,
@@ -669,6 +717,7 @@
                 "answered_count": 0
               }
             ],
+            "summary": null,
             "version": 4,
             "deadline": "2026-12-17T15:20:00+00:00",
             "ended_by": null,
@@ -795,6 +844,7 @@
                 "submitted": false
               }
             ],
+            "summary": null,
             "version": 3,
             "deadline": null,
             "ended_by": null,
@@ -859,6 +909,7 @@
                 "submitted": false
               }
             ],
+            "summary": null,
             "version": 4,
             "deadline": null,
             "ended_by": null,

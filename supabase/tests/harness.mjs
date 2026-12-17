@@ -13,6 +13,7 @@ const migrations = [
   '20261217000100_materials.sql',
   '20261217000200_rooms.sql',
   '20261217000300_account.sql',
+  '20261217000400_room_summary_host_answers.sql',
 ];
 
 export async function setup() {
@@ -79,7 +80,7 @@ export const rpcTypes = {
   delete_material: ['uuid'],
   my_shared_materials: [],
   shared_with_me: [],
-  create_room: ['text', 'timestamptz', 'text', 'text', 'integer', 'integer', 'text', 'integer', 'timestamptz'],
+  create_room: ['text', 'timestamptz', 'text', 'text', 'integer', 'integer', 'text', 'integer', 'timestamptz', 'jsonb'],
   join_room: ['text'],
   leave_room: ['uuid'],
   close_room: ['uuid'],
@@ -99,7 +100,7 @@ export const rpcTypes = {
 };
 
 export async function rpc(db, actor, name, ...args) {
-  const parameters = rpcTypes[name].map((type, index) => `$${index + 1}::${type}`).join(', ');
+  const parameters = rpcTypes[name].slice(0, args.length).map((type, index) => `$${index + 1}::${type}`).join(', ');
   const { rows } = await asUser(db, actor, `select public.${name}(${parameters}) as result`, args);
   return rows[0].result;
 }
@@ -125,7 +126,7 @@ export function createRoom(db, actor = owner, options = {}) {
   const {
     name = 'Sala de estudos', visibility = 'open', pace = 'host',
     seconds = pace === 'timed' ? 30 : null, minutes = pace === 'exam' ? 20 : null,
-    essay = 'none', essayMinutes = null, essayDeadline = null,
+    essay = 'none', essayMinutes = null, essayDeadline = null, summary = null,
   } = options;
-  return rpc(db, actor, 'create_room', name, null, visibility, pace, seconds, minutes, essay, essayMinutes, essayDeadline);
+  return rpc(db, actor, 'create_room', name, null, visibility, pace, seconds, minutes, essay, essayMinutes, essayDeadline, summary);
 }

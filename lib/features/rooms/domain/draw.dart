@@ -35,3 +35,30 @@ String distribution(List<Map<String, dynamic>> batch) {
   }
   return counts.entries.map((e) => '${e.value} de ${e.key}').join(' · ');
 }
+
+Map<String, dynamic> roomSummary(
+  List<Map<String, dynamic>> batch,
+  int? minutes,
+) {
+  String label(String value) =>
+      String.fromCharCodes(value.replaceAll('\u0000', '').trim().runes.take(80))
+          .trim();
+  final content = <(String, String)>{
+    for (final q in batch)
+      (
+        switch (label(q['subject_name'])) {
+          '' => 'Sem matéria',
+          final name => name,
+        },
+        label(q['topic']),
+      ),
+  };
+  return {
+    'question_count': batch.length,
+    'minutes': minutes,
+    'seconds': null,
+    'content': [
+      for (final (subject, topic) in content) [subject, topic],
+    ],
+  };
+}

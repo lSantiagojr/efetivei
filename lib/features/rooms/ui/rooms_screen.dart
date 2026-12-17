@@ -8,6 +8,7 @@ import 'controls.dart';
 import '../../study/domain/session.dart';
 import '../domain/social_connection.dart';
 import 'create_screen.dart';
+import 'room_summary.dart';
 import 'round_screen.dart';
 
 class RoomsScreen extends StatefulWidget {
@@ -177,6 +178,7 @@ class _HubState extends State<RoomsScreen> {
             Text(
               '${r['visibility'] == 'open' ? 'Normal' : 'Anônima'} · ${paceName(r['pace'])}',
             ),
+            if (r['summary'] case final Json summary) RoomSummary(summary),
             if (r['starts_at'] != null)
               Text(whenLabel(DateTime.parse(r['starts_at']).toLocal())),
             button(switch (group) {

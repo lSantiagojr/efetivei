@@ -18,7 +18,9 @@ import 'package:efetivei/core/actions/actions.dart';
 import 'package:efetivei/features/friends/domain/social.dart';
 import 'package:efetivei/features/friends/ui/friends_screen.dart';
 import 'package:efetivei/features/rooms/domain/round_controller.dart';
+import 'package:efetivei/features/rooms/domain/social_connection.dart';
 import 'package:efetivei/features/rooms/ui/round_screen.dart';
+import 'package:efetivei/features/rooms/ui/rooms_screen.dart';
 import 'package:efetivei/features/rooms/ui/result_screen.dart';
 import 'package:efetivei/features/study/domain/session.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -162,6 +164,7 @@ void main() {
             Social(client, 'a'),
             session,
             seed: const {
+              'name': 'Revisão de sábado',
               'selection': {
                 'pt': ['Crase'],
                 'mat': ['Frações'],
@@ -182,10 +185,113 @@ void main() {
     expect(client.creation?['pace'], 'exam');
     expect(client.creation?['exam_minutes'], 30);
     expect(client.creation?['seconds_per_question'], isNull);
+    expect(client.creation?['name'], 'Revisão de sábado');
+    final summary = client.creation?['summary'] as Json;
+    expect(summary['question_count'], 6);
+    expect(summary['minutes'], 30);
+    expect(summary['seconds'], isNull);
+    expect(
+      summary['content'],
+      unorderedEquals([
+        ['Português', 'Crase'],
+        ['Matemática', 'Frações'],
+      ]),
+    );
     final batch = await RoomBank(session, 'a', 'new').batch(6);
     expect(batch.length, 6);
     expect(batch.map((q) => q['topic']).toSet(), {'Crase', 'Frações'});
     expect(tester.takeException(), isNull);
+  });
+
+  for (final hasSummary in [true, false]) {
+    testWidgets('lista e espera de sala com resumo $hasSummary', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1100));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final room = FakeRoom('exam', 'open');
+      if (hasSummary) {
+        room.summary = {
+          'question_count': 5,
+          'minutes': 20,
+          'seconds': null,
+          'content': [
+            ['Português', 'Crase'],
+            ['Matemática', 'Frações'],
+          ],
+        };
+      }
+      final session = sessionFor(room);
+      final connection = SocialConnection();
+      addTearDown(connection.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: RoomsScreen(
+              Social(FakeClient(room, 'b'), 'b'),
+              session,
+              connection,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final summary = find.text(
+        '5 questões · 20 min para a prova toda\nPortuguês · Crase\nMatemática · Frações',
+      );
+      expect(find.text('Estudo'), findsOneWidget);
+      expect(summary, hasSummary ? findsOneWidget : findsNothing);
+      await tester.ensureVisible(find.text('Abrir sala'));
+      await tester.tap(find.text('Abrir sala'));
+      await tester.pumpAndSettle();
+      expect(find.text('ABC234'), findsOneWidget);
+      expect(find.text('Aguardando o anfitrião'), findsOneWidget);
+      expect(summary, hasSummary ? findsOneWidget : findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('troca resposta no modo anfitrião até o fechamento', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1100));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final room = FakeRoom('host', 'open')..start();
+    final session = sessionFor(room);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RoundScreen(Social(FakeClient(room, 'b'), 'b'), session, 'room'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.byType(OptionTile).first);
+    await tap(find.text('Enviar resposta'));
+    expect(room.answers['b']?['choice'], 0);
+    await tap(find.byType(OptionTile).at(1));
+    await tap(find.text('Atualizar resposta'));
+    expect(room.answers['b']?['choice'], 1);
+    expect(find.text('Resposta trocada'), findsOneWidget);
+
+    await Social(
+      FakeClient(room, 'a'),
+      'a',
+    ).send('advance_room', {'room': 'room', 'expected_version': room.version});
+    await tester.pumpAndSettle();
+    expect(find.text('Gabarito · A'), findsOneWidget);
+    expect(find.text('Atualizar resposta'), findsNothing);
+    expect(
+      tester
+          .widgetList<OptionTile>(find.byType(OptionTile))
+          .map((w) => w.onTap),
+      everyElement(isNull),
+    );
+    await tester.pumpWidget(const SizedBox());
   });
   testWidgets('mapa, revisão, troca imediata, abertas e entrega sem notas', (
     tester,

@@ -32,6 +32,7 @@ class MemoryBank implements RoundBank {
 class FakeRoom {
   FakeRoom(this.pace, this.visibility);
   final String pace, visibility;
+  Json? summary;
   String phase = 'lobby';
   final users = ['a', 'b', 'c'];
   final answers = <String, Json>{};
@@ -70,6 +71,7 @@ class FakeRoom {
     'host': users.first,
     'code': 'ABC234',
     'name': 'Estudo',
+    'summary': summary,
     'phase': phase,
     'version': version,
     'pace': pace,
@@ -131,6 +133,10 @@ class FakeClient implements SocialServer {
     if (!connected) throw Exception('offline');
     final r = room;
     switch (rpc) {
+      case 'my_rooms':
+        return [r.state(user)];
+      case 'list_friends':
+        return [];
       case 'room_state':
         return r.state(user);
       case 'room_results':
@@ -145,8 +151,14 @@ class FakeClient implements SocialServer {
         r.added.addAll(batch);
         r.queued += batch.length;
       case 'answer_question':
+        if (r.phase != 'question' && r.phase != 'exam') {
+          throw const SocialError('fase_invalida');
+        }
+        if (r.phase == 'question' && args['position'] != r.position) {
+          throw const SocialError('questao_indisponivel');
+        }
         if (r.submitted.contains(user) ||
-            r.answers.containsKey(user) && r.pace != 'exam') {
+            r.answers.containsKey(user) && r.pace == 'timed') {
           throw const SocialError('locked');
         }
         r.answers[user] = {

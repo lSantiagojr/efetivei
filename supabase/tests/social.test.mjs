@@ -326,6 +326,48 @@ test('timed aberto: resposta única, prazo, avanço repetido e encerramento por 
   assert.equal(result.ranking[0].answers[0].choice, 0);
 });
 
+test('resumo validado aparece para convidados e membros, mantendo salas antigas', async () => {
+  const legacy = await rpc(db, owner, 'create_room', 'Antiga', null, 'open', 'host', null, null, 'none', null, null);
+  const summary = { question_count: 5, minutes: 20, seconds: null, content: [['Matemática', 'Frações']] };
+  const room = await createRoom(db, owner, { name: 'Revisão', pace: 'exam', summary });
+  await rpc(db, owner, 'invite_to_room', room.id, [friend]);
+  await deny(friend, 'room_state', 'sala_indisponivel', room.id);
+  const invite = (await rpc(db, friend, 'my_rooms')).find(({ id }) => id === room.id);
+  assert.equal(invite.name, 'Revisão');
+  assert.deepEqual(invite.summary, summary);
+  assert.ok(!(await rpc(db, stranger, 'my_rooms')).some(({ id }) => id === room.id));
+  await join(room);
+  await join(legacy);
+  const lobby = await state(room, friend);
+  assert.equal(lobby.name, 'Revisão');
+  assert.equal(lobby.phase, 'lobby');
+  assert.deepEqual(lobby.questions, []);
+  assert.deepEqual(lobby.summary, summary);
+  assertNoKey(lobby);
+  assert.equal((await state(legacy, friend)).summary, null);
+  assert.equal((await rpc(db, friend, 'my_rooms')).find(({ id }) => id === legacy.id).summary, null);
+
+  for (const bad of [
+    { ...summary, correct_choice: 0 },
+    { ...summary, question_count: '5' },
+    { ...summary, minutes: 30 },
+    { ...summary, content: ['Matemática'] },
+    { ...summary, content: [['Matemática', { correct_choice: 0 }]] },
+    { ...summary, content: [['Matemática', 'x'.repeat(65536)]] },
+  ]) {
+    await assert.rejects(createRoom(db, owner, { pace: 'exam', summary: bad }), { message: 'resumo_invalido' });
+  }
+  await assert.rejects(
+    db.query('update public.rooms set summary = \'{}\'::jsonb where id = $1', [room.id]),
+    { constraint: 'rooms_summary_check' },
+  );
+  const migration = new URL('../migrations/20261217000400_room_summary_host_answers.sql', import.meta.url);
+  await db.exec(await readFile(migration, 'utf8'));
+  assert.deepEqual((await state(room, friend)).summary, summary);
+  await rpc(db, owner, 'close_room', room.id);
+  await rpc(db, owner, 'close_room', legacy.id);
+});
+
 test('host aberto: só o anfitrião fecha e avança, inclusive depois da transferência', async () => {
   const room = await createRoom(db);
   await join(room);
@@ -338,7 +380,14 @@ test('host aberto: só o anfitrião fecha e avança, inclusive depois da transfe
   assert.equal(allAnswered.deadline, null);
   assert.ok(allAnswered.members.every(({ answered }) => answered));
   assert.ok(allAnswered.my_answers[0].elapsed_ms >= 2000);
-  await deny(friend, 'advance_room', 'somente_anfitriao', room.id, allAnswered.version);
+  await rpc(db, friend, 'answer_question', room.id, 1, 1, false);
+  const changed = await state(room, friend);
+  assert.equal(changed.phase, 'question');
+  assert.deepEqual(changed.my_answers.map(({ choice, guessed }) => [choice, guessed]), [[1, false]]);
+  const other = await state(room);
+  assert.equal(other.revealed_answers, undefined);
+  assertNoKey(other);
+  await deny(friend, 'advance_room', 'somente_anfitriao', room.id, changed.version);
   await rpc(db, owner, 'leave_room', room.id);
   const transferred = await state(room, friend);
   assert.equal(transferred.host, friend);
@@ -348,10 +397,12 @@ test('host aberto: só o anfitrião fecha e avança, inclusive depois da transfe
   const reveal = await state(room, friend);
   assert.equal(reveal.phase, 'reveal');
   assert.equal(reveal.deadline, null);
-  await deny(friend, 'answer_question', 'fase_invalida', room.id, 1, 1, false);
+  assert.equal(reveal.revealed_answers.find(({ user_id }) => user_id === friend).choice, 1);
+  await deny(friend, 'answer_question', 'fase_invalida', room.id, 1, 0, true);
   await rpc(db, friend, 'heartbeat', room.id);
   assert.equal((await state(room, friend)).phase, 'reveal');
   await rpc(db, friend, 'advance_room', room.id, reveal.version);
+  await deny(friend, 'answer_question', 'questao_indisponivel', room.id, 1, 0, true);
   await join(room, owner);
   await rpc(db, friend, 'answer_question', room.id, 2, 1, false);
   const next = await state(room, friend);

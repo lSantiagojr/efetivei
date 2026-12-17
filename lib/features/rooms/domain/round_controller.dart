@@ -34,6 +34,7 @@ class RoundController {
   StreamSubscription<int>? _subscription;
   String get id => bank.id;
   bool get host => state?['host'] == api.user;
+  bool get hostPaced => state?['pace'] == 'host';
   bool get exam => state?['pace'] == 'exam';
   bool get fixed => bank.plan['draw'] is List;
   final pending = <int, Json>{};
@@ -282,6 +283,7 @@ class RoundController {
       }
       if (closed) return;
       if (!exam &&
+          (!hostPaced || phase == 'reveal') &&
           _saved != data['position'] &&
           answers.any((a) => a['position'] == data['position'])) {
         await save(questions, answers);

@@ -193,7 +193,8 @@ class _CreateState extends State<CreateScreen> {
     setState(() => busy = true);
     try {
       final room = await widget.api.send('create_room', {
-        'name': publicName,
+        'name': name.trim(),
+        'summary': roomSummary(batch, pace == 'exam' ? minutes : null),
         'starts_at': start?.toUtc().toIso8601String(),
         'visibility': anonymous ? 'anonymous' : 'open',
         'pace': pace,
@@ -237,20 +238,6 @@ class _CreateState extends State<CreateScreen> {
       (pace != 'exam' || minutes > 0 && minutes <= 2147483647);
   String get summary =>
       '$count questões · ${pace == 'exam' ? '$minutes min' : 'sem relógio'}';
-  // O nome é o único campo de texto compartilhado antes do início.
-  String get publicName {
-    final base = name.trim();
-    final title = '$base · $summary';
-    final full = '$title · ${distribution(batch)}';
-    final compact = '$title · ${distribution(batch).replaceAll(' de ', ' ')}';
-    if (full.length > 80 && compact.length <= 80) return compact;
-    return full.length <= 80
-        ? full
-        : title.length <= 80
-        ? title
-        : base;
-  }
-
   Widget number(String label, int initial, ValueChanged<int> change) => stack([
     Text(label),
     Semantics(
@@ -394,7 +381,6 @@ class _CreateState extends State<CreateScreen> {
           border: OutlineInputBorder(),
         ),
       ),
-      Text('No convite · $publicName'),
       section(context, 'Visibilidade'),
       pick(
         'Anônima',

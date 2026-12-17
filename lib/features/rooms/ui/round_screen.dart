@@ -21,6 +21,7 @@ import '../domain/room_bank.dart';
 import '../domain/round_controller.dart';
 import 'create_screen.dart';
 import 'result_screen.dart';
+import 'room_summary.dart';
 
 class RoundScreen extends StatefulWidget {
   const RoundScreen(this.api, this.session, this.id, {super.key});
@@ -272,7 +273,9 @@ class _RoundState extends State<RoundScreen> {
           data['code'],
           style: Theme.of(context).textTheme.headlineSmall,
         ),
-        if (plan['distribution'] != null) ...[
+        if (data['summary'] case final Json summary)
+          RoomSummary(summary)
+        else if (plan['distribution'] != null) ...[
           Text(plan['distribution']),
           if (plan['selection'] case final Map selection)
             for (final topics in selection.values)
@@ -280,7 +283,8 @@ class _RoundState extends State<RoundScreen> {
           if (round.exam) Text("${plan['minutes']} min para a prova toda"),
         ] else
           Text(data['name'] ?? 'Sala'),
-        if (data['pace'] == 'host') const Text('Sem relógio'),
+        if (data['summary'] == null && round.hostPaced)
+          const Text('Sem relógio'),
         const Text('Convide a turma com este código.'),
         button('Copiar código', () => copyCode(context, data['code'])),
         Text(
@@ -446,14 +450,15 @@ class _RoundState extends State<RoundScreen> {
     final a =
         round.pending[pos] ??
         round.answers.where((a) => a['position'] == pos).firstOrNull;
-    final choice = reveal || round.submitted || !exam && a != null
+    final fixedAnswer = !exam && !round.hostPaced && a != null;
+    final choice = reveal || round.submitted || fixedAnswer
             ? (a?['choice'])
             : (picks[pos] ?? a?['choice']),
         guessed = guesses[pos] ?? a?['guessed'] ?? false;
     final locked =
         reveal ||
         round.submitted ||
-        !exam && a != null ||
+        fixedAnswer ||
         round.busy ||
         !exam && round.offline ||
         round.left == 0;
@@ -538,7 +543,7 @@ class _RoundState extends State<RoundScreen> {
         ]),
       ] else if (round.submitted)
         notice('Prova entregue. Aguardando a correção.')
-      else if (!exam && a != null)
+      else if (fixedAnswer)
         notice(
           a['guessed'] == true
               ? 'Resposta enviada · Chute'
@@ -566,9 +571,11 @@ class _RoundState extends State<RoundScreen> {
                   : 'Resposta salva. Dá para trocar até entregar.',
             ),
         ] else ...[
-          if (data['pace'] == 'host')
+          if (round.hostPaced)
             notice(
-              'Você pode trocar antes de enviar. Depois, o servidor mantém a primeira resposta.',
+              a == null
+                  ? 'Dá para trocar até o anfitrião fechar a questão.'
+                  : 'Resposta salva. Você ainda pode trocar.',
             ),
           button(
             a == null ? 'Enviar resposta' : 'Atualizar resposta',
@@ -580,6 +587,9 @@ class _RoundState extends State<RoundScreen> {
                 ? null
                 : () async {
                     if (await round.answer(pos, choice, guessed) && mounted) {
+                      if (round.hostPaced && a != null) {
+                        inform(context, 'Resposta trocada');
+                      }
                       setState(() {
                         picks.remove(pos);
                         guesses.remove(pos);
