@@ -19,11 +19,14 @@ class GoogleDriveAuthorization implements DriveAuthorization {
   String? _owner, _accessToken;
 
   @override
-  String? get ownerId => identity()?.id;
+  String? get ownerId => identity()?.sub;
 
   @override
   bool get connected =>
-      _owner != null && _owner == ownerId && _accessToken != null;
+      _owner != null &&
+      _owner == identity()?.id &&
+      _google?.id == ownerId &&
+      _accessToken != null;
 
   void clear() {
     _owner = null;
@@ -34,18 +37,25 @@ class GoogleDriveAuthorization implements DriveAuthorization {
   @override
   Future<void> connect() async {
     final expected = identity();
+    if (_owner != expected?.id || _google?.id != expected?.sub) clear();
     if (!nativeAvailable() || expected == null) {
       throw const DriveFailure(DriveIssue.unavailable);
     }
     try {
       await initialize();
       final google = GoogleSignIn.instance;
-      final account =
-          _google ??
-          rememberedAccount() ??
-          await google.attemptLightweightAuthentication() ??
-          await google.authenticate();
-      if (account.id != expected.sub || identity() != expected) {
+      var account = _google ?? rememberedAccount();
+      if (account?.id != expected.sub) {
+        account = await google.attemptLightweightAuthentication();
+      }
+      if (identity() != expected) throw const DriveFailure(DriveIssue.denied);
+      if (account != null && account.id != expected.sub) {
+        await google.signOut();
+        account = null;
+      }
+      account ??= await google.authenticate();
+      if (identity() != expected) throw const DriveFailure(DriveIssue.denied);
+      if (account.id != expected.sub) {
         await google.signOut();
         throw const DriveFailure(DriveIssue.denied);
       }

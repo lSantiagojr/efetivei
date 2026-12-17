@@ -130,7 +130,7 @@ class StudyMaterials extends Table with SyncColumns {
   IntColumn get size => integer()();
   BlobColumn get pdf => blob().nullable()();
   TextColumn get driveId => text().nullable()();
-  TextColumn get ownerId => text().nullable()();
+  TextColumn get ownerGoogleSub => text().nullable()();
   TextColumn get pendingDriveId => text().nullable()();
   BoolColumn get linkManaged => boolean().withDefault(const Constant(false))();
 }
@@ -162,7 +162,7 @@ class AppDatabase extends _$AppDatabase {
             ),
       );
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -207,6 +207,15 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(mockExams);
         await m.createTable(mockAnswers);
         await m.createIndex(mockAnswerPosition);
+      }
+      if (from == 6) {
+        // Na v6 a posse era o UUID da conta; agora é o identificador do Google.
+        await customStatement(
+          'ALTER TABLE study_materials RENAME COLUMN owner_id TO owner_google_sub',
+        );
+        await customStatement(
+          'UPDATE study_materials SET owner_google_sub = NULL',
+        );
       }
       if (from < 6) await m.createTable(studyMaterials);
       if (from < 5) await _seedCatalog();

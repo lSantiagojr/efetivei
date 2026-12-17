@@ -77,9 +77,36 @@ class RoomBank implements RoundBank {
   }
 
   @override
-  void sent(List<Json> batch) => remember({
-    'used': [...?plan['used'] as List?, for (final q in batch) q['id']],
-  });
+  Future<void> reserve(List<Json> batch) async {
+    remember({
+      'used': {
+        ...?plan['used'] as List?,
+        for (final q in batch) q['id'],
+      }.toList(),
+    });
+    await session.saved;
+  }
+
+  @override
+  Future<void> release(List<Json> batch) async {
+    final ids = {for (final q in batch) q['id']};
+    remember({
+      'used': [
+        for (final id in plan['used'] as List? ?? [])
+          if (!ids.contains(id)) id,
+      ],
+    });
+    await session.saved;
+  }
+
+  DateTime? get essayStart => DateTime.tryParse(plan['essay_started'] ?? '');
+
+  Future<DateTime> beginEssay(DateTime now) async {
+    if (essayStart case final DateTime started) return started;
+    remember({'essay_started': now.toUtc().toIso8601String()});
+    await session.saved;
+    return now;
+  }
 
   @override
   Future<int> record(List<Json> questions, List<Json> answers) async {

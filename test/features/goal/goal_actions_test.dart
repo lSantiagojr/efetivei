@@ -227,7 +227,7 @@ void main() {
         expect(
           (await next.customSelect('PRAGMA user_version').getSingle())
               .read<int>('user_version'),
-          6,
+          7,
         );
         expect(g.levels['pt'], SubjectLevel.hard);
         expect(await migrated.onboardingSeen(), true);

@@ -7,22 +7,23 @@ class RpcMaterialServer implements MaterialServer {
   RpcMaterialServer(this.account);
   final ManagedAccount? account;
 
-  @override
-  String? get ownerId => account?.socialUserId;
+  String? get _user => account?.socialUserId;
 
   Future<Object?> _rpc(
     String name, [
     Map<String, dynamic> values = const {},
   ]) async {
-    final current = ownerId;
+    final current = _user;
     if (current == null) {
       throw const MaterialProblem(
         'Entre com o Google para ver os compartilhamentos.',
       );
     }
     try {
-      final result = await account!.socialRpc(name, values);
-      if (ownerId != current) {
+      final result = await account!
+          .socialRpc(name, values)
+          .timeout(const Duration(seconds: 10));
+      if (_user != current) {
         throw const MaterialProblem('A conta mudou. Tente novamente.');
       }
       return result;
@@ -56,11 +57,14 @@ class RpcMaterialServer implements MaterialServer {
   }
 
   @override
-  Future<Map<String, Set<String>>> sent() async {
+  Future<Map<String, SentMaterial>> sent() async {
     final rows = await _rpc('my_shared_materials') as List;
     return {
       for (final row in rows)
-        row['id'] as String: (row['friends'] as List).cast<String>().toSet(),
+        row['id'] as String: (
+          driveId: row['drive_file_id'] as String,
+          friends: (row['friends'] as List).cast<String>().toSet(),
+        ),
     };
   }
 

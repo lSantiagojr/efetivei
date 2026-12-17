@@ -11,6 +11,7 @@ enum DriveIssue {
   quota,
   denied,
   missing,
+  trashed,
   network,
   canceled,
 }
@@ -216,6 +217,7 @@ class DriveClient {
       );
       switch (status.statusCode) {
         case 200 || 201:
+          await _checkCompletedUpload(owner, id, total, cancel);
           progress(1);
           return;
         case 308:
@@ -248,16 +250,7 @@ class DriveClient {
         cancel: cancel,
       );
       if (started.statusCode == 409) {
-        final existing = _object(
-          await _request(
-            owner,
-            'GET',
-            _api('files/$id', {'fields': 'size,trashed'}),
-          ),
-        );
-        if (existing['size'] != '$total' || existing['trashed'] == true) {
-          throw const DriveFailure(DriveIssue.missing);
-        }
+        await _checkCompletedUpload(owner, id, total, cancel);
         progress(1);
         return;
       }
@@ -302,6 +295,28 @@ class DriveClient {
       progress(offset / total);
     }
     throw const DriveFailure(DriveIssue.network);
+  }
+
+  Future<void> _checkCompletedUpload(
+    String owner,
+    String id,
+    int total,
+    UploadCancellation cancel,
+  ) async {
+    final existing = _object(
+      await _request(
+        owner,
+        'GET',
+        _api('files/$id', {'fields': 'size,trashed'}),
+        cancel: cancel,
+      ),
+    );
+    if (existing['trashed'] == true) {
+      throw const DriveFailure(DriveIssue.trashed);
+    }
+    if (existing['size'] != '$total') {
+      throw const DriveFailure(DriveIssue.missing);
+    }
   }
 
   int _received(http.Response res, int total) {
@@ -363,11 +378,15 @@ class DriveClient {
     }
   }
 
-  Future<void> revokeLink(String owner, String id) async {
+  Future<void> revokeLink(
+    String owner,
+    String id, {
+    bool missingOk = true,
+  }) async {
     for (final permission in await _publicPermissions(
       owner,
       id,
-      missingOk: true,
+      missingOk: missingOk,
     )) {
       final res = await _request(
         owner,

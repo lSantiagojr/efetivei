@@ -43,20 +43,21 @@ class SharedMaterial {
 }
 
 abstract interface class MaterialServer {
-  String? get ownerId;
   Future<List<SharedMaterial>> received();
-  Future<Map<String, Set<String>>> sent();
+  Future<Map<String, SentMaterial>> sent();
   Future<void> share(StudyMaterial item, Set<String> friends);
   Future<void> unshare(String id, String friend);
   Future<void> remove(String id);
 }
+
+typedef SentMaterial = ({String driveId, Set<String> friends});
 
 abstract interface class MaterialStore {
   Stream<List<StudyMaterial>> watch();
   Future<StudyMaterial> get(String id);
   Future<Uint8List?> pdf(String id);
   Future<String> add(String title, Uint8List bytes);
-  Future<void> pending(String id, String owner, String fileId);
+  Future<void> pending(String id, String owner, String? fileId);
   Future<void> moved(String id, String fileId);
   Future<void> rename(String id, String title);
   Future<void> manageLink(String id, bool managed);

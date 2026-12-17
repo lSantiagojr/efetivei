@@ -1,5 +1,7 @@
 import '../../../core/actions/actions.dart';
 import '../../../core/drive/drive_client.dart';
+import '../../materials/domain/material.dart';
+import '../../materials/domain/material_actions.dart';
 
 abstract interface class ManagedAccount {
   String? get socialUserId;
@@ -8,7 +10,11 @@ abstract interface class ManagedAccount {
   Future<void> deleteAccount();
 }
 
-AppAction<bool, bool> deleteAccountAction(ManagedAccount account) => AppAction(
+AppAction<bool, bool> deleteAccountAction(
+  ManagedAccount account,
+  MaterialActions materials, {
+  bool allowPublicLinks = false,
+}) => AppAction(
   name: 'account.delete',
   validate: (confirmed) => confirmed
       ? const []
@@ -18,8 +24,16 @@ AppAction<bool, bool> deleteAccountAction(ManagedAccount account) => AppAction(
             message: 'Confirme a exclusão.',
           ),
         ],
-  execute: (_) async {
-    await account.deleteAccount();
-    return const ActionSuccess(true);
+  execute: (_) {
+    final user = account.socialUserId;
+    return materials.deleteAccount.run((
+      allowPublicLinks: allowPublicLinks,
+      delete: () async {
+        if (user == null || account.socialUserId != user) {
+          throw const MaterialProblem('A conta mudou. Tente novamente.');
+        }
+        await account.deleteAccount();
+      },
+    ));
   },
 );

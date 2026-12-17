@@ -150,7 +150,7 @@ void main() {
     expect(batch.length, 2);
     expect(batch.first['correct_choice'], 1);
     expect(batch.first['options'], ['Certo', 'Errado']);
-    bank.sent(batch);
+    await bank.reserve(batch);
     await session.saved;
     final restored = RoomBank(session, 'user', 'room');
     final next = await restored.batch(12);

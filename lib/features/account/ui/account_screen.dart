@@ -7,7 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/actions/actions.dart';
 import '../../../core/drive/drive_client.dart';
-import '../../materials/domain/material_actions.dart' show materialMessage;
+import '../../materials/domain/material_actions.dart';
+import '../../materials/ui/material_providers.dart';
 import '../domain/account.dart';
 import '../domain/managed_account.dart';
 
@@ -20,6 +21,7 @@ class AccountScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final account = ref.watch(accountProvider);
+    final materials = ref.watch(materialActionsProvider);
     return StreamBuilder<String?>(
       stream: account?.changes,
       initialData: account?.email,
@@ -27,6 +29,7 @@ class AccountScreen extends ConsumerWidget {
         key: ValueKey((account, snapshot.data)),
         account: account,
         currentEmail: snapshot.data,
+        materials: materials,
       ),
     );
   }
@@ -37,9 +40,11 @@ class _AccountForm extends StatefulWidget {
     super.key,
     required this.account,
     required this.currentEmail,
+    required this.materials,
   });
   final Account? account;
   final String? currentEmail;
+  final MaterialActions? materials;
   @override
   State<_AccountForm> createState() => _AccountScreenState();
 }
@@ -107,13 +112,16 @@ class _AccountScreenState extends State<_AccountForm> {
   }
 
   Future<void> _delete(ManagedAccount account) async {
+    final user = account.socialUserId;
+    final materials = widget.materials;
+    if (user == null || materials == null) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
         scrollable: true,
         title: const Text('Excluir conta?'),
         content: const Text(
-          'Seu perfil, amizades e compartilhamentos serão excluídos do Efetivei. Seus estudos locais e arquivos do Drive serão mantidos. Links públicos existentes podem continuar ativos no Drive.',
+          'Seu perfil, amizades e compartilhamentos serão excluídos do Efetivei. Seus estudos locais e arquivos do Drive serão mantidos. Vamos tentar revogar os links públicos antes de excluir.',
         ),
         actions: [
           TextButton(
@@ -127,12 +135,50 @@ class _AccountScreenState extends State<_AccountForm> {
         ],
       ),
     );
-    if (confirmed != true || !mounted || busy) return;
+    if (confirmed != true || !mounted || busy || account.socialUserId != user) {
+      return;
+    }
     setState(() {
       busy = true;
       info = null;
     });
-    final result = await deleteAccountAction(account).run(true);
+    var result = await deleteAccountAction(account, materials).run(true);
+    if (result
+        case ActionFailure<bool>(
+          error: RuleError(code: MaterialActions.publicLinks),
+        )
+        when mounted) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          scrollable: true,
+          title: const Text('Links públicos podem continuar ativos'),
+          content: const Text(
+            'Alguns links do Drive podem continuar acessíveis. Você pode cancelar para tentar revogá-los novamente ou excluir a conta mesmo assim.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Excluir mesmo assim'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      if (proceed != true || account.socialUserId != user) {
+        setState(() => busy = false);
+        return;
+      }
+      result = await deleteAccountAction(
+        account,
+        materials,
+        allowPublicLinks: true,
+      ).run(true);
+    }
     if (!mounted) return;
     setState(() {
       busy = false;

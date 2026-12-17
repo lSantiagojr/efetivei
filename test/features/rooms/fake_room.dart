@@ -24,7 +24,9 @@ class MemoryBank implements RoundBank {
     {'subject_key': (plan['subjects'] as List).firstOrNull ?? 'all'},
   ];
   @override
-  void sent(List<Json> batch) {}
+  Future<void> reserve(List<Json> batch) async {}
+  @override
+  Future<void> release(List<Json> batch) async {}
 }
 
 class FakeRoom {

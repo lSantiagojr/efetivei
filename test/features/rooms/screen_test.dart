@@ -7,6 +7,7 @@ import 'package:efetivei/features/rooms/domain/round_controller.dart';
 import 'package:efetivei/features/rooms/ui/round_screen.dart';
 import 'package:efetivei/features/rooms/ui/result_screen.dart';
 import 'package:efetivei/features/study/domain/session.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -60,7 +61,7 @@ void main() {
       await show(ResultScreen(round));
       await tester.scrollUntilVisible(find.text('Para revisar'), 250);
       expect(tester.takeException(), isNull);
-      await show(const FriendsScreen(null));
+      await show(const ProviderScope(child: FriendsScreen(null)));
       expect(find.textContaining('Entre com o Google'), findsOneWidget);
       round.dispose();
     });

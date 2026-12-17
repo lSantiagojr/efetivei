@@ -1,17 +1,20 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/actions/actions.dart';
+import '../../materials/ui/material_providers.dart';
 import '../domain/social.dart';
 import 'widgets/social_controls.dart';
 
-class FriendsScreen extends StatefulWidget {
+class FriendsScreen extends ConsumerStatefulWidget {
   const FriendsScreen(this.social, {super.key});
   final Social? social;
   @override
-  State<FriendsScreen> createState() => _FriendsState();
+  ConsumerState<FriendsScreen> createState() => _FriendsState();
 }
 
-class _FriendsState extends State<FriendsScreen> {
+class _FriendsState extends ConsumerState<FriendsScreen> {
   String? code, error;
   List<Json> people = [];
   bool busy = false;
@@ -37,7 +40,28 @@ class _FriendsState extends State<FriendsScreen> {
     });
     try {
       if (rpc != null) {
-        await api.send(rpc, args);
+        if (rpc == 'remove_friend') {
+          final materials = ref.read(materialActionsProvider);
+          if (materials == null || api.server.user != api.user) {
+            throw const SocialError(
+              'Não foi possível verificar os compartilhamentos. Tente novamente.',
+            );
+          }
+          final result = await materials.removeFriend.run((
+            friend: args['user'] as String,
+            remove: () async {
+              final response = await api.send(rpc, args);
+              if (response['ok'] != true) {
+                throw const SocialError('O servidor não confirmou a remoção.');
+              }
+            },
+          ));
+          if (result case ActionFailure<bool>(error: final RuleError failure)) {
+            throw SocialError(failure.message);
+          }
+        } else {
+          await api.send(rpc, args);
+        }
         if (!mounted) return;
         if (rpc == 'request_friend') {
           input.clear();
@@ -49,6 +73,8 @@ class _FriendsState extends State<FriendsScreen> {
       people = await api.friends();
     } on SocialError catch (e) {
       error = e.message;
+      // O aviso do topo pode estar fora da tela.
+      if (rpc != null && mounted) inform(context, e.message);
     } finally {
       if (mounted) setState(() => busy = false);
     }

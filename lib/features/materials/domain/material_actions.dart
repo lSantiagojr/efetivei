@@ -21,8 +21,9 @@ class MaterialActions {
 
   static const maxSize = 20 * 1024 * 1024;
   static const maxTitle = 120;
+  static const publicLinks = 'public_links';
   DriveAuthorization get authorization => _drive.authorization;
-  String? get ownerId => _server.ownerId;
+  String? get ownerId => authorization.ownerId;
   Stream<List<StudyMaterial>> watch() => _store.watch().map(
     (items) => [
       for (final item in items)
@@ -32,7 +33,7 @@ class MaterialActions {
   Future<StudyMaterial> item(String id) => _store.get(id);
   Future<List<SharedMaterial>> received() => _server.received();
   Future<Set<String>> recipients(String id) async =>
-      (await _server.sent())[id] ?? {};
+      (await _server.sent())[id]?.friends ?? {};
 
   AppAction<P, R> _action<P, R>(
     String name,
@@ -52,7 +53,10 @@ class MaterialActions {
         return ActionSuccess(await run(value));
       } on Exception catch (error) {
         return ActionFailure(
-          RuleError(code: 'material', message: materialMessage(error)),
+          RuleError(
+            code: error is _PublicLinks ? publicLinks : 'material',
+            message: materialMessage(error),
+          ),
         );
       } finally {
         if (writes) _writing = false;
@@ -122,12 +126,14 @@ class MaterialActions {
     if (bytes == null) {
       throw const MaterialProblem('A cópia deste PDF não está disponível.');
     }
-    var id = item.pendingId;
-    if (id == null) {
-      id = await _drive.newFileId(owner);
+    Future<String> newId() async {
+      input.cancel.check();
+      final id = await _drive.newFileId(owner);
       await _store.pending(item.id, owner, id);
+      return id;
     }
-    await _drive.upload(
+
+    Future<void> upload(String id) => _drive.upload(
       owner: owner,
       id: id,
       name: '${item.title}.pdf',
@@ -136,7 +142,17 @@ class MaterialActions {
       cancel: input.cancel,
       progress: input.progress,
     );
-    if (item.pendingId != null) {
+    var id = item.pendingId ?? await newId();
+    try {
+      await upload(id);
+    } on DriveFailure catch (error) {
+      if (error.issue != DriveIssue.trashed) rethrow;
+      _uploads.remove(id);
+      await _store.pending(item.id, owner, null);
+      id = await newId();
+      await upload(id);
+    }
+    if (item.pendingId == id) {
       // O arquivo pode ter sido criado antes de uma troca de título local.
       await _drive.rename(owner, id, '${item.title}.pdf');
     }
@@ -247,6 +263,85 @@ class MaterialActions {
     await _drive.revokeLink(owner, item.driveId!);
   }
 
+  void _checkOwner(String? owner) {
+    if (owner == null || ownerId != owner) {
+      throw const MaterialProblem('A conta mudou. Tente novamente.');
+    }
+  }
+
+  Future<void> _revokeKnownFile(String owner, String file) async {
+    _checkOwner(owner);
+    if (!authorization.connected) await authorization.connect();
+    await _drive.revokeLink(owner, file, missingOk: false);
+  }
+
+  late final removeFriend = _action('remove_friend_shares', (
+    ({String friend, Future<void> Function() remove}) input,
+  ) async {
+    final owner = ownerId;
+    _checkOwner(owner);
+    final sent = await _server.sent();
+    for (final MapEntry(:key, :value) in sent.entries) {
+      if (!value.friends.contains(input.friend)) continue;
+      _checkOwner(owner);
+      if (value.friends.length == 1) {
+        await _revokeKnownFile(owner!, value.driveId);
+        _checkOwner(owner);
+        await _server.remove(key);
+        await _store.manageLink(key, false);
+      } else {
+        await _server.unshare(key, input.friend);
+      }
+    }
+    _checkOwner(owner);
+    await input.remove();
+    return true;
+  });
+
+  late final deleteAccount = _action('revoke_for_account_deletion', (
+    ({bool allowPublicLinks, Future<void> Function() delete}) input,
+  ) async {
+    final owner = ownerId;
+    _checkOwner(owner);
+    if (!input.allowPublicLinks) await _revokeAccountLinks(owner!);
+    _checkOwner(owner);
+    await input.delete();
+    return true;
+  });
+
+  Future<void> _revokeAccountLinks(String owner) async {
+    final files = <String, Set<String>>{};
+    var failed = false;
+    try {
+      final sent = await _server.sent();
+      for (final item in sent.values) {
+        files.putIfAbsent(item.driveId, () => {});
+      }
+    } on Exception {
+      failed = true;
+    }
+    try {
+      for (final item in await _store.watch().first) {
+        if (item.owner == owner && item.linkManaged && item.driveId != null) {
+          files.putIfAbsent(item.driveId!, () => {}).add(item.id);
+        }
+      }
+    } on Exception {
+      failed = true;
+    }
+    for (final MapEntry(:key, :value) in files.entries) {
+      try {
+        await _revokeKnownFile(owner, key);
+        for (final id in value) {
+          await _store.manageLink(id, false);
+        }
+      } on Exception {
+        failed = true;
+      }
+    }
+    if (failed) throw const _PublicLinks();
+  }
+
   late final unshare = _action('unshare', (
     ({String id, String? friend}) input,
   ) async {
@@ -285,6 +380,13 @@ class MaterialActions {
   });
 }
 
+class _PublicLinks extends MaterialProblem {
+  const _PublicLinks()
+    : super(
+        'Não foi possível confirmar a revogação de todos os links públicos.',
+      );
+}
+
 String materialMessage(Object error) => switch (error) {
   MaterialProblem(:final message) => message,
   FormatException() =>
@@ -299,6 +401,7 @@ String materialMessage(Object error) => switch (error) {
       'O Google negou o acesso ao Drive. Confira a conta e as permissões.',
     DriveIssue.missing =>
       'O link perdeu o acesso ou o PDF foi apagado do Drive.',
+    DriveIssue.trashed => 'O PDF foi movido para a lixeira do Drive.',
     DriveIssue.network =>
       'Não foi possível acessar o Drive. Confira a conexão e tente novamente.',
     DriveIssue.canceled => 'Envio cancelado. Você pode tentar de novo.',

@@ -4,8 +4,9 @@ typedef Json = Map<String, dynamic>;
 List<Json> rows(Object? value) => (value as List? ?? []).cast<Json>();
 
 class SocialError implements Exception {
-  const SocialError(this.message);
+  const SocialError(this.message, {this.rejected = false});
   final String message;
+  final bool rejected;
   @override
   String toString() => message;
 }
@@ -63,7 +64,10 @@ class Social {
               return ActionSuccess(result ?? const <String, dynamic>{});
             } on SocialError catch (e) {
               return ActionFailure(
-                RuleError(code: 'social', message: e.message),
+                RuleError(
+                  code: e.rejected ? 'rejected' : 'social',
+                  message: e.message,
+                ),
               );
             } on Exception {
               return const ActionFailure(
@@ -85,7 +89,7 @@ class Social {
       return value as Object;
     }
     if (result case ActionFailure(error: final RuleError error)) {
-      throw SocialError(error.message);
+      throw SocialError(error.message, rejected: error.code == 'rejected');
     }
     throw const SocialError('Não foi possível concluir. Tente de novo.');
   }
@@ -96,10 +100,11 @@ class Social {
   Future<List<Json>> rooms() async => rows(await call('my_rooms'));
 }
 
-SocialError rpcError(String code) => SocialError(switch (code) {
-  'limite_tentativas' => 'Limite de tentativas atingido. Tente mais tarde.',
-  'sala_cheia' => 'A sala já tem 10 participantes.',
-  'sala_indisponivel' => 'Sala indisponível. Confira o código.',
-  'limite_salas' => 'Encerre uma das suas salas antes de criar outra.',
-  _ => 'Não foi possível concluir. Confira os dados e tente novamente.',
-});
+SocialError rpcError(String code, {bool rejected = true}) =>
+    SocialError(switch (code) {
+      'limite_tentativas' => 'Limite de tentativas atingido. Tente mais tarde.',
+      'sala_cheia' => 'A sala já tem 10 participantes.',
+      'sala_indisponivel' => 'Sala indisponível. Confira o código.',
+      'limite_salas' => 'Encerre uma das suas salas antes de criar outra.',
+      _ => 'Não foi possível concluir. Confira os dados e tente novamente.',
+    }, rejected: rejected);

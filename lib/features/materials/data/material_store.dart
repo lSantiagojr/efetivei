@@ -12,7 +12,7 @@ class DriftMaterialStore implements MaterialStore {
     title: row.title,
     size: row.size,
     driveId: row.driveId,
-    owner: row.ownerId,
+    owner: row.ownerGoogleSub,
     pendingId: row.pendingDriveId,
     linkManaged: row.linkManaged,
   );
@@ -26,7 +26,7 @@ class DriftMaterialStore implements MaterialStore {
         t.title,
         t.size,
         t.driveId,
-        t.ownerId,
+        t.ownerGoogleSub,
         t.pendingDriveId,
         t.linkManaged,
       ])
@@ -39,7 +39,7 @@ class DriftMaterialStore implements MaterialStore {
             title: row.read(t.title)!,
             size: row.read(t.size)!,
             driveId: row.read(t.driveId),
-            owner: row.read(t.ownerId),
+            owner: row.read(t.ownerGoogleSub),
             pendingId: row.read(t.pendingDriveId),
             linkManaged: row.read(t.linkManaged)!,
           ),
@@ -88,10 +88,10 @@ class DriftMaterialStore implements MaterialStore {
   }
 
   @override
-  Future<void> pending(String id, String owner, String fileId) => _write(
+  Future<void> pending(String id, String owner, String? fileId) => _write(
     id,
     StudyMaterialsCompanion(
-      ownerId: Value(owner),
+      ownerGoogleSub: Value(owner),
       pendingDriveId: Value(fileId),
     ),
   );

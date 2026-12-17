@@ -5510,12 +5510,12 @@ class $StudyMaterialsTable extends StudyMaterials
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _ownerIdMeta = const VerificationMeta(
-    'ownerId',
+  static const VerificationMeta _ownerGoogleSubMeta = const VerificationMeta(
+    'ownerGoogleSub',
   );
   @override
-  late final GeneratedColumn<String> ownerId = GeneratedColumn<String>(
-    'owner_id',
+  late final GeneratedColumn<String> ownerGoogleSub = GeneratedColumn<String>(
+    'owner_google_sub',
     aliasedName,
     true,
     type: DriftSqlType.string,
@@ -5557,7 +5557,7 @@ class $StudyMaterialsTable extends StudyMaterials
     size,
     pdf,
     driveId,
-    ownerId,
+    ownerGoogleSub,
     pendingDriveId,
     linkManaged,
   ];
@@ -5622,10 +5622,13 @@ class $StudyMaterialsTable extends StudyMaterials
         driveId.isAcceptableOrUnknown(data['drive_id']!, _driveIdMeta),
       );
     }
-    if (data.containsKey('owner_id')) {
+    if (data.containsKey('owner_google_sub')) {
       context.handle(
-        _ownerIdMeta,
-        ownerId.isAcceptableOrUnknown(data['owner_id']!, _ownerIdMeta),
+        _ownerGoogleSubMeta,
+        ownerGoogleSub.isAcceptableOrUnknown(
+          data['owner_google_sub']!,
+          _ownerGoogleSubMeta,
+        ),
       );
     }
     if (data.containsKey('pending_drive_id')) {
@@ -5687,9 +5690,9 @@ class $StudyMaterialsTable extends StudyMaterials
         DriftSqlType.string,
         data['${effectivePrefix}drive_id'],
       ),
-      ownerId: attachedDatabase.typeMapping.read(
+      ownerGoogleSub: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}owner_id'],
+        data['${effectivePrefix}owner_google_sub'],
       ),
       pendingDriveId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -5717,7 +5720,7 @@ class MaterialRow extends DataClass implements Insertable<MaterialRow> {
   final int size;
   final Uint8List? pdf;
   final String? driveId;
-  final String? ownerId;
+  final String? ownerGoogleSub;
   final String? pendingDriveId;
   final bool linkManaged;
   const MaterialRow({
@@ -5729,7 +5732,7 @@ class MaterialRow extends DataClass implements Insertable<MaterialRow> {
     required this.size,
     this.pdf,
     this.driveId,
-    this.ownerId,
+    this.ownerGoogleSub,
     this.pendingDriveId,
     required this.linkManaged,
   });
@@ -5750,8 +5753,8 @@ class MaterialRow extends DataClass implements Insertable<MaterialRow> {
     if (!nullToAbsent || driveId != null) {
       map['drive_id'] = Variable<String>(driveId);
     }
-    if (!nullToAbsent || ownerId != null) {
-      map['owner_id'] = Variable<String>(ownerId);
+    if (!nullToAbsent || ownerGoogleSub != null) {
+      map['owner_google_sub'] = Variable<String>(ownerGoogleSub);
     }
     if (!nullToAbsent || pendingDriveId != null) {
       map['pending_drive_id'] = Variable<String>(pendingDriveId);
@@ -5774,9 +5777,9 @@ class MaterialRow extends DataClass implements Insertable<MaterialRow> {
       driveId: driveId == null && nullToAbsent
           ? const Value.absent()
           : Value(driveId),
-      ownerId: ownerId == null && nullToAbsent
+      ownerGoogleSub: ownerGoogleSub == null && nullToAbsent
           ? const Value.absent()
-          : Value(ownerId),
+          : Value(ownerGoogleSub),
       pendingDriveId: pendingDriveId == null && nullToAbsent
           ? const Value.absent()
           : Value(pendingDriveId),
@@ -5798,7 +5801,7 @@ class MaterialRow extends DataClass implements Insertable<MaterialRow> {
       size: serializer.fromJson<int>(json['size']),
       pdf: serializer.fromJson<Uint8List?>(json['pdf']),
       driveId: serializer.fromJson<String?>(json['driveId']),
-      ownerId: serializer.fromJson<String?>(json['ownerId']),
+      ownerGoogleSub: serializer.fromJson<String?>(json['ownerGoogleSub']),
       pendingDriveId: serializer.fromJson<String?>(json['pendingDriveId']),
       linkManaged: serializer.fromJson<bool>(json['linkManaged']),
     );
@@ -5815,7 +5818,7 @@ class MaterialRow extends DataClass implements Insertable<MaterialRow> {
       'size': serializer.toJson<int>(size),
       'pdf': serializer.toJson<Uint8List?>(pdf),
       'driveId': serializer.toJson<String?>(driveId),
-      'ownerId': serializer.toJson<String?>(ownerId),
+      'ownerGoogleSub': serializer.toJson<String?>(ownerGoogleSub),
       'pendingDriveId': serializer.toJson<String?>(pendingDriveId),
       'linkManaged': serializer.toJson<bool>(linkManaged),
     };
@@ -5830,7 +5833,7 @@ class MaterialRow extends DataClass implements Insertable<MaterialRow> {
     int? size,
     Value<Uint8List?> pdf = const Value.absent(),
     Value<String?> driveId = const Value.absent(),
-    Value<String?> ownerId = const Value.absent(),
+    Value<String?> ownerGoogleSub = const Value.absent(),
     Value<String?> pendingDriveId = const Value.absent(),
     bool? linkManaged,
   }) => MaterialRow(
@@ -5842,7 +5845,9 @@ class MaterialRow extends DataClass implements Insertable<MaterialRow> {
     size: size ?? this.size,
     pdf: pdf.present ? pdf.value : this.pdf,
     driveId: driveId.present ? driveId.value : this.driveId,
-    ownerId: ownerId.present ? ownerId.value : this.ownerId,
+    ownerGoogleSub: ownerGoogleSub.present
+        ? ownerGoogleSub.value
+        : this.ownerGoogleSub,
     pendingDriveId: pendingDriveId.present
         ? pendingDriveId.value
         : this.pendingDriveId,
@@ -5858,7 +5863,9 @@ class MaterialRow extends DataClass implements Insertable<MaterialRow> {
       size: data.size.present ? data.size.value : this.size,
       pdf: data.pdf.present ? data.pdf.value : this.pdf,
       driveId: data.driveId.present ? data.driveId.value : this.driveId,
-      ownerId: data.ownerId.present ? data.ownerId.value : this.ownerId,
+      ownerGoogleSub: data.ownerGoogleSub.present
+          ? data.ownerGoogleSub.value
+          : this.ownerGoogleSub,
       pendingDriveId: data.pendingDriveId.present
           ? data.pendingDriveId.value
           : this.pendingDriveId,
@@ -5879,7 +5886,7 @@ class MaterialRow extends DataClass implements Insertable<MaterialRow> {
           ..write('size: $size, ')
           ..write('pdf: $pdf, ')
           ..write('driveId: $driveId, ')
-          ..write('ownerId: $ownerId, ')
+          ..write('ownerGoogleSub: $ownerGoogleSub, ')
           ..write('pendingDriveId: $pendingDriveId, ')
           ..write('linkManaged: $linkManaged')
           ..write(')'))
@@ -5896,7 +5903,7 @@ class MaterialRow extends DataClass implements Insertable<MaterialRow> {
     size,
     $driftBlobEquality.hash(pdf),
     driveId,
-    ownerId,
+    ownerGoogleSub,
     pendingDriveId,
     linkManaged,
   );
@@ -5912,7 +5919,7 @@ class MaterialRow extends DataClass implements Insertable<MaterialRow> {
           other.size == this.size &&
           $driftBlobEquality.equals(other.pdf, this.pdf) &&
           other.driveId == this.driveId &&
-          other.ownerId == this.ownerId &&
+          other.ownerGoogleSub == this.ownerGoogleSub &&
           other.pendingDriveId == this.pendingDriveId &&
           other.linkManaged == this.linkManaged);
 }
@@ -5926,7 +5933,7 @@ class StudyMaterialsCompanion extends UpdateCompanion<MaterialRow> {
   final Value<int> size;
   final Value<Uint8List?> pdf;
   final Value<String?> driveId;
-  final Value<String?> ownerId;
+  final Value<String?> ownerGoogleSub;
   final Value<String?> pendingDriveId;
   final Value<bool> linkManaged;
   final Value<int> rowid;
@@ -5939,7 +5946,7 @@ class StudyMaterialsCompanion extends UpdateCompanion<MaterialRow> {
     this.size = const Value.absent(),
     this.pdf = const Value.absent(),
     this.driveId = const Value.absent(),
-    this.ownerId = const Value.absent(),
+    this.ownerGoogleSub = const Value.absent(),
     this.pendingDriveId = const Value.absent(),
     this.linkManaged = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -5953,7 +5960,7 @@ class StudyMaterialsCompanion extends UpdateCompanion<MaterialRow> {
     required int size,
     this.pdf = const Value.absent(),
     this.driveId = const Value.absent(),
-    this.ownerId = const Value.absent(),
+    this.ownerGoogleSub = const Value.absent(),
     this.pendingDriveId = const Value.absent(),
     this.linkManaged = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -5968,7 +5975,7 @@ class StudyMaterialsCompanion extends UpdateCompanion<MaterialRow> {
     Expression<int>? size,
     Expression<Uint8List>? pdf,
     Expression<String>? driveId,
-    Expression<String>? ownerId,
+    Expression<String>? ownerGoogleSub,
     Expression<String>? pendingDriveId,
     Expression<bool>? linkManaged,
     Expression<int>? rowid,
@@ -5982,7 +5989,7 @@ class StudyMaterialsCompanion extends UpdateCompanion<MaterialRow> {
       if (size != null) 'size': size,
       if (pdf != null) 'pdf': pdf,
       if (driveId != null) 'drive_id': driveId,
-      if (ownerId != null) 'owner_id': ownerId,
+      if (ownerGoogleSub != null) 'owner_google_sub': ownerGoogleSub,
       if (pendingDriveId != null) 'pending_drive_id': pendingDriveId,
       if (linkManaged != null) 'link_managed': linkManaged,
       if (rowid != null) 'rowid': rowid,
@@ -5998,7 +6005,7 @@ class StudyMaterialsCompanion extends UpdateCompanion<MaterialRow> {
     Value<int>? size,
     Value<Uint8List?>? pdf,
     Value<String?>? driveId,
-    Value<String?>? ownerId,
+    Value<String?>? ownerGoogleSub,
     Value<String?>? pendingDriveId,
     Value<bool>? linkManaged,
     Value<int>? rowid,
@@ -6012,7 +6019,7 @@ class StudyMaterialsCompanion extends UpdateCompanion<MaterialRow> {
       size: size ?? this.size,
       pdf: pdf ?? this.pdf,
       driveId: driveId ?? this.driveId,
-      ownerId: ownerId ?? this.ownerId,
+      ownerGoogleSub: ownerGoogleSub ?? this.ownerGoogleSub,
       pendingDriveId: pendingDriveId ?? this.pendingDriveId,
       linkManaged: linkManaged ?? this.linkManaged,
       rowid: rowid ?? this.rowid,
@@ -6046,8 +6053,8 @@ class StudyMaterialsCompanion extends UpdateCompanion<MaterialRow> {
     if (driveId.present) {
       map['drive_id'] = Variable<String>(driveId.value);
     }
-    if (ownerId.present) {
-      map['owner_id'] = Variable<String>(ownerId.value);
+    if (ownerGoogleSub.present) {
+      map['owner_google_sub'] = Variable<String>(ownerGoogleSub.value);
     }
     if (pendingDriveId.present) {
       map['pending_drive_id'] = Variable<String>(pendingDriveId.value);
@@ -6072,7 +6079,7 @@ class StudyMaterialsCompanion extends UpdateCompanion<MaterialRow> {
           ..write('size: $size, ')
           ..write('pdf: $pdf, ')
           ..write('driveId: $driveId, ')
-          ..write('ownerId: $ownerId, ')
+          ..write('ownerGoogleSub: $ownerGoogleSub, ')
           ..write('pendingDriveId: $pendingDriveId, ')
           ..write('linkManaged: $linkManaged, ')
           ..write('rowid: $rowid')
@@ -10043,7 +10050,7 @@ typedef $$StudyMaterialsTableCreateCompanionBuilder =
       required int size,
       Value<Uint8List?> pdf,
       Value<String?> driveId,
-      Value<String?> ownerId,
+      Value<String?> ownerGoogleSub,
       Value<String?> pendingDriveId,
       Value<bool> linkManaged,
       Value<int> rowid,
@@ -10058,7 +10065,7 @@ typedef $$StudyMaterialsTableUpdateCompanionBuilder =
       Value<int> size,
       Value<Uint8List?> pdf,
       Value<String?> driveId,
-      Value<String?> ownerId,
+      Value<String?> ownerGoogleSub,
       Value<String?> pendingDriveId,
       Value<bool> linkManaged,
       Value<int> rowid,
@@ -10113,8 +10120,8 @@ class $$StudyMaterialsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get ownerId => $composableBuilder(
-    column: $table.ownerId,
+  ColumnFilters<String> get ownerGoogleSub => $composableBuilder(
+    column: $table.ownerGoogleSub,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10178,8 +10185,8 @@ class $$StudyMaterialsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get ownerId => $composableBuilder(
-    column: $table.ownerId,
+  ColumnOrderings<String> get ownerGoogleSub => $composableBuilder(
+    column: $table.ownerGoogleSub,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -10227,8 +10234,10 @@ class $$StudyMaterialsTableAnnotationComposer
   GeneratedColumn<String> get driveId =>
       $composableBuilder(column: $table.driveId, builder: (column) => column);
 
-  GeneratedColumn<String> get ownerId =>
-      $composableBuilder(column: $table.ownerId, builder: (column) => column);
+  GeneratedColumn<String> get ownerGoogleSub => $composableBuilder(
+    column: $table.ownerGoogleSub,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get pendingDriveId => $composableBuilder(
     column: $table.pendingDriveId,
@@ -10282,7 +10291,7 @@ class $$StudyMaterialsTableTableManager
                 Value<int> size = const Value.absent(),
                 Value<Uint8List?> pdf = const Value.absent(),
                 Value<String?> driveId = const Value.absent(),
-                Value<String?> ownerId = const Value.absent(),
+                Value<String?> ownerGoogleSub = const Value.absent(),
                 Value<String?> pendingDriveId = const Value.absent(),
                 Value<bool> linkManaged = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -10295,7 +10304,7 @@ class $$StudyMaterialsTableTableManager
                 size: size,
                 pdf: pdf,
                 driveId: driveId,
-                ownerId: ownerId,
+                ownerGoogleSub: ownerGoogleSub,
                 pendingDriveId: pendingDriveId,
                 linkManaged: linkManaged,
                 rowid: rowid,
@@ -10310,7 +10319,7 @@ class $$StudyMaterialsTableTableManager
                 required int size,
                 Value<Uint8List?> pdf = const Value.absent(),
                 Value<String?> driveId = const Value.absent(),
-                Value<String?> ownerId = const Value.absent(),
+                Value<String?> ownerGoogleSub = const Value.absent(),
                 Value<String?> pendingDriveId = const Value.absent(),
                 Value<bool> linkManaged = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -10323,7 +10332,7 @@ class $$StudyMaterialsTableTableManager
                 size: size,
                 pdf: pdf,
                 driveId: driveId,
-                ownerId: ownerId,
+                ownerGoogleSub: ownerGoogleSub,
                 pendingDriveId: pendingDriveId,
                 linkManaged: linkManaged,
                 rowid: rowid,

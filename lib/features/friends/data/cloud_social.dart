@@ -29,7 +29,7 @@ class CloudSocial implements SocialServer {
       if (e.message.contains('Exception') || e.code == '503') {
         throw const SocialError(Social.offline);
       }
-      throw rpcError(e.message);
+      throw rpcError(e.message, rejected: e.code == 'P0001');
     }
   }
 

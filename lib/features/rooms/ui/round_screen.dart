@@ -80,9 +80,8 @@ class _RoundState extends State<RoundScreen> {
   ]);
   Widget essay(Json e) {
     final live = e['mode'] == 'live', theme = e['theme'];
-    final end = DateTime.tryParse(e['ends_at'] ?? e['deadline'] ?? '');
+    final end = DateTime.tryParse(e[live ? 'ends_at' : 'deadline'] ?? '');
     final start = DateTime.tryParse(e['started_at'] ?? '');
-    final offset = widget.session.now().difference(round.now);
     return panel([
       section(context, live ? 'Redação ao vivo' : 'Redação antecipada'),
       Text('${e['minutes']} min · Foto só neste aparelho'),
@@ -113,8 +112,8 @@ class _RoundState extends State<RoundScreen> {
       else ...[
         Text(theme),
         button('Abrir redação', () async {
-          if (paper == null &&
-              !live &&
+          if (!live &&
+              bank.essayStart == null &&
               !await confirm(
                 context,
                 'Iniciar redação?',
@@ -124,6 +123,11 @@ class _RoundState extends State<RoundScreen> {
             return;
           }
           if (!mounted) return;
+          final started = live
+              ? start ?? round.now
+              : await bank.beginEssay(round.now);
+          if (!mounted) return;
+          final offset = widget.session.now().difference(round.now);
           paper ??= Room(
             round.state!['name'],
             widget.session.now(),
@@ -133,11 +137,7 @@ class _RoundState extends State<RoundScreen> {
             minutes: e['minutes'],
             deadline: live ? null : end?.add(offset),
           );
-          final view = roomEssayView(
-            paper!,
-            theme,
-            live && start != null ? start.add(offset) : widget.session.now(),
-          );
+          final view = roomEssayView(paper!, theme, started.add(offset));
           if (view != null) {
             await showScreen<void>(context, view);
           } else if (mounted) {

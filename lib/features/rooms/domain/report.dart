@@ -11,7 +11,8 @@ class RoomReport {
   List<Json> get ranking =>
       rows(data['ranking']).toList()
         ..sort((a, b) => (a['rank'] as int).compareTo(b['rank']));
-  Json get me => data['me'];
+  bool get cancelled => data['me'] == null;
+  Json get me => data['me'] as Json? ?? const {};
   Json? answer(Json person, Json q) =>
       rows(person['answers'])
           .where((a) => a['position'] == q['position'])

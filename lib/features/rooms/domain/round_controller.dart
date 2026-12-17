@@ -9,7 +9,8 @@ abstract interface class RoundBank {
   void remember(Json values);
   Future<int> record(List<Json> questions, List<Json> answers);
   Future<List<Json>> batch(int size);
-  void sent(List<Json> batch);
+  Future<void> reserve(List<Json> batch);
+  Future<void> release(List<Json> batch);
 }
 
 class RoundController {
@@ -75,6 +76,9 @@ class RoundController {
   DateTime get now =>
       _server == null ? clock() : _server!.add(clock().difference(_at!));
   int? get left {
+    if (state?['phase'] == 'reveal' && state?['queued_questions'] == 0) {
+      return null;
+    }
     final deadline = state?['deadline'];
     if (deadline == null) return null;
     return max(
@@ -157,7 +161,9 @@ class RoundController {
         if (closed) return;
         result = report;
         _timer?.cancel();
-        await save(rows(report['questions']), rows(report['me']['answers']));
+        if (report['me'] case final Json me) {
+          await save(rows(report['questions']), rows(me['answers']));
+        }
         return;
       }
       notifyListeners();
@@ -201,6 +207,7 @@ class RoundController {
     if (busy || closed || offline || !host || needsPlan) return;
     busy = true;
     notifyListeners();
+    List<Json>? reserved;
     try {
       final list = await bank.batch(size);
       if (closed) return;
@@ -210,13 +217,19 @@ class RoundController {
           'Questões insuficientes. Selecione mais matérias ou reduza a quantidade.',
         );
       }
+      await bank.reserve(list);
+      if (closed) {
+        await bank.release(list);
+        return;
+      }
+      reserved = list;
       await rpc(total == null ? 'start_room' : 'add_questions', {
         'questions': list,
       });
-      bank.sent(list);
       error = null;
       unawaited(refresh());
     } on SocialError catch (e) {
+      if (e.rejected && reserved != null) await bank.release(reserved);
       fail(e);
     } finally {
       busy = false;

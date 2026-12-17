@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:efetivei/features/friends/domain/social.dart';
 import 'package:efetivei/features/friends/ui/friends_screen.dart';
@@ -24,7 +25,9 @@ void main() {
   ) async {
     final server = _Inbox();
     await tester.pumpWidget(
-      MaterialApp(home: FriendsScreen(Social(server, 'a'))),
+      ProviderScope(
+        child: MaterialApp(home: FriendsScreen(Social(server, 'a'))),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'abcd2345');

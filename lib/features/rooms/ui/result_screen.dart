@@ -79,6 +79,12 @@ class _ResultState extends State<ResultScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (report.cancelled) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Resultado')),
+        body: page([notice('Sala cancelada')]),
+      );
+    }
     final data = report.data,
         me = report.me,
         ranking = report.ranking,
