@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -6,7 +8,7 @@ plugins {
 
 // A chave de publicação fica fora do git, em android/key.properties.
 // Sem esse arquivo, o build de release usa a chave de testes (debug).
-val keyProperties = java.util.Properties().apply {
+val keyProperties = Properties().apply {
     val file = rootProject.file("key.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
