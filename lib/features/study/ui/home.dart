@@ -204,9 +204,10 @@ class _HomeState extends State<_Home> {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      c.colors.scrim.withValues(alpha: .62),
-                      c.colors.scrim.withValues(alpha: .32),
+                      c.colors.scrim.withValues(alpha: .38),
+                      c.colors.scrim.withValues(alpha: 0),
                     ],
+                    stops: const [0, .62],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -220,6 +221,9 @@ class _HomeState extends State<_Home> {
                         voice.context,
                         style: c.tt.bodyMedium?.copyWith(
                           color: Illustration.white,
+                          shadows: const [
+                            Shadow(color: Color(0x99000000), blurRadius: 6),
+                          ],
                         ),
                       ),
                   ],
