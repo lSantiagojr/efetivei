@@ -5,12 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/adaptive_layout.dart';
 import '../../../app/theme/motion.dart';
 import '../../../app/theme/ritmo_tokens.dart';
-import '../../../app/widgets/app_panel.dart';
 import '../../../app/widgets/option_tile.dart';
 import '../../../app/widgets/smooth_progress.dart';
 
 import '../../../core/actions/actions.dart';
 import '../../questions/data/practice_store.dart';
+import '../../questions/ui/question_map.dart';
 import '../../study/ui/study_scope.dart';
 import '../domain/mock_exam.dart';
 import 'mock_format.dart';
@@ -309,10 +309,26 @@ class _MockExamScreenState extends State<MockExamScreen>
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (c) => _NumberGrid(
-        answers: _answers,
-        entries: widget.session.entries,
-        current: _index,
+      builder: (c) => QuestionMap(
+        states: [
+          for (final (i, answer) in _answers.indexed)
+            if (widget.session.entries[i].item.annulled)
+              QuestionMapState.annulled
+            else if (answer.selected == null)
+              QuestionMapState.blank
+            else if (answer.guessed)
+              QuestionMapState.guessed
+            else
+              QuestionMapState.answered,
+        ],
+        currentIndex: _index,
+        legend: const [
+          QuestionMapState.answered,
+          QuestionMapState.guessed,
+          QuestionMapState.blank,
+          QuestionMapState.annulled,
+        ],
+        onSelect: (index) => Navigator.pop(c, index),
       ),
     );
     if (picked != null && mounted) _go(picked);
@@ -491,116 +507,4 @@ class _MockExamScreenState extends State<MockExamScreen>
       child: Text(text),
     ),
   );
-}
-
-class _NumberGrid extends StatelessWidget {
-  const _NumberGrid({
-    required this.answers,
-    required this.entries,
-    required this.current,
-  });
-  final List<_Answer> answers;
-  final List<MockEntry> entries;
-  final int current;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context), scheme = theme.colorScheme;
-    Widget legend(IconData icon, String text) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 16),
-        const SizedBox(width: 4),
-        Flexible(child: Text(text)),
-      ],
-    );
-    return SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(
-          RitmoTokens.pageInset,
-          0,
-          RitmoTokens.pageInset,
-          20,
-        ),
-        children: [
-          Text('Questões', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 14,
-            runSpacing: 4,
-            children: [
-              legend(Icons.check, 'Respondida'),
-              legend(Icons.help_outline, 'Chute'),
-              legend(Icons.crop_square, 'Em branco'),
-              legend(Icons.block, 'Anulada'),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final (i, a) in answers.indexed)
-                _tile(context, scheme, theme, i, a),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _tile(
-    BuildContext context,
-    ColorScheme scheme,
-    ThemeData theme,
-    int i,
-    _Answer a,
-  ) {
-    final annulled = entries[i].item.annulled;
-    final (icon, state, color) = annulled
-        ? (Icons.block, 'anulada', scheme.surfaceContainerHighest)
-        : a.selected == null
-        ? (Icons.crop_square, 'em branco', scheme.surface)
-        : a.guessed
-        ? (Icons.help_outline, 'chute', scheme.tertiaryContainer)
-        : (Icons.check, 'respondida', scheme.primaryContainer);
-    void open() => Navigator.pop(context, i);
-
-    return Semantics(
-      button: true,
-      label: 'Questão ${i + 1}, $state${i == current ? ', atual' : ''}',
-      excludeSemantics: true,
-      onTap: open,
-      child: IntrinsicWidth(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: RitmoTokens.minimumTapSize,
-          ),
-          child: AppPanel(
-            padding: const EdgeInsets.all(4),
-            margin: EdgeInsets.zero,
-            radius: RitmoTokens.actionRadius,
-            color: color,
-            borderColor: i == current ? scheme.primary : scheme.outlineVariant,
-            borderWidth: i == current ? 3 : 1,
-            onTap: open,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: RitmoTokens.minimumTapSize - 8,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('${i + 1}', style: theme.textTheme.labelLarge),
-                  Icon(icon, size: 14),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

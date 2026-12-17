@@ -19,6 +19,9 @@ import '../../planner/domain/study_activity.dart';
 import '../../planner/domain/study_insights.dart';
 import '../../questions/data/practice_store.dart';
 import '../../questions/domain/practice_queue.dart';
+import '../../questions/domain/question_round.dart';
+import '../../questions/ui/content_picker.dart';
+import '../../questions/ui/question_player.dart';
 
 import 'dart:math';
 

@@ -32,6 +32,67 @@ void main() {
     expect(queue.rows.single.id, 'a');
   });
 
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'assunto estrito vazio a 320 dp e texto 2x em ${brightness.name}',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 650);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final registry = ActionRegistry();
+        final now = DateTime.utc(2026);
+        final session = Session(registry, () => now, Random(1), () {});
+        registry.register(
+          AppAction<bool, PracticeSnapshot>(
+            name: 'practice.open',
+            validate: (_) => const [],
+            execute: (_) => ActionSuccess(
+              PracticeSnapshot([
+                PracticeQuestion(
+                  id: 'outra',
+                  createdAt: now,
+                  updatedAt: now,
+                  subjectKey: 'pt',
+                  subjectLabel: 'Português',
+                  topic: 'Regência',
+                  bookmarked: false,
+                  payload: '{}',
+                ),
+              ], []),
+            ),
+          ),
+        );
+        await tester.pumpWidget(
+          StudyScope(
+            session: session,
+            child: MaterialApp(
+              theme: ThemeData(brightness: brightness),
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(2)),
+                child: child!,
+              ),
+              home: const BankPracticeScreen(
+                strictTopic: true,
+                initialSubject: 'pt',
+                initialTopic: 'Crase',
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final start = find.widgetWithText(FilledButton, 'Começar');
+        expect(tester.widget<FilledButton>(start).onPressed, isNull);
+        expect(tester.getSize(start).height, greaterThanOrEqualTo(48));
+        expect(
+          find.textContaining('Ainda não há questões deste assunto'),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets('treino mostra o texto e só corrige após confirmar uma vez', (
     tester,
   ) async {
@@ -64,6 +125,7 @@ void main() {
       }),
     );
     final submissions = <PracticeSubmission>[];
+    final deliveries = <List<PracticeSubmission>>[];
     registry.register(
       AppAction<bool, PracticeSnapshot>(
         name: 'practice.open',
@@ -78,6 +140,18 @@ void main() {
         execute: (input) async {
           submissions.add(input);
           return ActionSuccess(input.choice == 'E');
+        },
+      ),
+    );
+    registry.register(
+      AppAction<List<PracticeSubmission>, List<bool>>(
+        name: 'practice.submit_round',
+        validate: (_) => const [],
+        execute: (answers) async {
+          deliveries.add(answers);
+          return ActionSuccess([
+            for (final answer in answers) answer.choice == 'E',
+          ]);
         },
       ),
     );
@@ -107,8 +181,35 @@ void main() {
     expect(submissions.single.questionId, question.id);
     expect(find.text('Resposta correta'), findsOneWidget);
     expect(find.text('Escreve-se a pé.'), findsOneWidget);
-    await tester.tap(find.text('Ver resultado'));
+    await tester.tap(find.text('Próxima'));
     await tester.pumpAndSettle();
+    expect(find.text('1 de 1 acertos'), findsOneWidget);
+    await tester.tap(find.text('Mais 10 destas'));
+    await tester.pumpAndSettle();
+    expect(submissions, hasLength(1));
+    await tester.tap(find.text('Errado'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirmar resposta'));
+    await tester.pumpAndSettle();
+    expect(submissions, hasLength(2));
+    expect(submissions.map((attempt) => attempt.id).toSet(), hasLength(2));
+    await tester.tap(find.text('Próxima'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Trocar conteúdo'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Corrigir no final'), 120);
+    await tester.tap(find.text('Corrigir no final'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Começar · 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Errado'));
+    await tester.pumpAndSettle();
+    expect(find.text('Escreve-se a pé.'), findsNothing);
+    expect(deliveries, isEmpty);
+    await tester.tap(find.text('Próxima'));
+    await tester.pumpAndSettle();
+    expect(submissions, hasLength(2));
+    expect(deliveries.single.single.choice, 'E');
     expect(find.text('1 de 1 acertos'), findsOneWidget);
   });
 }

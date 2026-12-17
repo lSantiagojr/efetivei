@@ -1,0 +1,505 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme/adaptive_layout.dart';
+import '../../../app/theme/ritmo_tokens.dart';
+import '../../../app/widgets/app_panel.dart';
+import '../../../app/widgets/option_tile.dart';
+import '../../mock/ui/mock_format.dart' show formatClock;
+import '../../mock/ui/widgets/question_view.dart';
+import '../domain/question_round.dart';
+import 'question_map.dart';
+import 'round_ending.dart';
+
+enum RoundNext { retryIncorrect, more, changeContent }
+
+class QuestionPlayerScreen extends StatefulWidget {
+  const QuestionPlayerScreen({
+    super.key,
+    required this.round,
+    required this.clock,
+    required this.saveAnswer,
+    required this.submitAnswers,
+    this.firstName,
+    this.avatar,
+    this.isFavorite,
+    this.setFavorite,
+  });
+
+  final QuestionRound round;
+  final DateTime Function() clock;
+  final Future<bool?> Function(RoundAnswer) saveAnswer;
+  final Future<List<bool>?> Function(List<RoundAnswer>) submitAnswers;
+  final String? firstName;
+  final ImageProvider? avatar;
+  final bool Function(String)? isFavorite;
+  final Future<bool> Function(String, bool)? setFavorite;
+
+  @override
+  State<QuestionPlayerScreen> createState() => _QuestionPlayerScreenState();
+}
+
+class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
+  final _scroll = ScrollController();
+  final _favorites = <String, bool>{};
+  Timer? _timer;
+  Route<dynamic>? _overlay;
+  bool _saving = false, _submitting = false, _finished = false;
+  bool _expired = false, _changingFavorite = false;
+  int? _remaining;
+
+  QuestionRound get _round => widget.round;
+  bool get _immediate => _round.mode == CorrectionMode.immediate;
+  bool get _locked => _saving || _submitting;
+
+  @override
+  void initState() {
+    super.initState();
+    _remaining = _round.remainingSeconds(widget.clock());
+    if (_remaining != null) {
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) => _checkTime());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _checkTime();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  bool _checkTime() {
+    if (_submitting || _finished) return false;
+    final remaining = _round.remainingSeconds(widget.clock());
+    if (remaining != _remaining) setState(() => _remaining = remaining);
+    if (remaining != 0) return true;
+    _expired = true;
+    final overlay = _overlay;
+    if (overlay != null && overlay.isActive) {
+      Navigator.of(context).removeRoute(overlay);
+    }
+    unawaited(_deliver());
+    return false;
+  }
+
+  void _go(int index) {
+    if (_locked || !_checkTime()) return;
+    setState(() => _round.visit(index));
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  void _next() {
+    if (_round.index + 1 < _round.entries.length) {
+      _go(_round.index + 1);
+    } else {
+      _askDelivery();
+    }
+  }
+
+  Future<void> _confirm() async {
+    final entry = _round.current;
+    final answer = entry.answer;
+    if (_locked || answer == null || entry.correct != null) return;
+    setState(() => _saving = true);
+    final correct = await widget.saveAnswer(answer);
+    if (!mounted) return;
+    setState(() {
+      entry.correct = correct;
+      _saving = false;
+    });
+    if (correct == null) _message('A resposta não foi salva. Tente novamente.');
+  }
+
+  Future<void> _askDelivery() async {
+    if (_locked || _overlay != null || _finished) return;
+    if (!_checkTime()) return;
+    final open = _round.open;
+    if (open.isNotEmpty) {
+      _go(open.first);
+      final deliver = await _dialog(
+        title: open.length == 1
+            ? 'Falta 1 questão'
+            : 'Faltam ${open.length} questões',
+        message: _immediate
+            ? 'Você está na primeira questão sem confirmação.'
+            : 'Você está na primeira questão em branco.',
+        cancel: 'Continuar respondendo',
+        confirm: 'Entregar mesmo assim',
+      );
+      if (!mounted || !deliver || !_checkTime()) return;
+    }
+    await _deliver();
+  }
+
+  Future<void> _deliver() async {
+    if (_saving || _finished) return;
+    _timer?.cancel();
+    if (!_immediate) {
+      setState(() {
+        _saving = true;
+        _submitting = true;
+      });
+      final drafts = _round.drafts;
+      final results = drafts.isEmpty
+          ? const <bool>[]
+          : await widget.submitAnswers([
+              for (final entry in drafts) entry.answer!,
+            ]);
+      if (!mounted) return;
+      if (results == null || results.length != drafts.length) {
+        setState(() => _saving = false);
+        return;
+      }
+      for (final (i, correct) in results.indexed) {
+        drafts[i].correct = correct;
+      }
+    }
+    setState(() {
+      _saving = false;
+      _finished = true;
+    });
+  }
+
+  Future<bool> _dialog({
+    required String title,
+    required String message,
+    required String cancel,
+    required String confirm,
+  }) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        _overlay = ModalRoute.of(context);
+        return AlertDialog(
+          scrollable: true,
+          title: Text(title),
+          content: Text(message),
+          actions: [
+            TextButton(
+              style: _touch,
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(cancel),
+            ),
+            TextButton(
+              style: _touch,
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(confirm),
+            ),
+          ],
+        );
+      },
+    );
+    _overlay = null;
+    return result ?? false;
+  }
+
+  Future<void> _exit() async {
+    if (_saving || _overlay != null) return;
+    if (_finished) {
+      Navigator.pop(context);
+      return;
+    }
+    final exit = await _dialog(
+      title: 'Sair da rodada?',
+      message: _immediate ? 'As respostas confirmadas ficam no histórico.' : 'A rodada será encerrada. As respostas precisam ser entregues para entrar no histórico.',
+      cancel: 'Continuar rodada',
+      confirm: 'Sair da rodada',
+    );
+    if (mounted && exit) Navigator.pop(context);
+  }
+
+  void _message(String text) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+
+  QuestionMapState _state(RoundEntry entry) {
+    if (entry.marked) return QuestionMapState.review;
+    if (entry.choice != null) return QuestionMapState.answered;
+    if (entry.skipped) return QuestionMapState.skipped;
+    return QuestionMapState.unseen;
+  }
+
+  Future<void> _showMap() async {
+    if (!_checkTime()) return;
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) {
+        _overlay = ModalRoute.of(context);
+        return QuestionMap(
+          states: _round.entries.map(_state).toList(),
+          currentIndex: _round.index,
+          onSelect: (index) => Navigator.pop(context, index),
+        );
+      },
+    );
+    _overlay = null;
+    if (mounted && selected != null) _go(selected);
+  }
+
+  Future<void> _favorite(String id, bool enabled) async {
+    setState(() => _changingFavorite = true);
+    final saved = await widget.setFavorite!(id, enabled);
+    if (!mounted) return;
+    setState(() {
+      _changingFavorite = false;
+      if (saved) _favorites[id] = enabled;
+    });
+    if (!saved) _message('Não foi possível salvar a favorita.');
+  }
+
+  static const _touch = ButtonStyle(
+    minimumSize: WidgetStatePropertyAll(Size(48, 48)),
+    visualDensity: VisualDensity.standard,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    if (_finished) return _result(context);
+    final entry = _round.current;
+    final question = entry.question;
+    final favorite =
+        _favorites[question.id] ?? widget.isFavorite?.call(question.id);
+    final details = question.details;
+    final options = (details['options'] as Map).cast<String, String>();
+    final answer = details['answer'] as String;
+    final corrected = entry.correct != null;
+    return PopScope<RoundNext>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _exit();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: BackButton(onPressed: _exit),
+          title: questionTitle(_round.index + 1, _round.entries.length),
+          actions: [
+            IconButton(
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              tooltip: 'Mapa de questões',
+              onPressed: _locked ? null : _showMap,
+              icon: const Icon(Icons.grid_view_outlined),
+            ),
+          ],
+        ),
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: RitmoTokens.pageInset,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_submitting && !_saving) ...[
+                  Semantics(
+                    liveRegion: true,
+                    child: const Text('A entrega não foi salva.'),
+                  ),
+                  FilledButton(
+                    style: _touch,
+                    onPressed: _deliver,
+                    child: const Text('Tentar entregar de novo'),
+                  ),
+                ],
+                QuestionNavigationBar(
+                  onPrevious: _locked || _round.index == 0
+                      ? null
+                      : () => _go(_round.index - 1),
+                  onNext: _locked ? null : _next,
+                ),
+              ],
+            ),
+          ),
+        ),
+        body: SafeArea(
+          bottom: false,
+          child: _list(
+            controller: _scroll,
+            children: [
+              if (_remaining case final int seconds)
+                Text('Tempo restante · ${formatClock(seconds)}'),
+              Text('${question.subjectLabel} · ${question.topic}'),
+              Wrap(
+                spacing: 4,
+                children: [
+                  IconButton(
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    tooltip: entry.marked
+                        ? 'Remover marca de revisão'
+                        : 'Marcar para revisar',
+                    isSelected: entry.marked,
+                    onPressed: _locked
+                        ? null
+                        : () {
+                            if (_checkTime()) {
+                              setState(() => entry.marked = !entry.marked);
+                            }
+                          },
+                    icon: const Icon(Icons.flag_outlined),
+                    selectedIcon: const Icon(Icons.flag),
+                  ),
+                  if (favorite != null && widget.setFavorite != null)
+                    IconButton(
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
+                      tooltip: favorite
+                          ? 'Remover favorita'
+                          : 'Favoritar questão',
+                      onPressed: _changingFavorite || _locked
+                          ? null
+                          : () => _favorite(question.id, !favorite),
+                      icon: Icon(favorite ? Icons.star : Icons.star_border),
+                    ),
+                  if (entry.choice == null)
+                    TextButton(
+                      style: _touch,
+                      onPressed: _locked
+                          ? null
+                          : () {
+                              setState(() => entry.skipped = true);
+                              _next();
+                            },
+                      child: const Text('Pular'),
+                    ),
+                ],
+              ),
+              if (details['style'] case final String style)
+                Text('Estilo $style'),
+              if (details['notice'] case final String notice) Text(notice),
+              QuestionView(details: details),
+              const SizedBox(height: 16),
+              for (final option in options.entries)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: OptionTile(
+                    leading: Text(option.key),
+                    state: switch ((
+                      corrected,
+                      option.key == entry.choice,
+                      option.key == answer,
+                    )) {
+                      (true, _, true) => OptionState.correct,
+                      (true, true, false) => OptionState.incorrect,
+                      (false, true, _) => OptionState.selected,
+                      _ => OptionState.neutral,
+                    },
+                    onTap: corrected || _locked
+                        ? null
+                        : () {
+                            if (_checkTime()) {
+                              setState(() => entry.choice = option.key);
+                            }
+                          },
+                    child: Text(option.value),
+                  ),
+                ),
+              if (corrected)
+                AppPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        entry.correct!
+                            ? 'Resposta correta'
+                            : 'Resposta incorreta',
+                      ),
+                      Text('Gabarito · $answer — ${options[answer]}'),
+                      if (details['explanation'] case final String explanation)
+                        Text(explanation),
+                    ],
+                  ),
+                )
+              else if (_immediate)
+                FilledButton(
+                  style: _touch,
+                  onPressed: entry.choice == null || _locked ? null : _confirm,
+                  child: Text(_saving ? 'Salvando…' : 'Confirmar resposta'),
+                ),
+              if (!_submitting || _saving)
+                TextButton(
+                  style: _touch,
+                  onPressed: _saving ? null : _askDelivery,
+                  child: Text(_submitting ? 'Entregando…' : 'Entregar rodada'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _list({
+    required List<Widget> children,
+    ScrollController? controller,
+  }) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 620),
+      child: ListView(
+        controller: controller,
+        padding: const EdgeInsets.all(RitmoTokens.pageInset),
+        children: children,
+      ),
+    ),
+  );
+
+  Widget _result(BuildContext context) {
+    final scores = _round.subjectScores;
+    final best = scores.first;
+    final improve = scores.last;
+    final hasBest = best.correct > 0;
+    final hasImprove = improve.correct < improve.total;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Resultado')),
+      body: SafeArea(
+        child: _list(
+          children: [
+            RoundEnding(
+              correct: _round.correct,
+              total: _round.entries.length,
+              firstName: widget.firstName,
+              avatar: widget.avatar,
+            ),
+            if (_expired) const Text('O tempo acabou.'),
+            const SizedBox(height: 12),
+            Text('Por matéria', style: Theme.of(context).textTheme.titleMedium),
+            for (final score in scores)
+              Text('${score.label} · ${score.correct} de ${score.total}'),
+            if (hasBest) Text('Melhor desempenho · ${best.label}'),
+            if (hasImprove) Text('A melhorar · ${improve.label}'),
+            const SizedBox(height: 12),
+            if (_round.incorrectIds.isNotEmpty)
+              FilledButton(
+                style: _touch,
+                onPressed: () =>
+                    Navigator.pop(context, RoundNext.retryIncorrect),
+                child: const Text('Refazer as que errei'),
+              ),
+            OutlinedButton(
+              style: _touch,
+              onPressed: () => Navigator.pop(context, RoundNext.more),
+              child: const Text('Mais 10 destas'),
+            ),
+            TextButton(
+              style: _touch,
+              onPressed: () => Navigator.pop(context, RoundNext.changeContent),
+              child: const Text('Trocar conteúdo'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

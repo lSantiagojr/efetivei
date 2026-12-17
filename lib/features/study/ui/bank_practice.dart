@@ -10,100 +10,240 @@ class BankPracticeScreen extends StatefulWidget {
     this.initialSubject,
     this.initialTopic,
   });
+
   final List<String> subjects;
   final String mode;
   final bool crase, strictTopic;
   final String? initialSubject, initialTopic;
+
   @override
   State<BankPracticeScreen> createState() => _BankPracticeState();
 }
 
 class _BankPracticeState extends State<BankPracticeScreen> {
-  PracticeQueue? queue;
-  bool loading = false, failed = false;
-  String? subject, topic;
-  PracticeFilter filter = PracticeFilter.all;
+  PracticeQueue? _queue;
+  ContentSelection? _selection;
+  bool _loading = false, _failed = false, _goalOnly = false, _playing = false;
+  PracticeFilter _filter = PracticeFilter.all;
+  CorrectionMode _correction = CorrectionMode.immediate;
+  int? _quantity = 10, _minutes;
+  bool _customQuantity = false;
+  String _quantityInput = '';
+  final _filters = {
+    PracticeFilter.all: 'Todas',
+    PracticeFilter.coordination: 'Coordenador · Boa Viagem (P2)',
+    PracticeFilter.authored: 'Autorais',
+    PracticeFilter.multiple: 'Múltipla escolha',
+    PracticeFilter.trueFalse: 'Certo ou errado',
+  };
+
+  String? get _initialSubject => widget.crase ? 'pt' : widget.initialSubject;
+  String? get _initialTopic => widget.crase ? 'Crase' : widget.initialTopic;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!loading && queue == null && !failed) _load();
+    if (!_loading && _queue == null && !_failed) _load();
   }
 
   Future<void> _load() async {
-    loading = true;
+    _loading = true;
     final result = await context.s.registry.run('practice.open', true);
     if (!mounted) return;
     setState(() {
-      loading = false;
-      failed = result is! ActionSuccess;
-      if (result case ActionSuccess(:final value)) {
-        final bank = value as PracticeSnapshot;
+      _loading = false;
+      _failed = result is! ActionSuccess<PracticeSnapshot>;
+      if (result case ActionSuccess(:final PracticeSnapshot value)) {
         final q = widget.strictTopic
             ? PracticeQueue.topic(
-                bank,
+                value,
                 widget.mode,
-                subject: widget.initialSubject,
-                topic: widget.initialTopic,
+                subject: _initialSubject,
+                topic: _initialTopic,
               )
-            : PracticeQueue(bank, widget.mode, widget.subjects);
-        if (queue == null) {
-          subject = widget.crase ? 'pt' : widget.initialSubject;
-          topic = widget.crase ? 'Crase' : widget.initialTopic;
-        }
-        queue = q;
-        if (!q.subjects.containsKey(subject)) {
-          subject = null;
-          topic = null;
-        }
-        if (topic != null &&
-            !q.rows.any((r) => r.subjectKey == subject && r.topic == topic)) {
-          topic = null;
-        }
+            : PracticeQueue(value, widget.mode, widget.subjects);
+        _queue = q;
+        final subject = _initialSubject, topic = _initialTopic;
+        _selection ??= subject == null
+            ? ContentSelection.all(q.subjects.keys)
+            : ContentSelection({
+                subject: topic == null ? null : {topic},
+              });
       }
     });
   }
 
-  Future<void> _play(List<PracticeQuestion> rows) async {
-    final q = queue!;
-    final items = q.start(rows, context.s.random);
-    if (items.isEmpty) return;
-    await context.push(_BankRound(queue: q, items: items));
+  Future<void> _pick(PracticeQueue q, List<PracticeQuestion> available) async {
+    final items = [
+      for (final row in q.rows)
+        (subject: row.subjectKey, label: row.subjectLabel, topic: row.topic),
+    ];
+    final keys = available.map(practiceContent).toList();
+    var choice = _selection!;
+    final selected = await context.push<ContentSelection>(
+      StatefulBuilder(
+        builder: (context, update) => Scaffold(
+          appBar: AppBar(title: const Text('Matérias e assuntos')),
+          body: SafeArea(
+            bottom: false,
+            child: ContentPicker(
+              items: items,
+              available: keys,
+              selection: choice,
+              goalSubjects: q.preferred,
+              onChanged: (value) => update(() => choice = value),
+            ),
+          ),
+          bottomNavigationBar: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: RitmoTokens.pageInset,
+              ),
+              child: FilledButton(
+                style: _touch,
+                onPressed: () => Navigator.pop(context, choice),
+                child: const Text('Usar seleção'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (mounted && selected != null) setState(() => _selection = selected);
+  }
+
+  Future<void> _play(List<PracticeQuestion> pool, int quantity) async {
+    if (_playing || pool.isEmpty) return;
+    _playing = true;
+    final q = _queue!;
+    final session = context.s;
+    final correction = _correction;
+    final minutes = _minutes;
+    final used = <String>{};
+    final favorites = <String, bool>{};
+    var items = q.start(pool, session.random, limit: quantity);
+    while (mounted && items.isNotEmpty) {
+      used.addAll(items.map((item) => item.id));
+      final round = QuestionRound(
+        questions: [
+          for (final item in items)
+            (
+              id: item.id,
+              subject: item.subjectKey,
+              subjectLabel: item.subjectLabel,
+              topic: item.topic,
+              details: q.details(item),
+            ),
+        ],
+        mode: correction,
+        newAttemptId: const Uuid().v4,
+        deadline: correction == CorrectionMode.atEnd && minutes != null
+            ? session.now().add(Duration(minutes: minutes))
+            : null,
+      );
+      PracticeSubmission submission(RoundAnswer answer) => (
+        id: answer.id,
+        questionId: answer.questionId,
+        choice: answer.choice,
+        mode: q.mode,
+      );
+      final next = await context.push<RoundNext>(
+        QuestionPlayerScreen(
+          round: round,
+          clock: session.now,
+          firstName: session.hasOwnName
+              ? session.name.trim().split(RegExp(r'\s+')).first
+              : null,
+          avatar: switch (session.avatar) {
+            final Uint8List photo => MemoryImage(photo),
+            null => null,
+          },
+          isFavorite: (id) =>
+              favorites[id] ?? q.snapshot.byId[id]?.bookmarked ?? false,
+          setFavorite: (id, enabled) async {
+            final result = await session.registry.run('practice.bookmark', (
+              questionId: id,
+              enabled: enabled,
+            ));
+            if (result is! ActionSuccess) return false;
+            favorites[id] = enabled;
+            return true;
+          },
+          saveAnswer: (answer) async {
+            final result = await session.registry.run(
+              'practice.answer',
+              submission(answer),
+            );
+            return result is ActionSuccess<bool> ? result.value : null;
+          },
+          submitAnswers: (answers) async {
+            final result = await session.registry.run(
+              'practice.submit_round',
+              answers.map(submission).toList(),
+            );
+            return result is ActionSuccess<List<bool>> ? result.value : null;
+          },
+        ),
+      );
+      if (!mounted) return;
+      switch (next) {
+        case RoundNext.retryIncorrect:
+          items = items
+              .where((item) => round.incorrectIds.contains(item.id))
+              .toList();
+        case RoundNext.more:
+          final remaining = pool
+              .where((item) => !used.contains(item.id))
+              .toList();
+          final repeated = pool
+              .where((item) => used.contains(item.id))
+              .toList();
+          items = q.start(remaining, session.random, limit: 10);
+          items.addAll(
+            q.start(repeated, session.random, limit: 10 - items.length),
+          );
+        case RoundNext.changeContent || null:
+          items = [];
+      }
+    }
     if (!mounted) return;
     setState(() {
-      loading = true;
+      _playing = false;
+      _loading = true;
     });
     await _load();
   }
 
-  void _history(PracticeSnapshot bank) {
-    final attempts = bank.attempts;
+  void _history(PracticeQueue q) {
+    final bank = q.snapshot;
     context.push(
       Scaffold(
         appBar: AppBar(title: const Text('Histórico de respostas')),
         body: SafeArea(
           child: ListView.builder(
             padding: const EdgeInsets.all(RitmoTokens.pageInset),
-            itemCount: attempts.length,
+            itemCount: bank.attempts.length,
             itemBuilder: (c, i) {
-              final a = attempts[i], q = bank.byId[a.questionId];
+              final attempt = bank.attempts[i];
+              final question = bank.byId[attempt.questionId];
               final date = DateTime.fromMillisecondsSinceEpoch(
-                a.answeredMillis,
+                attempt.answeredMillis,
               );
-              final correct = a.expected == a.selected;
+              final correct = attempt.expected == attempt.selected;
               return c.panel([
                 c.hint(
                   '${MaterialLocalizations.of(c).formatShortDate(date)} · ${TimeOfDay.fromDateTime(date).format(c)}',
                 ),
-                c.label(q?.topic ?? 'Questão arquivada'),
-                if (q != null)
+                c.label(question?.topic ?? 'Questão arquivada'),
+                if (question != null)
                   Text(
-                    queue!.details(q)['prompt'],
+                    q.details(question)['prompt'],
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                   ),
                 gap,
                 Text(
-                  '${correct ? 'Acerto' : 'Erro'} · sua resposta ${a.selected} · gabarito ${a.expected}',
+                  '${correct ? 'Acerto' : 'Erro'} · sua resposta ${attempt.selected} · gabarito ${attempt.expected}',
                 ),
               ]);
             },
@@ -112,6 +252,11 @@ class _BankPracticeState extends State<BankPracticeScreen> {
       ),
     );
   }
+
+  static const _touch = ButtonStyle(
+    minimumSize: WidgetStatePropertyAll(Size(48, 48)),
+    visualDensity: VisualDensity.standard,
+  );
 
   @override
   Widget build(BuildContext c) {
@@ -123,373 +268,224 @@ class _BankPracticeState extends State<BankPracticeScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: SafeArea(
-        child: loading
+        child: _loading
             ? const Center(child: CircularProgressIndicator())
-            : failed
+            : _failed
             ? c.list([
                 const Text('Não foi possível abrir as questões.'),
                 gap,
                 c.action('Tentar novamente', () {
                   setState(() {
-                    failed = false;
+                    _failed = false;
+                    _loading = true;
                   });
                   _load();
                 }),
               ])
-            : _picker(c, queue!),
+            : _setup(c, _queue!),
       ),
     );
   }
 
-  Widget _picker(BuildContext c, PracticeQueue q) {
-    final list = q.match(filter, subject: subject, topic: topic);
-    final topics =
-        q.rows
-            .where((x) => x.subjectKey == subject)
-            .map((x) => x.topic)
-            .toSet()
-            .toList()
-          ..sort();
-    final keys = q.subjects.keys.toList()
-      ..sort((a, b) => q.subjects[a]!.compareTo(q.subjects[b]!));
+  Widget _setup(BuildContext c, PracticeQueue q) {
+    final available = q
+        .match(_filter)
+        .where((row) => !_goalOnly || q.preferred.contains(row.subjectKey))
+        .toList();
+    final selection = _selection!;
+    final pool = selection.filter(available, practiceContent);
+    final count = min(pool.length, _quantity ?? 0);
     final attempts = q.snapshot.attempts;
-    final labels = {
-      PracticeFilter.all: 'Todas',
-      PracticeFilter.coordination: 'Coordenador · Boa Viagem (P2)',
-      PracticeFilter.authored: 'Autorais',
-      PracticeFilter.multiple: '5 alternativas',
-      PracticeFilter.trueFalse: 'Certo ou errado',
-    };
-    return c.list([
+    final subjects = selection.subjects;
+    final minutesValid =
+        _correction == CorrectionMode.immediate ||
+        _timeInput.isEmpty ||
+        _minutes != null;
+    final setup = c.list([
       c.panel([
         Text(
-          '${list.length} ${list.length == 1 ? 'questão' : 'questões'}',
+          '${pool.length} ${pool.length == 1 ? 'questão disponível' : 'questões disponíveis'}',
           style: c.tt.headlineSmall,
         ),
-        c.panelHint(switch (q.mode) {
-          'errors' =>
-            'Ao acertar uma questão, ela sai da lista. O histórico permanece.',
-          'favorites' => 'Use a estrela durante o treino para salvar questões.',
-          _ =>
-            'Até 10 por rodada. As questões inéditas para você vêm primeiro.',
-        }),
-        if (list.isNotEmpty) ...[
-          gap,
-          c.action(
-            'Começar · ${min(list.length, 10)}',
-            () => _play(list),
-            icon: Icons.play_arrow,
-          ),
-        ],
-      ], color: c.colors.primaryContainer),
-      if (widget.strictTopic)
-        c.hint(
-          q.rows.isEmpty
-              ? 'Ainda não há questões deste assunto. Escreva de memória o que lembra e confira no material.'
-              : widget.initialTopic ?? 'Treino do plano',
-        ),
-      if (q.rows.isNotEmpty && !widget.strictTopic) ...[
-        c.label('Seleção'),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            for (final f in labels.keys)
-              ChoiceChip(
-                label: Text(
-                  labels[f]!,
-                  maxLines: f == PracticeFilter.coordination ? 3 : null,
-                  softWrap: f == PracticeFilter.coordination ? true : null,
-                ),
-                selected: filter == f,
-                onSelected: (_) => setState(() {
-                  filter = f;
-                  if (f == PracticeFilter.coordination) {
-                    subject = null;
-                    topic = null;
-                  }
-                }),
-              ),
-          ],
-        ),
-        if (q.preferred.isNotEmpty) ...[
-          c.label('Do seu objetivo'),
-          Wrap(
-            spacing: 8,
+        if (subjects.isNotEmpty)
+          ExpansionTile(
+            minTileHeight: 48,
+            tilePadding: EdgeInsets.zero,
+            title: Text(
+              '${subjects.length} ${subjects.length == 1 ? 'matéria selecionada' : 'matérias selecionadas'}',
+            ),
             children: [
-              for (final k in q.preferred)
-                ActionChip(
-                  label: Text(q.subjects[k]!),
-                  onPressed: () => setState(() {
-                    subject = k;
-                    topic = null;
-                    filter = PracticeFilter.all;
-                  }),
+              for (final entry in subjects.entries)
+                ListTile(
+                  title: Text(q.subjects[entry.key] ?? entry.key),
+                  subtitle: Text(
+                    entry.value?.join(', ') ?? 'Todos os assuntos',
+                  ),
+                  contentPadding: EdgeInsets.zero,
                 ),
             ],
           ),
+        if (pool.isEmpty)
+          c.panelHint(
+            widget.strictTopic
+                ? 'Ainda não há questões deste assunto. Escreva de memória o que lembra e confira no material.'
+                : 'Sem questões nesta seleção. Altere o conteúdo ou os filtros.',
+          ),
+      ], color: c.colors.primaryContainer),
+      if (!widget.strictTopic)
+        OutlinedButton(
+          style: _touch,
+          onPressed: () => _pick(q, available),
+          child: const Text('Escolher matérias e assuntos'),
+        ),
+      if (widget.strictTopic && _initialTopic != null) c.hint(_initialTopic!),
+      c.label('Quantidade'),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final size in [5, 10, 20, 30])
+            _chip('$size', !_customQuantity && _quantity == size, () {
+              _customQuantity = false;
+              _quantity = size;
+            }),
+          _chip('Outra', _customQuantity, () {
+            _customQuantity = true;
+            _quantity = _positive(_quantityInput);
+          }),
         ],
-        gap,
-        DropdownButtonFormField<String>(
-          key: ValueKey('mat-$subject'),
-          initialValue: subject ?? '',
-          isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Matéria'),
-          items: [
-            const DropdownMenuItem(value: '', child: Text('Todas as matérias')),
-            for (final k in keys)
-              DropdownMenuItem(
-                value: k,
-                child: Text(q.subjects[k]!, overflow: TextOverflow.ellipsis),
-              ),
-          ],
-          onChanged: (key) => setState(() {
-            subject = key == '' ? null : key;
-            topic = null;
+      ),
+      if (_customQuantity)
+        TextFormField(
+          initialValue: _quantityInput,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: InputDecoration(
+            labelText: 'Número de questões',
+            errorText: _quantityInput.isNotEmpty && _quantity == null
+                ? 'Digite um número maior que zero.'
+                : null,
+          ),
+          onChanged: (value) => setState(() {
+            _quantityInput = value;
+            _quantity = _positive(value);
           }),
         ),
-        if (subject != null) ...[
-          gap,
-          DropdownButtonFormField<String>(
-            key: ValueKey('top-$subject-$topic'),
-            initialValue: topic ?? '',
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Assunto'),
-            items: [
-              const DropdownMenuItem(
-                value: '',
-                child: Text('Todos os assuntos'),
-              ),
-              for (final t in topics)
-                DropdownMenuItem(
-                  value: t,
-                  child: Text(t, overflow: TextOverflow.ellipsis),
-                ),
-            ],
-            onChanged: (key) => setState(() {
-              topic = key == '' ? null : key;
-            }),
+      c.label('Correção'),
+      Wrap(
+        spacing: 8,
+        children: [
+          _chip(
+            'Corrigir na hora',
+            _correction == CorrectionMode.immediate,
+            () => _correction = CorrectionMode.immediate,
+          ),
+          _chip(
+            'Corrigir no final',
+            _correction == CorrectionMode.atEnd,
+            () => _correction = CorrectionMode.atEnd,
           ),
         ],
-        if (list.isEmpty)
-          c.hint('Sem itens para essa combinação. Altere a seleção.'),
-        gap,
-        c.hint(
-          'Acervo piloto · classificação automática. Confira a vigência das normas.',
+      ),
+      if (_correction == CorrectionMode.atEnd)
+        TextFormField(
+          initialValue: _timeInput,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: InputDecoration(
+            labelText: 'Minutos',
+            helperText: 'Tempo total opcional',
+            errorText: minutesValid ? null : 'Digite de 1 a 525600 minutos.',
+          ),
+          onChanged: (value) => setState(() {
+            _timeInput = value;
+            final minutes = _positive(value);
+            _minutes = minutes != null && minutes <= 525600 ? minutes : null;
+          }),
         ),
-      ],
+      if (!widget.strictTopic)
+        ExpansionTile(
+          minTileHeight: 48,
+          title: const Text('Filtros'),
+          subtitle: _filter != PracticeFilter.all || _goalOnly
+              ? Text(
+                  [
+                    if (_filter != PracticeFilter.all) _filters[_filter]!,
+                    if (_goalOnly) 'Do meu objetivo',
+                  ].join(' · '),
+                )
+              : null,
+          children: [
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final entry in _filters.entries)
+                  _chip(
+                    entry.value,
+                    _filter == entry.key,
+                    () => _filter = entry.key,
+                  ),
+                if (q.preferred.isNotEmpty)
+                  FilterChip(
+                    visualDensity: VisualDensity.standard,
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    label: const Text('Do meu objetivo'),
+                    selected: _goalOnly,
+                    onSelected: (selected) =>
+                        setState(() => _goalOnly = selected),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      if (q.rows.isEmpty && !widget.strictTopic)
+        c.hint(
+          q.mode == 'favorites'
+              ? 'Favorite questões durante o treino para encontrá-las aqui.'
+              : 'Faça uma rodada no banco para registrar suas respostas.',
+        ),
       rule,
       c.line(
         Icons.history,
         'Histórico de respostas',
         '${attempts.length} respostas · ${attempts.where((a) => a.selected == a.expected).length} acertos',
-        tap: attempts.isEmpty ? null : () => _history(q.snapshot),
+        tap: attempts.isEmpty ? null : () => _history(q),
       ),
     ]);
-  }
-}
-
-class _BankRound extends StatefulWidget {
-  const _BankRound({required this.queue, required this.items});
-  final PracticeQueue queue;
-  final List<PracticeQuestion> items;
-  @override
-  State<_BankRound> createState() => _BankRoundState();
-}
-
-class _BankRoundState extends State<_BankRound> {
-  int step = 0, score = 0;
-  String? choice;
-  bool saving = false, answered = false, marking = false;
-  final bookmarks = <String, bool>{};
-  String token = const Uuid().v4();
-  final scroll = ScrollController();
-  @override
-  void dispose() {
-    scroll.dispose();
-    super.dispose();
-  }
-
-  Future<void> _bookmark(PracticeQuestion q, bool enabled) async {
-    if (marking) return;
-    setState(() => marking = true);
-    final result = await context.s.registry.run('practice.bookmark', (
-      questionId: q.id,
-      enabled: enabled,
-    ));
-    if (!mounted) return;
-    if (result is ActionSuccess) {
-      bookmarks[q.id] = enabled;
-    } else {
-      context.message('Não foi possível salvar a favorita.');
-    }
-    setState(() => marking = false);
-  }
-
-  Future<void> _confirm(PracticeQuestion q) async {
-    if (saving || answered || choice == null) return;
-    final s = context.s;
-    setState(() => saving = true);
-    final result = await s.registry.run('practice.answer', (
-      id: token,
-      questionId: q.id,
-      choice: choice!,
-      mode: widget.queue.mode,
-    ));
-    if (!mounted) return;
-    if (result is! ActionSuccess) {
-      setState(() => saving = false);
-      context.message('A resposta não foi salva. Tente novamente.');
-      return;
-    }
-    final right = result.value == true;
-    setState(() {
-      saving = false;
-      answered = true;
-      if (right) score++;
-    });
-  }
-
-  void _next() {
-    if (!answered) return;
-    setState(() {
-      step++;
-      answered = false;
-      choice = null;
-      token = const Uuid().v4();
-    });
-    if (scroll.hasClients) scroll.jumpTo(0);
-  }
-
-  @override
-  Widget build(BuildContext c) {
-    final n = widget.items.length;
-    if (step >= n) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Resultado')),
-        body: SafeArea(
-          child: c.list([
-            c.panel([
-              Text('$score de $n acertos', style: c.tt.headlineSmall),
-              gap,
-              c.hint('Respostas salvas no histórico deste aparelho.'),
-            ]),
-            c.action('Voltar à seleção', () => Navigator.pop(c)),
-          ]),
-        ),
-      );
-    }
-    final q = widget.items[step], d = widget.queue.details(q);
-    final options = Map<String, String>.from(d['options']);
-    final marked = bookmarks[q.id] ?? q.bookmarked;
-    final style = d['style'] == null ? '' : ' · estilo ${d['style']}';
-    return Scaffold(
-      appBar: AppBar(
-        title: questionTitle(step + 1, n),
-        actions: [
-          IconButton(
-            tooltip: marked ? 'Remover favorita' : 'Favoritar questão',
-            onPressed: marking ? null : () => _bookmark(q, !marked),
-            icon: Icon(marked ? Icons.star : Icons.star_border),
+    return Column(
+      children: [
+        Expanded(child: setup),
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: RitmoTokens.pageInset,
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 620),
-            child: ListView(
-              controller: scroll,
-              padding: const EdgeInsets.all(RitmoTokens.pageInset),
-              children: [
-                SmoothProgress((step + 1) / n),
-                gap,
-                AnimatedSwitcher(
-                  duration: Motion.of(c, Motion.fast),
-                  reverseDuration: Duration.zero,
-                  child: Column(
-                    key: ValueKey(step),
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      c.hint('${q.subjectLabel} · ${q.topic}'),
-                      c.hint('${d['source']}$style'),
-                      if (d['notice'] != null) c.hint(d['notice']),
-                      if (d['passage'] case final String text) ...[
-                        gap,
-                        c.panel([ExamText(text, style: c.tt.bodyMedium)]),
-                      ],
-                      gap,
-                      ExamText(
-                        d['prompt'],
-                        style: c.tt.bodyLarge,
-                        figure: d['figure'],
-                      ),
-                      gap,
-
-                      for (final item in options.entries)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: OptionTile(
-                            leading: Text(item.key),
-                            state: switch ((
-                              answered,
-                              item.key == choice,
-                              item.key == d['answer'],
-                            )) {
-                              (true, _, true) => OptionState.correct,
-                              (true, true, false) => OptionState.incorrect,
-                              (false, true, _) => OptionState.selected,
-                              _ => OptionState.neutral,
-                            },
-                            onTap: answered || saving
-                                ? null
-                                : () => setState(() => choice = item.key),
-                            child: Text(item.value),
-                          ),
-                        ),
-                      AnimatedSize(
-                        alignment: Alignment.topCenter,
-                        duration: Motion.of(c),
-                        curve: Motion.curve,
-                        child: answered
-                            ? c.panel([
-                                Text(
-                                  choice == d['answer']
-                                      ? 'Resposta correta'
-                                      : 'Resposta incorreta',
-                                  style: c.tt.titleMedium,
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Gabarito · ${d['answer']} — ${options[d['answer']]}',
-                                ),
-                                if (d['explanation']
-                                    case final String explanation) ...[
-                                  const SizedBox(height: 8),
-                                  Text(explanation),
-                                ],
-                              ])
-                            : const SizedBox.shrink(),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                c.action(
-                  answered
-                      ? (step + 1 == n ? 'Ver resultado' : 'Próxima questão')
-                      : (saving ? 'Salvando…' : 'Confirmar resposta'),
-                  answered
-                      ? _next
-                      : choice == null || saving
-                      ? null
-                      : () => _confirm(q),
-                ),
-              ],
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              style: _touch,
+              onPressed: count > 0 && minutesValid && !_playing
+                  ? () => _play(pool, count)
+                  : null,
+              child: Text(count > 0 ? 'Começar · $count' : 'Começar'),
             ),
           ),
         ),
-      ),
+      ],
     );
   }
+
+  String _timeInput = '';
+
+  int? _positive(String value) {
+    final n = int.tryParse(value);
+    return n != null && n > 0 ? n : null;
+  }
+
+  Widget _chip(String label, bool selected, VoidCallback onSelected) =>
+      ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        visualDensity: VisualDensity.standard,
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+        onSelected: (_) => setState(onSelected),
+      );
 }

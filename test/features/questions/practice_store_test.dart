@@ -35,6 +35,40 @@ void main() {
     return (result as ActionSuccess).value;
   }
 
+  test('a entrega é atômica e pode ser repetida com os mesmos IDs', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final registry = actions(db);
+    final questions = (await open(registry)).questions.take(2).toList();
+    final answers = [
+      for (final question in questions)
+        (
+          id: const Uuid().v4(),
+          questionId: question.id,
+          choice: (jsonDecode(question.payload) as Map)['answer'] as String,
+          mode: 'practice',
+        ),
+    ];
+    final last = answers.last;
+    final broken = [
+      answers.first,
+      (id: last.id, questionId: last.questionId, choice: '', mode: last.mode),
+    ];
+    expect(
+      await registry.run('practice.submit_round', broken),
+      isA<ActionFailure>(),
+    );
+    expect((await open(registry)).attempts, isEmpty);
+    for (var i = 0; i < 2; i++) {
+      final result = await registry.run('practice.submit_round', answers);
+      expect((result as ActionSuccess).value, [true, true]);
+    }
+    expect(
+      (await open(registry)).attempts.map((attempt) => attempt.id),
+      unorderedEquals(answers.map((answer) => answer.id)),
+    );
+  });
+
   test(
     'migra v3, instala tudo uma vez e conserva erros e favoritos após reabrir',
     () async {

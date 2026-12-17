@@ -26,6 +26,11 @@ typedef PracticeSubmission = ({
 typedef BookmarkChange = ({String questionId, bool enabled});
 typedef Pack = ({String catalog, List<String> files});
 
+class _RoundWriteFailure implements Exception {
+  const _RoundWriteFailure(this.error);
+  final ActionError error;
+}
+
 /// Valida antes de iniciar a transação. IDs antigos não são reciclados.
 List<PracticeQuestionsCompanion> _prepare(Pack pack) {
   final catalog = ExamCatalog.fromJson(jsonDecode(pack.catalog));
@@ -159,7 +164,26 @@ class PracticeStore {
   Future<ActionResult<bool>> _answer(
     PracticeSubmission input, {
     bool guessed = false,
-  }) => db.transaction(() async {
+  }) => db.transaction(() => _writeAnswer(input, guessed: guessed));
+
+  Future<ActionResult<bool>> _writeAnswer(
+    PracticeSubmission input, {
+    bool guessed = false,
+  }) async {
+    final previous = await (db.select(
+      db.practiceAttempts,
+    )..where((t) => t.id.equals(input.id))).getSingleOrNull();
+    if (previous != null) {
+      if (previous.questionId != input.questionId ||
+          previous.selected != input.choice ||
+          previous.mode != input.mode ||
+          previous.guessed != guessed) {
+        return const ActionFailure(
+          RuleError(code: 'conflict', message: 'Tentativa já registrada.'),
+        );
+      }
+      return ActionSuccess(previous.selected == previous.expected);
+    }
     final q =
         await (db.select(db.practiceQuestions)..where(
               (q) => q.id.equals(input.questionId) & q.deletedAt.isNull(),
@@ -177,20 +201,6 @@ class PracticeStore {
       );
     }
     final now = clock();
-    final previous = await (db.select(
-      db.practiceAttempts,
-    )..where((t) => t.id.equals(input.id))).getSingleOrNull();
-    if (previous != null) {
-      if (previous.questionId != q.id ||
-          previous.selected != input.choice ||
-          previous.mode != input.mode ||
-          previous.guessed != guessed) {
-        return const ActionFailure(
-          RuleError(code: 'conflict', message: 'Tentativa já registrada.'),
-        );
-      }
-      return ActionSuccess(previous.selected == previous.expected);
-    }
     final expected = data['answer'] as String;
     await db
         .into(db.practiceAttempts)
@@ -208,12 +218,37 @@ class PracticeStore {
           ),
         );
     return ActionSuccess(expected == input.choice);
-  });
+  }
+
+  Future<ActionResult<List<bool>>> _submitRound(
+    List<PracticeSubmission> inputs,
+  ) async {
+    try {
+      return await db.transaction(() async {
+        final results = <bool>[];
+        for (final input in inputs) {
+          switch (await _writeAnswer(input)) {
+            case ActionSuccess(:final value):
+              results.add(value);
+            case ActionFailure(:final error):
+              throw _RoundWriteFailure(error);
+          }
+        }
+        return ActionSuccess(results);
+      });
+    } on _RoundWriteFailure catch (failure) {
+      return ActionFailure(failure.error);
+    }
+  }
 
   void register(ActionRegistry registry) {
     const invalid = [
       ValidationIssue(code: 'invalid', message: 'Dados de treino inválidos.'),
     ];
+    bool valid(PracticeSubmission p) =>
+        Uuid.isValidUUID(fromString: p.id) &&
+        p.questionId.isNotEmpty &&
+        const {'practice', 'errors', 'favorites', 'sala'}.contains(p.mode);
     registry.register(
       AppAction<bool, PracticeSnapshot>(
         name: 'practice.open',
@@ -224,18 +259,19 @@ class PracticeStore {
     registry.register(
       AppAction<PracticeSubmission, bool>(
         name: 'practice.answer',
-        validate: (p) =>
-            Uuid.isValidUUID(fromString: p.id) &&
-                p.questionId.isNotEmpty &&
-                const {
-                  'practice',
-                  'errors',
-                  'favorites',
-                  'sala',
-                }.contains(p.mode)
+        validate: (p) => valid(p) ? const [] : invalid,
+        execute: _answer,
+      ),
+    );
+    registry.register(
+      AppAction<List<PracticeSubmission>, List<bool>>(
+        name: 'practice.submit_round',
+        validate: (inputs) =>
+            inputs.every(valid) &&
+                inputs.map((p) => p.id).toSet().length == inputs.length
             ? const []
             : invalid,
-        execute: _answer,
+        execute: _submitRound,
       ),
     );
     // Mantém o formato das tentativas de treino e o mesmo ID nos reenvios.
