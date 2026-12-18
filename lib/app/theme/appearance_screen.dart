@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'adaptive_layout.dart';
 import 'app_theme.dart';
 import 'appearance.dart';
 
@@ -131,25 +132,19 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
               RitmoTokens.pageInset,
               RitmoTokens.columnGap,
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, RitmoTokens.actionHeight),
-                    ),
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancelar'),
-                  ),
+            child: actionPair(
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, RitmoTokens.actionHeight),
                 ),
-                const SizedBox(width: RitmoTokens.columnGap),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => Navigator.pop(context, appearance),
-                    child: const Text('Salvar'),
-                  ),
-                ),
-              ],
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, appearance),
+                child: const Text('Salvar'),
+              ),
+              RitmoTokens.columnGap,
             ),
           ),
         ),

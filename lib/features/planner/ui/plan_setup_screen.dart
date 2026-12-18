@@ -1,17 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/ritmo_tokens.dart';
+import '../../../app/widgets/app_panel.dart';
+
+import '../domain/availability.dart';
 import '../domain/plan_routine.dart';
 import '../domain/study_profile.dart';
 
-const _weekdays = [
-  'Segunda-feira',
-  'Terça-feira',
-  'Quarta-feira',
-  'Quinta-feira',
-  'Sexta-feira',
-  'Sábado',
-  'Domingo',
-];
+import 'widgets/study_availability_editor.dart';
 
 const _scheduleOptions = {
   ScheduleMode.cycle: (
@@ -50,10 +46,10 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
   final _availabilityHeading = GlobalKey();
   final _scheduleHeading = GlobalKey();
   final _fixedWeekdays = <int, Set<String>>{};
-  late final List<TextEditingController> _minutes;
+  late List<int?> _dailyMinutes;
   late ScheduleMode _schedule;
   late StudyFocus _focus;
-  late bool _paused, _interleave, _spacedReview, _reviewOnly;
+  late bool _interleave, _spacedReview, _reviewOnly;
   bool _showErrors = false;
 
   @override
@@ -61,13 +57,7 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
     super.initState();
     final initial = widget.initial;
     final strategy = initial?.profile.strategy ?? const StudyStrategy();
-    final dailyMinutes = initial?.profile.dailyMinutes;
-    _minutes = List.generate(
-      _weekdays.length,
-      (index) => TextEditingController(
-        text: '${dailyMinutes?[index] ?? (index < 5 ? 45 : 0)}',
-      ),
-    );
+    _dailyMinutes = initial?.profile.dailyMinutes ?? defaultDailyStudyMinutes;
     for (final entry
         in initial?.fixedWeekdays.entries ??
             const <MapEntry<int, List<String>>>[]) {
@@ -75,31 +65,12 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
           .where(widget.subjects.containsKey)
           .toSet();
     }
-    _paused = dailyMinutes?.every((value) => value == 0) ?? false;
     _schedule = strategy.schedule;
     _focus = strategy.focus;
     _interleave = strategy.interleave;
     _spacedReview = strategy.spacedReview;
     _reviewOnly = initial?.reviewOnly ?? false;
   }
-
-  @override
-  void dispose() {
-    for (final controller in _minutes) {
-      controller.dispose();
-    }
-    super.dispose();
-  }
-
-  int? _parseMinutes(String text) {
-    final value = int.tryParse(text.trim(), radix: 10);
-    return value != null && value >= 0 && value <= 1440 ? value : null;
-  }
-
-  List<int?> get _dailyMinutes => [
-    for (final controller in _minutes)
-      _paused ? 0 : _parseMinutes(controller.text),
-  ];
 
   bool _hasAvailableSubject(int day) =>
       _fixedWeekdays[day]?.any(widget.subjects.containsKey) ?? false;
@@ -111,7 +82,7 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
     );
   }
 
-  void _finish() {
+  Future<void> _finish() async {
     FocusScope.of(context).unfocus();
     final dailyMinutes = _dailyMinutes;
     final invalidMinutes = dailyMinutes.contains(null);
@@ -139,6 +110,11 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
       }),
       reviewOnly: _reviewOnly,
     );
+    final confirmed = await confirmStudyAvailability(
+      context,
+      routine.profile.dailyMinutes,
+    );
+    if (!mounted || !confirmed) return;
     Navigator.pop<PlanRoutine>(context, routine);
   }
 
@@ -148,10 +124,16 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
     }
     final minutes = dailyMinutes.cast<int>();
     final total = minutes.fold(0, (sum, day) => sum + day);
-    if (total == 0) return 'Pausa total · 0 min na semana';
+    if (total == 0) return 'Semana de pausa';
     final rests = minutes.where((day) => day == 0).length;
     final restLabel = rests == 1 ? 'dia de descanso' : 'dias de descanso';
-    return '$total min na semana · $rests $restLabel';
+    final h = total ~/ 60, m = total % 60;
+    final span = h == 0
+        ? '$m min'
+        : m == 0
+        ? '$h h'
+        : '$h h $m min';
+    return '$span por semana · $rests $restLabel';
   }
 
   String _subjectName(String id) =>
@@ -190,7 +172,7 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
     final selectionLabel = count == 1 ? '1 matéria' : '$count matérias';
     return ExpansionTile(
       key: PageStorageKey(day),
-      title: Text(_weekdays[day - 1]),
+      title: Text(availabilityWeekdays[day - 1]),
       subtitle: Text(
         _showErrors && count == 0
             ? 'Escolha pelo menos uma matéria disponível.'
@@ -228,7 +210,12 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
       appBar: AppBar(title: const Text('Configurar rotina')),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          padding: const EdgeInsets.fromLTRB(
+            RitmoTokens.pageInset,
+            12,
+            RitmoTokens.pageInset,
+            24,
+          ),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
@@ -236,41 +223,18 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _heading('Tempo de estudo', key: _availabilityHeading),
-                  const Text(
-                    'Informe os minutos de cada dia. Use 0 para descansar.',
+                  const SizedBox(height: 8),
+                  StudyAvailabilityEditor(
+                    initial:
+                        widget.initial?.profile.dailyMinutes ??
+                        defaultDailyStudyMinutes,
+                    showErrors: _showErrors,
+                    onChanged: (value) => setState(() => _dailyMinutes = value),
                   ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Pausar toda a rotina'),
-                    subtitle: const Text('Zera o tempo de todos os dias.'),
-                    value: _paused,
-                    onChanged: (value) => setState(() => _paused = value),
-                  ),
-                  if (!_paused)
-                    for (final (index, controller) in _minutes.indexed)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: TextField(
-                          controller: controller,
-                          keyboardType: TextInputType.number,
-                          textInputAction: index == _weekdays.length - 1
-                              ? TextInputAction.done
-                              : TextInputAction.next,
-                          decoration: InputDecoration(
-                            labelText: _weekdays[index],
-                            suffixText: 'min',
-                            errorText:
-                                _showErrors && dailyMinutes[index] == null
-                                ? 'Digite um número inteiro de 0 a 1440.'
-                                : null,
-                            errorMaxLines: 3,
-                          ),
-                          onChanged: (_) => setState(() {}),
-                        ),
-                      ),
                   Text(_weeklySummary(dailyMinutes)),
                   const SizedBox(height: 24),
                   _heading('Organização', key: _scheduleHeading),
+                  const SizedBox(height: 8),
                   _choices(
                     _scheduleOptions,
                     _schedule,
@@ -292,6 +256,7 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
                     for (final day in activeDays) _fixedDay(day),
                   const SizedBox(height: 24),
                   _heading('Foco do estudo'),
+                  const SizedBox(height: 8),
                   _choices(
                     _focusOptions,
                     _focus,
@@ -325,12 +290,21 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
                     onChanged: (value) => setState(() => _reviewOnly = value),
                   ),
                   const SizedBox(height: 24),
-                  _heading('Resumo da rotina'),
-                  Text(_weeklySummary(dailyMinutes)),
-                  Text(
-                    '${_scheduleOptions[_schedule]!.$1} · ${_focusOptions[_focus]!.$1}',
+                  AppPanel(
+                    margin: EdgeInsets.zero,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _heading('Resumo da rotina'),
+                        const SizedBox(height: 8),
+                        Text(_weeklySummary(dailyMinutes)),
+                        Text(
+                          '${_scheduleOptions[_schedule]!.$1} · ${_focusOptions[_focus]!.$1}',
+                        ),
+                        if (_reviewOnly) const Text('Só revisar esta semana'),
+                      ],
+                    ),
                   ),
-                  if (_reviewOnly) const Text('Só revisar esta semana'),
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: _finish,

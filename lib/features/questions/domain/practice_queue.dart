@@ -3,8 +3,13 @@ import 'dart:math';
 
 import '../../../core/db/database.dart';
 import '../data/practice_store.dart';
+import 'content_selection.dart';
+import 'question_display.dart';
 
 export '../../../core/db/database.dart' show PracticeQuestion;
+
+ContentKey practiceContent(PracticeQuestion question) =>
+    (subject: question.subjectKey, topic: question.topic);
 
 enum PracticeFilter { all, authored, coordination, trueFalse, multiple }
 
@@ -45,7 +50,14 @@ class PracticeQueue {
       rows.add(q);
       subjects[q.subjectKey] = q.subjectLabel;
     }
-    preferred = subjects.keys.where(ids.contains).toSet();
+    final goalLabels = {
+      for (final entry in subjects.entries)
+        if (ids.contains(entry.key)) subjectDisplayKey(entry.value),
+    };
+    preferred = {
+      for (final entry in subjects.entries)
+        if (goalLabels.contains(subjectDisplayKey(entry.value))) entry.key,
+    };
   }
   final PracticeSnapshot snapshot;
   final String mode;
@@ -72,14 +84,18 @@ class PracticeQueue {
         PracticeFilter.all => true,
         PracticeFilter.authored => details(q)['source'] == 'Autoral',
         PracticeFilter.coordination =>
-          details(q)['profiles']['boa-viagem-2026/79'] == 'P2',
+          (details(q)['profiles'] as Map?)?['boa-viagem-2026/79'] == 'P2',
         PracticeFilter.trueFalse => details(q)['options'].length == 2,
         PracticeFilter.multiple => details(q)['options'].length > 2,
       };
     }).toList();
   }
 
-  List<PracticeQuestion> start(List<PracticeQuestion> pool, Random random) {
+  List<PracticeQuestion> start(
+    List<PracticeQuestion> pool,
+    Random random, {
+    int limit = 10,
+  }) {
     final fresh = <PracticeQuestion>[],
         review = <PracticeQuestion>[],
         seen = <PracticeQuestion>[];
@@ -96,6 +112,6 @@ class PracticeQueue {
       ...(fresh..shuffle(random)),
       ...(review..shuffle(random)),
       ...(seen..shuffle(random)),
-    ].take(10).toList();
+    ].take(limit).toList();
   }
 }

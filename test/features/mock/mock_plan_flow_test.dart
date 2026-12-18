@@ -121,6 +121,7 @@ void main() {
       await settle();
     }
 
+    await t.scrollUntilVisible(find.text('Iniciar atividade'), 180);
     await tap('Iniciar atividade');
     await tap('Começar');
     expect(find.textContaining('Questão 1 de'), findsOneWidget);

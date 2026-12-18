@@ -16,76 +16,50 @@ class _Practice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context, tools = entries('TOOLS');
-    Widget tile(int i) => Material(
-      color: c.colors.surfaceContainerLow,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: c.colors.outlineVariant),
-      ),
-      child: InkWell(
-        onTap: () => _tool(c, i),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              c.iconBox(_icons[i], i),
-              gap,
-              Text(
-                tools[i]['n'],
-                style: c.tt.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              c.hint(tools[i]['d']),
-            ],
-          ),
-        ),
-      ),
+    final look = RitmoTokens.of(c);
+    Widget tile(int i) => c.panel(
+      [c.line(_icons[i], tools[i]['n'], tools[i]['d'], i: i)],
+      tap: () => _tool(c, i),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
     );
     return c.list([
       c.heading('Praticar'),
-      InkWell(
-        onTap: () => _tool(c, 0),
-        child: c.panel([
+      c.panel(
+        tap: () => _tool(c, 0, pick: true),
+        color: look.highlight,
+        radius: RitmoTokens.highlightRadius,
+        padding: const EdgeInsets.all(20),
+        [
           Row(
             children: [
-              Icon(Icons.menu_book_outlined, color: c.colors.primary),
-              gapX,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Banco de questões',
-                      style: c.tt.titleSmall?.copyWith(color: c.colors.primary),
+                      'Escolher o que estudar',
+                      style: c.tt.titleLarge?.copyWith(color: look.onHighlight),
                     ),
-                    c.hint('Treinar por matéria e consultar histórico'),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Matérias, assuntos e quantidade',
+                      style: c.tt.bodyMedium?.copyWith(color: look.onHighlight),
+                    ),
                   ],
                 ),
               ),
-              Icon(Icons.arrow_forward, color: c.colors.primary),
+              gapX,
+              Icon(Icons.arrow_forward, color: look.onHighlight),
             ],
           ),
-        ], color: c.colors.primaryContainer),
+        ],
       ),
-      for (int i = 0; i < 8; i += 2) ...[
-        if (MediaQuery.textScalerOf(c).scale(14) > 22) ...[
-          tile(i),
-          gap,
-          tile(i + 1),
-        ] else
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: tile(i)),
-                gapX,
-                Expanded(child: tile(i + 1)),
-              ],
-            ),
-          ),
-        gap,
-      ],
+      c.label('Quero praticar'),
+      for (final i in [0, 3, 6]) tile(i),
+      c.label('Quero me testar'),
+      for (final i in [1, 4]) tile(i),
+      c.label('Quero revisar'),
+      for (final i in [5, 7, 2]) tile(i),
     ]);
   }
 }
@@ -102,7 +76,7 @@ Future<List<String>> _bankSubjects(BuildContext c) async {
   return {for (final ids in links.values) ...ids}.toList();
 }
 
-Future<void> _tool(BuildContext c, int i) async {
+Future<void> _tool(BuildContext c, int i, {bool pick = false}) async {
   // O simulado personalizado depende do objetivo; a prova real, não.
   if (i == 1 &&
       !await ensureGoal(c, const [
@@ -115,7 +89,7 @@ Future<void> _tool(BuildContext c, int i) async {
   switch (i) {
     case 0:
       final ids = await _bankSubjects(c);
-      if (c.mounted) c.push(BankPracticeScreen(subjects: ids));
+      if (c.mounted) c.push(BankPracticeScreen(subjects: ids, pickFirst: pick));
     case 1:
       await _openMock(c);
     case 2:
@@ -130,194 +104,6 @@ Future<void> _tool(BuildContext c, int i) async {
       c.push(BankPracticeScreen(mode: i == 5 ? 'errors' : 'favorites'));
     case 6:
       c.push(const _Free());
-  }
-}
-
-const _roundSize = 6;
-
-class _RoomRound extends StatefulWidget {
-  const _RoomRound(this.room);
-  final Room room;
-  @override
-  State<_RoomRound> createState() => _RoomRoundState();
-}
-
-class _RoomRoundState extends State<_RoomRound> {
-  bool initialized = false, failed = false;
-  Timer? timer;
-  Room get room => widget.room;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (initialized) return;
-    initialized = true;
-    _start();
-  }
-
-  /// Sorteia a rodada uma vez; ao voltar, continua a mesma.
-  Future<void> _start() async {
-    final s = context.s;
-    if (room.questions.isEmpty) {
-      final ids = await _bankSubjects(context);
-      final result = await s.registry.run('practice.open', true);
-      if (!mounted) return;
-      if (result case ActionSuccess(:final PracticeSnapshot value)) {
-        final queue = PracticeQueue(value, 'practice', ids);
-        final own = queue.rows
-            .where((q) => queue.preferred.contains(q.subjectKey))
-            .toList();
-        room.questions = [
-          for (final q
-              in queue
-                  .start(own.isEmpty ? queue.rows : own, s.random)
-                  .take(_roundSize))
-            queue.details(q),
-        ];
-      }
-      if (room.questions.isEmpty) {
-        setState(() => failed = true);
-        return;
-      }
-    }
-    setState(() => room.begin(s.now()));
-    timer = Timer.periodic(const Duration(milliseconds: 500), (_) {
-      setState(() => room.advanceClock(s.now()));
-    });
-  }
-
-  @override
-  void dispose() {
-    timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context, s = c.s, n = room.questions.length;
-    final title = AppBar(
-      title: Text(room.name, overflow: TextOverflow.ellipsis),
-    );
-    if (n == 0) {
-      return Scaffold(
-        appBar: title,
-        body: failed
-            ? c.list([const Text('Não foi possível abrir as questões.')])
-            : const Center(child: CircularProgressIndicator()),
-      );
-    }
-    if (room.done) {
-      return Scaffold(
-        appBar: title,
-        body: c.list([
-          c.heading('Resultado da turma'),
-          c.panel([
-            c.hint(
-              room.anonymous
-                  ? 'Modo anônimo · sem ranking'
-                  : '${s.name} · única pessoa na sala',
-            ),
-            c.label('${room.score} de $n acertos'),
-          ]),
-          gap,
-          c.action('Concluir', () => Navigator.pop(c)),
-        ]),
-      );
-    }
-    final index = room.index, d = room.questions[index];
-    final options = Map<String, String>.from(d['options']);
-    final locked = room.locked, choice = room.selected;
-    final remaining = room.seconds > 0 ? room.next : null;
-
-    return Scaffold(
-      appBar: title,
-      body: c.list([
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: 12,
-          children: [
-            Text('Questão ${index + 1} de $n', style: c.tt.titleSmall),
-            Text(
-              remaining == null
-                  ? 'Anfitrião'
-                  : _clock(
-                      (remaining.difference(s.now()).inMilliseconds / 1000)
-                          .ceil(),
-                    ),
-            ),
-          ],
-        ),
-        gap,
-        LinearProgressIndicator(value: (index + 1) / n),
-        gap,
-        c.hint(
-          room.anonymous
-              ? 'Anônima · apenas totais ao final'
-              : 'Identificada · placar ao final',
-        ),
-        c.hint(d['source']),
-        if (d['notice'] case final String notice) c.hint(notice),
-        if (d['passage'] case final String text) ...[
-          gap,
-          c.panel([ExamText(text, style: c.tt.bodyMedium)]),
-        ],
-        gap,
-        ExamText(d['prompt'], style: c.tt.titleMedium, figure: d['figure']),
-        gap,
-        for (final item in options.entries)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: OutlinedButton(
-              onPressed: locked
-                  ? null
-                  : () => setState(() => room.selected = item.key),
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.all(14),
-                minimumSize: const Size.fromHeight(52),
-                disabledForegroundColor: c.colors.onSurface,
-                backgroundColor: choice == item.key
-                    ? c.colors.primaryContainer
-                    : null,
-              ),
-              child: Row(
-                children: [
-                  Text(item.key),
-                  gapX,
-                  Expanded(child: Text(item.value, style: c.tt.bodyMedium)),
-                  if (choice == item.key)
-                    const Icon(Icons.radio_button_checked),
-                ],
-              ),
-            ),
-          ),
-        c.action(
-          locked ? 'Resposta enviada' : 'Confirmar resposta',
-          choice == null || locked
-              ? null
-              : () => setState(() => room.confirm(s.now())),
-        ),
-        if (room.seconds == 0) ...[
-          gap,
-          c.action(
-            index + 1 == n ? 'Encerrar rodada' : 'Avançar questão',
-            () async {
-              if (!room.locked &&
-                  !await _confirm(
-                    c,
-                    'Avançar sem responder?',
-                    'Esta questão contará como erro.',
-                  )) {
-                return;
-              }
-              if (mounted) setState(room.advance);
-            },
-            soft: true,
-          ),
-        ],
-        gap,
-        c.hint('As respostas da sala não entram no seu histórico.'),
-      ]),
-    );
   }
 }
 
@@ -366,9 +152,12 @@ class _CardsState extends State<_Cards> {
     return Scaffold(
       appBar: AppBar(title: const Text('Flashcards')),
       body: c.list([
-        if (deck.isEmpty)
-          const Text('Sem cartões disponíveis para este assunto.')
-        else if (i == deck.length) ...[
+        if (deck.isEmpty) ...[
+          const Text(
+            'Ainda não há cartões para esse assunto. Quer tentar questões?',
+          ),
+          c.action('Escolher matéria', () => _tool(c, 0, pick: true)),
+        ] else if (i == deck.length) ...[
           c.heading('$ok de $i lembrados'),
           c.action(
             'Nova rodada',
@@ -381,10 +170,9 @@ class _CardsState extends State<_Cards> {
         ] else ...[
           c.hint('Cartão ${i + 1} de ${deck.length}'),
           gap,
-          InkWell(
-            onTap: () => setState(() => back = !back),
-            child: c.panel([
-              c.hint(back ? 'VERSO' : 'FRENTE'),
+          c.panel(
+            [
+              c.panelHint(back ? 'Verso' : 'Frente'),
               const SizedBox(height: 56),
               Text(
                 deck[i][back ? 'b' : 'f'],
@@ -393,22 +181,19 @@ class _CardsState extends State<_Cards> {
               ),
               const SizedBox(height: 56),
               const Center(child: Text('Toque para virar')),
-            ], color: c.colors.primaryContainer),
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: c.action(
-                  'Não lembrei',
-                  back ? () => vote(false) : null,
-                  soft: true,
-                ),
-              ),
-              gapX,
-              Expanded(
-                child: c.action('Lembrei', back ? () => vote(true) : null),
-              ),
             ],
+            color: c.colors.primaryContainer,
+            tap: () => setState(() => back = !back),
+          ),
+          const SizedBox(height: 8),
+          actionPair(
+            c.action(
+              'Não lembrei',
+              back ? () => vote(false) : null,
+              soft: true,
+            ),
+            c.action('Lembrei', back ? () => vote(true) : null),
+            gapX.width!,
           ),
         ],
       ]),

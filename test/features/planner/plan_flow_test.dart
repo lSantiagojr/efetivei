@@ -101,6 +101,7 @@ void main() {
       }
 
       await tap('Criar cronograma');
+      await tap('Mais detalhes: ajustar dia a dia');
       await t.enterText(find.byType(TextField).first, '37');
       await tap('Ver prévia');
       expect(writes, 0);

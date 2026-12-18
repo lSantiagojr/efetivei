@@ -3,10 +3,19 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/widgets/app_panel.dart';
+import '../../../app/widgets/icon_badge.dart';
+import '../../../app/widgets/option_tile.dart';
+import '../../../app/widgets/smooth_progress.dart';
+
 import '../../../app/theme/ritmo_tokens.dart';
 import '../../../core/actions/actions.dart';
 import '../../account/domain/account.dart';
 import '../../account/ui/account_screen.dart';
+import '../../planner/domain/availability.dart';
+import '../../planner/domain/plan_controller.dart';
+import '../../planner/domain/study_profile.dart';
+import '../../planner/ui/widgets/study_availability_editor.dart';
 import '../../study/domain/session.dart';
 import '../../study/ui/study_scope.dart';
 import '../domain/goal.dart';
@@ -32,9 +41,11 @@ class OnboardingScreen extends ConsumerStatefulWidget {
     super.key,
     required this.onDone,
     this.editing = false,
-  });
+    this.startWithPdf = false,
+  }) : assert(!startWithPdf || editing);
   final VoidCallback onDone;
   final bool editing;
+  final bool startWithPdf;
 
   @override
   ConsumerState<OnboardingScreen> createState() => _OnboardingState();
@@ -44,6 +55,11 @@ enum _DateChoice { later, date, noNotice }
 
 class _OnboardingState extends ConsumerState<OnboardingScreen> {
   int step = 0;
+  List<int?>? _dailyMinutes;
+  bool _showAvailabilityErrors = false;
+  bool _goalSaved = false;
+
+  int get _lastStep => widget.editing ? 3 : 4;
 
   _Path path = _Path.choose;
   GoalOrigin origin = GoalOrigin.manual;
@@ -76,6 +92,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
       } else if (step == 3 && origin == GoalOrigin.general) {
         step = 1;
       } else {
+        _goalSaved = false;
         step--;
       }
     });
@@ -169,12 +186,19 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
   List<Widget> _paths(TextTheme text) {
     final value = ref.watch(examCatalogProvider);
     final catalog = value.asData?.value ?? ExamCatalog.empty;
-    Widget card(IconData icon, String label, VoidCallback action) => Card(
-      child: ListTile(
-        leading: Icon(icon),
-        title: Text(label),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: busy ? null : action,
+    final colors = Theme.of(context).colorScheme;
+    Widget card(IconData icon, String label, VoidCallback action) => AppPanel(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      radius: RitmoTokens.optionRadius,
+      onTap: busy ? null : action,
+      child: Row(
+        children: [
+          IconBadge(icon, color: colors.primary),
+          const SizedBox(width: 12),
+          Expanded(child: Text(label, style: text.titleSmall)),
+          const Icon(Icons.chevron_right),
+        ],
       ),
     );
     return [
@@ -288,6 +312,11 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
     if (loaded) return;
     loaded = true;
     final g = goals.goal;
+    if (widget.startWithPdf) {
+      step = 1;
+      path = _Path.pdf;
+      return;
+    }
     if (widget.editing) step = g == null ? 1 : 2;
     if (g == null) return;
     _populate(g);
@@ -382,34 +411,99 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
       setState(() => errors = _goalErrors());
       if (errors.isNotEmpty || !_prepare()) return;
     }
-    if (step < 3) return setState(() => step++);
-    setState(() => busy = true);
-    final saved = await goals.save(
-      Goal(
-        source: origin,
-        catalogExamId: examId,
-        area: area,
-        noticeHash: hash,
-        essay: essay,
-        durationMinutes: int.tryParse(duration.text),
-        exam: exam.text,
-        role: _text(role),
-        board: board == '' ? _text(otherBoard) : board,
-        examDate: dateChoice == _DateChoice.date ? examDate : null,
-        noNotice: dateChoice == _DateChoice.noNotice,
-        levels: Map.of(levels),
-        draftSubjects: drafts,
-      ),
-    );
-    if (saved is ActionFailure) {
-      if (mounted) {
-        setState(() => busy = false);
-        _message(_error(saved));
-      }
+    if (step < _lastStep) {
+      setState(() {
+        step++;
+        if (!widget.editing && step == _lastStep) {
+          _dailyMinutes ??=
+              session.planner.latest?.routine.profile.dailyMinutes ??
+              defaultDailyStudyMinutes;
+        }
+      });
       return;
     }
-    if (!widget.editing) await goals.finish(OnboardingOutcome.done);
-    if (mounted) widget.onDone();
+    final minutes = _dailyMinutes ?? defaultDailyStudyMinutes;
+    if (!widget.editing && minutes.contains(null)) {
+      setState(() => _showAvailabilityErrors = true);
+      return;
+    }
+
+    setState(() => busy = true);
+    try {
+      if (!widget.editing &&
+          !await confirmStudyAvailability(context, minutes.cast<int>())) {
+        return;
+      }
+      if (!mounted) return;
+      if (!_goalSaved) {
+        final saved = await goals.save(
+          Goal(
+            source: origin,
+            catalogExamId: examId,
+            area: area,
+            noticeHash: hash,
+            essay: essay,
+            durationMinutes: int.tryParse(duration.text),
+            exam: exam.text,
+            role: _text(role),
+            board: board == '' ? _text(otherBoard) : board,
+            examDate: dateChoice == _DateChoice.date ? examDate : null,
+            noNotice: dateChoice == _DateChoice.noNotice,
+            levels: Map.of(levels),
+            draftSubjects: drafts,
+          ),
+        );
+        if (!mounted) return;
+        if (saved is ActionFailure) {
+          _message(_error(saved));
+          return;
+        }
+        _goalSaved = true;
+      }
+      if (!widget.editing) {
+        final goal = goals.goal;
+        if (goal == null ||
+            !await _saveInitialPlan(goal, minutes.cast<int>())) {
+          if (mounted) {
+            _message('Não consegui montar seu cronograma. Tente de novo.');
+          }
+          return;
+        }
+        if (!mounted) return;
+        final finished = await goals.finish(OnboardingOutcome.done);
+        if (!mounted) return;
+        if (finished is ActionFailure) {
+          _message(_error(finished));
+          return;
+        }
+      }
+      widget.onDone();
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<bool> _saveInitialPlan(Goal goal, List<int> minutes) async {
+    final planner = session.planner;
+    await planner.load(goal);
+    if (!mounted || planner.failed) return false;
+    final inventory = goal.levels.isEmpty
+        ? null
+        : await planner.inventory(goal);
+    if (!mounted || inventory == null && goal.levels.isNotEmpty) return false;
+    final proposal = buildPlan(
+      goal: goal,
+      routine: (
+        profile: StudyProfile(dailyMinutes: minutes),
+        fixedWeekdays: const {},
+        reviewOnly: false,
+      ),
+      now: session.now(),
+      inventory: inventory ?? const {},
+      previous: planner.latest,
+      history: planner.allBlocks,
+    );
+    return planner.save(goal, proposal.plan, planner.revision);
   }
 
   Future<void> _google(Account account) async {
@@ -529,19 +623,16 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                               atStart ? Icons.close : Icons.arrow_back,
                             ),
                           ),
-                        const Spacer(),
                         if (!widget.editing)
-                          Flexible(
-                            child: TextButton(
-                              onPressed: busy ? null : _skip,
-                              child: const Text(
-                                'Pular por enquanto',
-                                overflow: TextOverflow.ellipsis,
+                          Expanded(
+                            child: Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: TextButton(
+                                onPressed: busy ? null : _skip,
+                                child: const Text('Pular por enquanto'),
                               ),
                             ),
-                          )
-                        else
-                          const SizedBox(width: 12),
+                          ),
                       ],
                     ),
                   ),
@@ -550,14 +641,8 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                       horizontal: RitmoTokens.pageInset,
                     ),
                     child: Semantics(
-                      label: 'Etapa ${step + 1} de 4',
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(99),
-                        child: LinearProgressIndicator(
-                          value: (step + 1) / 4,
-                          minHeight: RitmoTokens.progressHeight,
-                        ),
-                      ),
+                      label: 'Etapa ${step + 1} de ${_lastStep + 1}',
+                      child: SmoothProgress((step + 1) / (_lastStep + 1)),
                     ),
                   ),
                   Expanded(
@@ -571,17 +656,27 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                       ),
                       children: [
                         Text(
-                          'Etapa ${step + 1} de 4',
+                          'Etapa ${step + 1} de ${_lastStep + 1}',
                           style: text.labelLarge?.copyWith(
                             color: colors.primary,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         ...switch (step) {
                           0 => _you(text, colors),
                           1 => _paths(text),
                           2 => _goal(text, colors),
-                          _ => _knowledge(text, colors),
+                          3 => _knowledge(text, colors),
+                          _ => [
+                            Text('Tempo de estudo', style: text.headlineSmall),
+                            const SizedBox(height: 16),
+                            StudyAvailabilityEditor(
+                              initial:
+                                  _dailyMinutes ?? defaultDailyStudyMinutes,
+                              showErrors: _showAvailabilityErrors,
+                              onChanged: (value) => _dailyMinutes = value,
+                            ),
+                          ],
                         },
                       ],
                     ),
@@ -594,11 +689,19 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                         RitmoTokens.pageInset,
                         RitmoTokens.pageInset,
                       ),
-                      child: SizedBox(
-                        height: RitmoTokens.actionHeight,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: RitmoTokens.actionHeight,
+                        ),
                         child: FilledButton(
                           onPressed: busy || !canGo ? null : _next,
-                          child: Text(step < 3 ? 'Continuar' : 'Concluir'),
+                          child: Text(
+                            busy
+                                ? 'Salvando…'
+                                : step < _lastStep
+                                ? 'Continuar'
+                                : 'Concluir',
+                          ),
                         ),
                       ),
                     ),
@@ -612,19 +715,19 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
   }
 
   Widget _title(TextTheme text, String title, String hint) => Padding(
-    padding: const EdgeInsets.only(bottom: RitmoTokens.sectionGap),
+    padding: const EdgeInsets.only(bottom: 16),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(title, style: text.headlineSmall),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Text(hint, style: text.bodyMedium),
       ],
     ),
   );
 
   Widget _label(TextTheme text, String label) => Padding(
-    padding: const EdgeInsets.only(top: RitmoTokens.sectionGap, bottom: 8),
+    padding: const EdgeInsets.only(top: 24, bottom: 8),
     child: Text(label, style: text.titleSmall),
   );
 
@@ -677,16 +780,20 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
       if (n.roles.length > 1) ...[
         _label(text, 'Escolha o cargo'),
         for (final (i, r) in n.roles.indexed)
-          ListTile(
-            selected: i == selected,
-            leading: Icon(
-              i == selected
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_off,
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: OptionTile(
+              leading: IconBadge(Icons.work_outline, color: colors.primary),
+              state: i == selected ? OptionState.selected : OptionState.neutral,
+              onTap: () => setState(() => _role(i)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(r.name ?? 'Cargo ${i + 1}'),
+                  if (n.check(r.name)) const Text('Confira'),
+                ],
+              ),
             ),
-            title: Text(r.name ?? 'Cargo ${i + 1}'),
-            subtitle: n.check(r.name) ? const Text('Confira') : null,
-            onTap: () => setState(() => _role(i)),
           ),
       ],
       if (n.check(n.agency)) const Text('Órgão · confira'),

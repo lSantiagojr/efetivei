@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/widgets/app_panel.dart';
+
 import '../../../../core/actions/actions.dart';
 import '../../../goal/ui/goal_scope.dart';
 import '../../data/notice_service.dart';
@@ -93,49 +95,49 @@ class _ReviewState extends State<NoticeReview> {
           'Matérias e tópicos',
           style: Theme.of(context).textTheme.titleMedium,
         ),
+        const SizedBox(height: 12),
         for (final (i, m) in items.indexed)
-          Card(
+          AppPanel(
             key: ObjectKey(m),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                children: [
-                  TextFormField(
-                    initialValue: m.name,
-                    maxLength: 200,
-                    decoration: InputDecoration(
-                      labelText: widget.notice.check(m.name)
-                          ? 'Matéria · confira'
-                          : 'Matéria',
-                    ),
-                    onChanged: (value) => items[i] = (
-                      name: value,
-                      questions: m.questions,
-                      topics: items[i].topics,
-                    ),
+            padding: const EdgeInsets.all(12),
+            margin: const EdgeInsets.only(bottom: 8),
+            child: Column(
+              children: [
+                TextFormField(
+                  initialValue: m.name,
+                  maxLength: 200,
+                  decoration: InputDecoration(
+                    labelText: widget.notice.check(m.name)
+                        ? 'Matéria · confira'
+                        : 'Matéria',
                   ),
-                  TextFormField(
-                    initialValue: m.topics.join('\n'),
-                    minLines: 1,
-                    maxLines: 6,
-                    decoration: const InputDecoration(
-                      labelText: 'Tópicos (um por linha)',
-                    ),
-                    onChanged: (value) => items[i] = (
-                      name: items[i].name,
-                      questions: m.questions,
-                      topics: value
-                          .split('\n')
-                          .where((s) => s.trim().isNotEmpty)
-                          .toList(),
-                    ),
+                  onChanged: (value) => items[i] = (
+                    name: value,
+                    questions: m.questions,
+                    topics: items[i].topics,
                   ),
-                  TextButton(
-                    onPressed: () => setState(() => items.removeAt(i)),
-                    child: const Text('Remover matéria'),
+                ),
+                TextFormField(
+                  initialValue: m.topics.join('\n'),
+                  minLines: 1,
+                  maxLines: 6,
+                  decoration: const InputDecoration(
+                    labelText: 'Tópicos (um por linha)',
                   ),
-                ],
-              ),
+                  onChanged: (value) => items[i] = (
+                    name: items[i].name,
+                    questions: m.questions,
+                    topics: value
+                        .split('\n')
+                        .where((s) => s.trim().isNotEmpty)
+                        .toList(),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => items.removeAt(i)),
+                  child: const Text('Remover matéria'),
+                ),
+              ],
             ),
           ),
         if (items.length < 40)

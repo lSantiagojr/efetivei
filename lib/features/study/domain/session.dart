@@ -34,8 +34,8 @@ class Session extends ChangeNotifier {
   String text(String key) => _data[key] ?? '';
   void restore(String? theme, String? study, String? image) {
     appearance = Appearance.decode(theme);
-    if (study != null) _data = jsonDecode(study);
-    if (image != null && image != 'none') avatar = base64Decode(image);
+    _data = study == null ? {} : jsonDecode(study);
+    avatar = image == null || image == 'none' ? null : base64Decode(image);
   }
 
   Future<void> _queue = Future.value();
@@ -50,6 +50,25 @@ class Session extends ChangeNotifier {
   void update(Map<String, dynamic> patch) {
     _data.addAll(patch);
     _write('study', jsonEncode(_data));
+  }
+
+  int completedTrailSessions(DateTime day, String blockKey) {
+    if (_data['trailDay'] != day.toIso8601String()) return 0;
+    return (_data['trailProgress'] as Map<String, dynamic>?)?[blockKey]
+            as int? ??
+        0;
+  }
+
+  void recordTrailSession(DateTime day, String blockKey, int index) {
+    if (completedTrailSessions(day, blockKey) != index) return;
+    update({
+      'trailDay': day.toIso8601String(),
+      'trailProgress': {
+        if (_data['trailDay'] == day.toIso8601String())
+          ..._data['trailProgress'] as Map<String, dynamic>,
+        blockKey: index + 1,
+      },
+    });
   }
 
   void style(Appearance next) {
@@ -145,7 +164,7 @@ class Session extends ChangeNotifier {
       if (key.startsWith('free.') && value is int && value > 0)
         key.substring(5): value,
   };
-  final rooms = <Room>[];
+
   void change(VoidCallback act) {
     act();
     notifyListeners();
@@ -185,19 +204,8 @@ class Session extends ChangeNotifier {
   }
 
   Essay? solo;
-  Essay startEssay(Room? room) {
-    if (room == null) {
-      return solo ??= Essay(random.nextInt(entries('TEMAS').length), 60);
-    }
-    if (room.essay != null) return room.essay!;
-    final e = Essay(random.nextInt(entries('TEMAS').length), room.minutes);
-    e.start(now(), room.deadline);
-    change(() {
-      room.essay = e;
-      room.active = true;
-    });
-    return e;
-  }
+  Essay startEssay() =>
+      solo ??= Essay(random.nextInt(entries('TEMAS').length), 60);
 }
 
 bool _sameDay(DateTime a, DateTime b) =>
@@ -208,7 +216,7 @@ class Essay {
   final int topic, minutes;
   DateTime? end, limit;
   Uint8List? image;
-  bool saved = false, shared = false;
+  bool saved = false;
   void start(DateTime now, [DateTime? deadline]) {
     if (end != null) return;
     DateTime cap(DateTime t) =>
@@ -221,59 +229,8 @@ class Essay {
 }
 
 class Room {
-  Room(
-    this.name,
-    this.start, {
-    required this.code,
-    this.mode = 0,
-    this.minutes = 60,
-    this.seconds = 0,
-    this.anonymous = true,
-    this.deadline,
-    this.active = false,
-  });
-  final String name, code;
-  final DateTime start;
+  Room({required this.minutes, this.deadline});
+  final int minutes;
   final DateTime? deadline;
-  final int mode, minutes, seconds;
-  final bool anonymous;
-  bool active;
   Essay? essay;
-
-  /// Rodada sorteada do banco na primeira entrada.
-  List<Map<String, dynamic>> questions = const [];
-  int index = 0, score = 0;
-  String? selected;
-  bool locked = false;
-  DateTime? next;
-  bool get done => questions.isNotEmpty && index >= questions.length;
-  void begin(DateTime now) {
-    active = true;
-    next ??= now.add(Duration(seconds: seconds));
-  }
-
-  void confirm(DateTime now) {
-    advanceClock(now);
-    if (locked || selected == null || index >= questions.length) return;
-    locked = true;
-    if (selected == questions[index]['answer']) score++;
-  }
-
-  void advance() {
-    if (index >= questions.length) return;
-    index++;
-    selected = null;
-    locked = false;
-    next = next?.add(Duration(seconds: seconds));
-    if (done && mode == 0) active = false;
-  }
-
-  void advanceClock(DateTime now) {
-    while (seconds > 0 &&
-        index < questions.length &&
-        next != null &&
-        !now.isBefore(next!)) {
-      advance();
-    }
-  }
 }

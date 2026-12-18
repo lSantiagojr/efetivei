@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_theme.dart';
+import 'contrast.dart';
 
-/// Minimum contrast for text, including the label drawn on buttons (WCAG AA).
-const double minimumTextContrast = 4.5;
+export 'contrast.dart';
 
 /// Color families available for the theme, the buttons and the text.
 enum AppearanceTone {
@@ -68,20 +68,22 @@ enum AppearanceTone {
   );
 }
 
-/// Font families bundled with Android, so they work offline.
+/// Efetivei is bundled with the app; the others come with Android. All of them
+/// work offline.
 enum AppearanceFont {
-  system(label: 'Sistema', family: null),
+  app(label: 'Efetivei', family: AppTheme.bodyFont),
+  system(label: 'Sistema', family: 'sans-serif'),
   serif(label: 'Serifada', family: 'serif'),
   monospace(label: 'Monoespaçada', family: 'monospace');
 
   const AppearanceFont({required this.label, required this.family});
 
   final String label;
-  final String? family;
+  final String family;
 
   static AppearanceFont parse(Object? name) => values.firstWhere(
     (font) => font.name == name,
-    orElse: () => AppearanceFont.system,
+    orElse: () => AppearanceFont.app,
   );
 }
 
@@ -93,7 +95,7 @@ final class Appearance {
     this.tone = AppearanceTone.ritmo,
     this.button = AppearanceTone.ritmo,
     this.text = AppearanceTone.ritmo,
-    this.font = AppearanceFont.system,
+    this.font = AppearanceFont.app,
   });
 
   /// Reads stored data. Accepts null, invalid JSON and the legacy values
@@ -118,11 +120,14 @@ final class Appearance {
       tone: AppearanceTone.parse(data['tone']),
       button: AppearanceTone.parse(data['button']),
       text: AppearanceTone.parse(data['text']),
-      font: AppearanceFont.parse(data['font']),
+      // Na versão 1 'system' era o padrão, não uma escolha.
+      font: data['v'] == 1 && data['font'] == 'system'
+          ? AppearanceFont.app
+          : AppearanceFont.parse(data['font']),
     );
   }
 
-  static const int version = 1;
+  static const int version = 2;
 
   final bool dark;
   final AppearanceTone tone;
@@ -163,7 +168,7 @@ final class Appearance {
       tone == AppearanceTone.ritmo &&
       button == AppearanceTone.ritmo &&
       text == AppearanceTone.ritmo &&
-      font == AppearanceFont.system;
+      font == AppearanceFont.app;
 
   /// Builds the theme for [dark] mode on top of [AppTheme.light] or
   /// [AppTheme.dark], which stay untouched for the default Ritmo look.
@@ -236,24 +241,11 @@ final class Appearance {
       ),
     );
 
-    final family = font.family;
-    final textTheme = base.textTheme.apply(
-      fontFamily: family,
-      bodyColor: textColor,
-      displayColor: textColor,
-    );
-
-    return base.copyWith(
-      colorScheme: colors,
-      scaffoldBackgroundColor: colors.surface,
-      textTheme: textTheme,
-      primaryTextTheme: base.primaryTextTheme.apply(fontFamily: family),
-      dividerTheme: base.dividerTheme.copyWith(color: colors.outlineVariant),
-      progressIndicatorTheme: base.progressIndicatorTheme.copyWith(
-        color: colors.primary,
-        linearTrackColor: colors.outlineVariant,
-      ),
-      extensions: <ThemeExtension<dynamic>>[ritmo],
+    return AppTheme.build(
+      colors,
+      ritmo,
+      body: font.family,
+      display: font == AppearanceFont.app ? AppTheme.displayFont : font.family,
     );
   }
 
@@ -268,36 +260,6 @@ final class Appearance {
 
   @override
   int get hashCode => Object.hash(dark, tone, button, text, font);
-}
-
-/// WCAG contrast ratio between two opaque colors, from 1 to 21.
-double contrastRatio(Color a, Color b) {
-  final la = a.computeLuminance();
-  final lb = b.computeLuminance();
-  final light = la > lb ? la : lb;
-  final dim = la > lb ? lb : la;
-  return (light + 0.05) / (dim + 0.05);
-}
-
-/// Returns [foreground], moved toward black or white only as far as needed to
-/// reach [minimum] contrast against [background].
-Color ensureContrast(
-  Color foreground,
-  Color background, {
-  double minimum = minimumTextContrast,
-}) {
-  if (contrastRatio(foreground, background) >= minimum) return foreground;
-  const black = Color(0xFF000000);
-  const white = Color(0xFFFFFFFF);
-  final target =
-      contrastRatio(black, background) >= contrastRatio(white, background)
-      ? black
-      : white;
-  for (var step = 1; step <= 20; step++) {
-    final candidate = Color.lerp(foreground, target, step / 20)!;
-    if (contrastRatio(candidate, background) >= minimum) return candidate;
-  }
-  return target;
 }
 
 /// Button fill and label with readable contrast. The label is white or a near

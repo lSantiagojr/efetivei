@@ -33,9 +33,19 @@ String _blockTitle(BuildContext c, StudyCalendarBlock b) {
       : '${_kind(b.activity)} · $subject';
 }
 
+/// Até uma hora em minutos; daí em diante, horas e minutos.
+String _span(int minutes) => minutes < 60
+    ? '$minutes min'
+    : minutes % 60 == 0
+    ? '${minutes ~/ 60} h'
+    : '${minutes ~/ 60} h ${minutes % 60} min';
+
 String _details(StudyCalendarBlock b) => [
   ?b.topic,
-  '${b.minutes} min',
+  if (trailSessions(b).isEmpty)
+    _span(b.minutes)
+  else
+    '${trailSessions(b).length} sessões de até 50 min',
   if (b.state == CalendarBlockState.fixed) 'Fixado',
   if (b.state == CalendarBlockState.completed) 'Concluído',
 ].join(' · ');
@@ -49,22 +59,72 @@ String? _script(StudyActivity a) => switch (a) {
   _ => null,
 };
 
+const _nothingToReview =
+    'Ainda não há o que revisar. Comece pelas questões de hoje.';
+
+Future<PracticeSnapshot?> _readPracticeBank(BuildContext c) async {
+  final result = await c.s.registry.run('practice.open', true);
+  return switch (result) {
+    ActionSuccess(:final PracticeSnapshot value) => value,
+    _ => null,
+  };
+}
+
+StudyCalendarBlock? _nextBlock(
+  BuildContext c,
+  List<StudyCalendarBlock> items,
+) => items.where((block) {
+  final sessions = trailSessions(block);
+  return block.state != CalendarBlockState.completed &&
+      (sessions.isEmpty || _finishedSessions(c, block) < sessions.length);
+}).firstOrNull;
+
+Future<void> _startNextBlock(BuildContext c, StudyCalendarBlock block) async {
+  final durations = trailSessions(block);
+  if (durations.isEmpty) {
+    await _startBlock(c, block);
+  } else {
+    final index = _finishedSessions(c, block);
+    if (index < durations.length) {
+      await _startTrailSession(c, block, index, durations);
+    }
+  }
+}
+
 class _TodayPlan extends StatelessWidget {
-  const _TodayPlan();
+  const _TodayPlan(this.dayStudy, {required this.next, required this.onReturn});
+  final DayStudy dayStudy;
+  final StudyCalendarBlock? next;
+  final Future<void> Function() onReturn;
+
   @override
   Widget build(BuildContext c) {
     final planner = c.s.planner;
     if (planner.loading) return const LinearProgressIndicator();
     final today = planDay(c.s.now());
-    final items = planner.onDay(today);
-    final next = items
-        .where((b) => b.state != CalendarBlockState.completed)
-        .firstOrNull;
+    final items = dayStudy.blocks;
+    final plan = planner.latest;
+    final availability = plan != null && covers(plan, today)
+        ? plan.routine.profile.dailyMinutes[today.weekday - 1]
+        : 0;
+    final next = this.next;
     final total = items.fold<int>(0, (n, b) => n + b.minutes);
-    final done = items
-        .where((b) => b.state == CalendarBlockState.completed)
-        .fold<int>(0, (n, b) => n + b.minutes);
+    final done = items.fold<int>(
+      0,
+      (n, b) =>
+          n +
+          (b.state == CalendarBlockState.completed
+              ? b.minutes
+              : trailSessions(b)
+                    .take(_finishedSessions(c, b))
+                    .fold(0, (sum, min) => sum + min)),
+    );
     final active = planner.hasWindow(today);
+    final showAvailability = availability >= highDailyAvailabilityMinutes;
+    final summary = [
+      if (showAvailability) '${_span(availability)} disponíveis',
+      if (total > 0) '${_span(done)} de ${_span(total)} concluídos',
+    ].join(' · ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -76,31 +136,35 @@ class _TodayPlan extends StatelessWidget {
             style: c.tt.titleLarge,
           ),
           gap,
+          if (planner.failed)
+            const Text('Não consegui abrir seu plano. Vamos tentar de novo?'),
           const _PlanControl(),
         ] else ...[
           c.hint(
             next != null
-                ? 'PRÓXIMO BLOCO'
+                ? 'Próximo bloco'
                 : total == 0
-                ? 'SEM BLOCOS HOJE'
-                : 'DIA CONCLUÍDO',
+                ? 'Sem blocos hoje'
+                : 'Dia concluído',
           ),
-          if (next != null) ...[
+          if (next != null && trailSessions(next).isEmpty) ...[
+            const SizedBox(height: 2),
             Text(_blockTitle(c, next), style: c.tt.titleLarge),
+            const SizedBox(height: 4),
             c.hint(_summary(next)),
             gap,
-            c.action(
-              'Iniciar atividade',
-              () => _startBlock(c, next),
-              icon: Icons.play_arrow,
-            ),
+            c.action('Iniciar atividade', () async {
+              await _startBlock(c, next);
+              if (c.mounted) await onReturn();
+            }, icon: Icons.play_arrow),
           ],
+          if (dayStudy.missingReview) ...[gap, c.hint(_nothingToReview)],
+          if (summary.isNotEmpty) ...[gap, c.hint(summary)],
           if (total > 0) ...[
-            gap,
-            c.hint('$done de $total min planejados concluídos'),
-            gap,
-            LinearProgressIndicator(value: done / total),
-            for (final block in items) _BlockTile(block),
+            const SizedBox(height: 8),
+            SmoothProgress(done / total, label: 'Plano de hoje'),
+            const SizedBox(height: 8),
+            _Trail(items, next: next, onReturn: onReturn),
           ],
           TextButton(
             onPressed: () => GoRouter.of(c).go('/plano'),
@@ -309,34 +373,138 @@ Future<bool> _preview(
   return saved;
 }
 
-class _BlockTile extends StatelessWidget {
-  const _BlockTile(this.block);
-  final StudyCalendarBlock block;
+IconData _activityIcon(StudyActivity a) => switch (a) {
+  StudyActivity.questions => Icons.bolt_outlined,
+  StudyActivity.theory => Icons.menu_book_outlined,
+  StudyActivity.review => Icons.replay,
+  StudyActivity.flashcards => Icons.style_outlined,
+  StudyActivity.mockExam => Icons.timer_outlined,
+  StudyActivity.essay => Icons.edit_outlined,
+  StudyActivity.freeStudy => Icons.schedule,
+  StudyActivity.rubric => Icons.checklist,
+  StudyActivity.grading => Icons.rate_review_outlined,
+  StudyActivity.rewrite => Icons.edit_note,
+  StudyActivity.strategy => Icons.flag_outlined,
+};
+
+/// O dia como uma trilha: os blocos na ordem, ligados por uma linha que fica
+/// cheia nos trechos concluídos. O próximo bloco aparece preenchido.
+class _Trail extends StatelessWidget {
+  const _Trail(this.blocks, {this.next, required this.onReturn});
+  final Future<void> Function() onReturn;
+  final List<StudyCalendarBlock> blocks;
+  final StudyCalendarBlock? next;
+
   @override
   Widget build(BuildContext c) {
-    final b = block;
-    return c.line(
-      switch (b.state) {
-        CalendarBlockState.completed => Icons.check_circle_outline,
-        CalendarBlockState.fixed => Icons.push_pin_outlined,
-        _ => Icons.schedule,
-      },
-      _blockTitle(c, b),
-      _summary(b),
-      i: b.activity.index % 5,
-      tap: () => _blockActions(c, b),
+    final look = RitmoTokens.of(c);
+    bool done(int i) =>
+        i >= 0 &&
+        i < blocks.length &&
+        blocks[i].state == CalendarBlockState.completed;
+    Widget segment(int from) => Expanded(
+      child: from < 0 || from >= blocks.length - 1
+          ? const SizedBox.shrink()
+          : ColoredBox(
+              color: done(from) && done(from + 1)
+                  ? look.onCompletedContainer
+                  : c.colors.outlineVariant,
+            ),
+    );
+    return Column(
+      children: [
+        for (final (i, b) in blocks.indexed)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Stack(
+                children: [
+                  Positioned(
+                    left: 21,
+                    top: 0,
+                    bottom: 0,
+                    width: 2,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [segment(i - 1), segment(i)],
+                    ),
+                  ),
+                  InkWell(
+                    onTap: () async {
+                      await _blockActions(c, b);
+                      if (c.mounted) await onReturn();
+                    },
+                    borderRadius: BorderRadius.circular(
+                      RitmoTokens.actionRadius,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Row(
+                        children: [
+                          IconBadge(
+                            done(i)
+                                ? Icons.check_rounded
+                                : b.state == CalendarBlockState.fixed
+                                ? Icons.push_pin_outlined
+                                : _activityIcon(b.activity),
+                            color: done(i)
+                                ? look.onCompletedContainer
+                                : c.tone(b.activity.index % 5),
+                            solid: done(i) || identical(b, next),
+                          ),
+                          gapX,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(_blockTitle(c, b), style: c.tt.titleSmall),
+                                c.hint(_summary(b)),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right,
+                            size: 20,
+                            color: c.colors.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (trailSessions(b).isNotEmpty && !done(i))
+                _TrailSessionButton(
+                  key: ValueKey(b),
+                  block: b,
+                  onReturn: onReturn,
+                ),
+            ],
+          ),
+      ],
     );
   }
 }
 
 Future<void> _startBlock(BuildContext c, StudyCalendarBlock b) async {
   final s = c.s;
-  final subject =
-      b.contentId ?? b.subjectKey.replaceFirst(RegExp('^catalog:'), '');
-  // Correção, erros e reforço abrem o caderno de erros de todas as matérias.
-  if (b.subjectKey == wholeExamKey && b.activity == StudyActivity.review) {
-    await c.push(const BankPracticeScreen(mode: 'errors'));
-    return;
+  final subject = blockPracticeSubject(b);
+  if (b.activity == StudyActivity.review) {
+    final bank = await _readPracticeBank(c);
+    if (!c.mounted) return;
+    if (bank == null) {
+      c.message('Não consegui abrir o acervo. Tente novamente.');
+      return;
+    }
+    if (!hasReviewMaterial(b, bank)) {
+      c.message(_nothingToReview);
+      return;
+    }
+    // Correção, erros e reforço abrem o caderno de todas as matérias.
+    if (b.subjectKey == wholeExamKey) {
+      await c.push(const BankPracticeScreen(mode: 'errors'));
+      return;
+    }
   }
   switch (b.activity) {
     case StudyActivity.questions:
@@ -456,6 +624,15 @@ Future<bool> _completeMockBlock(BuildContext c, MockSession session) async {
       )
       .firstOrNull;
   if (block == null) return false;
+  return _saveCompletedBlock(planner, goal, plan, block);
+}
+
+Future<bool> _saveCompletedBlock(
+  PlanController planner,
+  Goal goal,
+  SavedPlan plan,
+  StudyCalendarBlock block,
+) async {
   final edit = completePlanBlock(plan.blocks, (
     date: block.date,
     startMinute: block.startMinute,
@@ -529,6 +706,7 @@ Future<void> _blockActions(BuildContext c, StudyCalendarBlock b) async {
       plan = planner.latest;
   if (plan == null || goal == null || planner.busy) return;
   final today = planDay(c.s.now()), revision = planner.revision;
+  final hasTrailSessions = b.date == today && trailSessions(b).isNotEmpty;
   final canEdit =
       plan.blocks.contains(b) && b.state != CalendarBlockState.completed;
   final fixed = b.state == CalendarBlockState.fixed;
@@ -548,9 +726,15 @@ Future<void> _blockActions(BuildContext c, StudyCalendarBlock b) async {
             ctx.hint(_summary(b)),
             if (_script(b.activity) case final script?) ctx.hint(script),
             gap,
-            ctx.action('Iniciar atividade', () => Navigator.pop(ctx, 'start')),
+            if (hasTrailSessions && canEdit)
+              ctx.hint('Comece as sessões deste bloco na Trilha do Hoje.')
+            else
+              ctx.action(
+                'Iniciar atividade',
+                () => Navigator.pop(ctx, 'start'),
+              ),
             if (canEdit) ...[
-              if (!b.date.isAfter(today))
+              if (!b.date.isAfter(today) && !hasTrailSessions)
                 ListTile(
                   leading: const Icon(Icons.check_circle_outline),
                   title: const Text('Marcar como concluído'),

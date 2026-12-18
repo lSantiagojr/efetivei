@@ -28,8 +28,6 @@ const _weekMillis = 300;
 
 void main() {
   test('cada persona gera o horizonte inteiro; a nota vai para build/', () {
-    // Aquece o compilador para a medição de tempo valer.
-    run(cetrede());
     final out = StringBuffer('# Personas\n\n| Persona | Nota |')
       ..writeln(
         ' ${AuditPart.values.map((p) => p.name).join(' | ')} '
@@ -45,14 +43,22 @@ void main() {
       final audit = auditRun(result);
       total += audit.score;
       final worst = result.millis.reduce(max);
-      // A mediana não oscila com a carga da máquina; a pior vai para o arquivo.
-      final median = (result.millis.toList()
-        ..sort())[result.millis.length ~/ 2];
+      final dates = [
+        for (final week in result.weeks)
+          for (final day in week.days) day.date,
+      ];
+      expect(
+        dates,
+        List.generate(
+          7 * persona.weeks,
+          (day) => persona.start.add(Duration(days: day)),
+        ),
+        reason: persona.name,
+      );
       if (audit.violations.isNotEmpty) failures.add('${persona.name}: regra');
       if (audit.score <= _baseline[persona.name]!) {
         failures.add('${persona.name}: nota ${audit.score}');
       }
-      if (median >= _weekMillis) failures.add('${persona.name}: $median ms');
       out.writeln(
         '| ${persona.name} | ${audit.score.toStringAsFixed(1)} | '
         '${AuditPart.values.map((p) => audit.parts[p]?.round() ?? '-').join(' | ')} '
@@ -73,6 +79,19 @@ void main() {
     expect(failures, isEmpty);
     expect(total / all.length, greaterThanOrEqualTo(85));
   });
+
+  if (Platform.environment['PERSONA_BENCHMARK'] == '1') {
+    test('cada persona gera uma semana em menos de 300 ms na mediana', () {
+      run(cetrede());
+      final slow = <String>[];
+      for (final persona in personas()) {
+        final timings = run(persona).millis..sort();
+        final median = timings[timings.length ~/ 2];
+        if (median >= _weekMillis) slow.add('${persona.name}: $median ms');
+      }
+      expect(slow, isEmpty);
+    });
+  }
 
   test('300 alunos aleatórios: nenhuma regra dura quebrada', () {
     final failures = <String>[];

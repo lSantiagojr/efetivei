@@ -1,0 +1,1428 @@
+{
+  "notes": {
+    "positions": "As posições das questões começam em 1 e os índices de opções começam em 0.",
+    "transport": "As RPCs podem ser chamadas por POST com request como corpo JSON. Os argumentos opcionais de create_room são enviados explicitamente como null.",
+    "questions": "Os campos text e figure aceitam texto ou null. correct_choice só sai em reveal ou done.",
+    "errors": "message contém o código estável. Tentativas de código rejeitadas retornam esse campo no JSON para que o contador seja confirmado.",
+    "rooms": "close_room cancela no lobby. end_room encerra uma sessão em andamento. Timed avança automaticamente, host depende de confirmação do anfitrião e exam só pode ser encerrado antes do prazo pelo anfitrião.",
+    "host": "Na transferência, assume o membro presente mais antigo que ainda pode hospedar outra sala dentro da cota de cinco.",
+    "results": "Sem resposta conta como erro. Na correção open, aparece choice: null com o nome. Na anonymous, aparece a contagem por questão. Timed e host medem o tempo desde a abertura de cada questão e desempatarão pela média. Exam usa finish_ms desde o início da prova até a entrega ou o encerramento, e elapsed_ms fica null.",
+    "realtime": "Canal privado room:<id>, evento room_changed com payload {version}. Em seguida, ler room_state.",
+    "exam_progress": "Durante exam, answered_count indica quantas questões cada membro respondeu. my_answers contém apenas as respostas do solicitante."
+  },
+  "rpcs": {
+    "my_friend_code": {
+      "request": {},
+      "response": {
+        "code": "Q7A4BC89"
+      }
+    },
+    "request_friend": {
+      "request": {
+        "code": "Q7A4BC89"
+      },
+      "response": {
+        "ok": true
+      },
+      "variants": {
+        "rate_limit": {
+          "request": {
+            "code": "Q7A4BC89"
+          },
+          "response": {
+            "message": "limite_tentativas"
+          }
+        }
+      }
+    },
+    "answer_friend": {
+      "request": {
+        "user": "00000000-0000-4000-8000-000000000001",
+        "accept": true
+      },
+      "response": {
+        "ok": true
+      }
+    },
+    "list_friends": {
+      "request": {},
+      "response": [
+        {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "name": "Amigo",
+          "photo": "https://example.com/user.png",
+          "status": "accepted",
+          "direction": "outgoing"
+        }
+      ]
+    },
+    "share_material": {
+      "request": {
+        "id": "01000000-0000-4000-8000-000000000001",
+        "title": "Resumo",
+        "drive_file_id": "01AbCdEfGhIj",
+        "bytes": 48000,
+        "friends": [
+          "00000000-0000-4000-8000-000000000002"
+        ]
+      },
+      "response": {
+        "id": "01000000-0000-4000-8000-000000000001"
+      }
+    },
+    "my_shared_materials": {
+      "request": {},
+      "response": [
+        {
+          "id": "01000000-0000-4000-8000-000000000001",
+          "bytes": 48000,
+          "title": "Resumo",
+          "friends": [
+            "00000000-0000-4000-8000-000000000002"
+          ],
+          "drive_file_id": "01AbCdEfGhIj"
+        }
+      ]
+    },
+    "shared_with_me": {
+      "request": {},
+      "response": [
+        {
+          "id": "01000000-0000-4000-8000-000000000001",
+          "link": "https://drive.google.com/file/d/01AbCdEfGhIj/view",
+          "bytes": 48000,
+          "owner": {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "name": "Dono",
+            "photo": "https://example.com/user.png"
+          },
+          "title": "Resumo"
+        }
+      ]
+    },
+    "unshare_material": {
+      "request": {
+        "id": "01000000-0000-4000-8000-000000000001",
+        "friend": "00000000-0000-4000-8000-000000000002"
+      },
+      "response": {
+        "ok": true
+      }
+    },
+    "delete_material": {
+      "request": {
+        "id": "01000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "ok": true
+      }
+    },
+    "create_room": {
+      "request": {
+        "name": "Sala de estudos",
+        "starts_at": null,
+        "visibility": "anonymous",
+        "pace": "host",
+        "seconds_per_question": null,
+        "exam_minutes": null,
+        "essay": "live",
+        "essay_minutes": 10,
+        "essay_deadline": null,
+        "summary": {
+          "question_count": 1,
+          "minutes": null,
+          "seconds": null,
+          "content": [
+            [
+              "Matemática",
+              "Tópico"
+            ]
+          ]
+        }
+      },
+      "response": {
+        "id": "02000000-0000-4000-8000-000000000001",
+        "code": "7B8H23",
+        "version": 1
+      },
+      "variants": {
+        "exam": {
+          "request": {
+            "name": "Sala de estudos",
+            "starts_at": null,
+            "visibility": "open",
+            "pace": "exam",
+            "seconds_per_question": null,
+            "exam_minutes": 20,
+            "essay": "none",
+            "essay_minutes": null,
+            "essay_deadline": null,
+            "summary": null
+          },
+          "response": {
+            "id": "02000000-0000-4000-8000-000000000002",
+            "code": "7B8H24",
+            "version": 1
+          }
+        },
+        "timed": {
+          "request": {
+            "name": "Sala de estudos",
+            "starts_at": null,
+            "visibility": "open",
+            "pace": "timed",
+            "seconds_per_question": 30,
+            "exam_minutes": null,
+            "essay": "none",
+            "essay_minutes": null,
+            "essay_deadline": null,
+            "summary": null
+          },
+          "response": {
+            "id": "02000000-0000-4000-8000-000000000003",
+            "code": "7B8H25",
+            "version": 1
+          }
+        },
+        "open_host": {
+          "request": {
+            "name": "Sala de estudos",
+            "starts_at": null,
+            "visibility": "open",
+            "pace": "host",
+            "seconds_per_question": null,
+            "exam_minutes": null,
+            "essay": "none",
+            "essay_minutes": null,
+            "essay_deadline": null,
+            "summary": null
+          },
+          "response": {
+            "id": "02000000-0000-4000-8000-000000000004",
+            "code": "7B8H26",
+            "version": 1
+          }
+        },
+        "lobby": {
+          "request": {
+            "name": "Sala de estudos",
+            "starts_at": null,
+            "visibility": "open",
+            "pace": "host",
+            "seconds_per_question": null,
+            "exam_minutes": null,
+            "essay": "none",
+            "essay_minutes": null,
+            "essay_deadline": null,
+            "summary": null
+          },
+          "response": {
+            "id": "02000000-0000-4000-8000-000000000005",
+            "code": "7B8H27",
+            "version": 1
+          }
+        }
+      }
+    },
+    "invite_to_room": {
+      "request": {
+        "room": "02000000-0000-4000-8000-000000000001",
+        "friends": [
+          "00000000-0000-4000-8000-000000000002"
+        ]
+      },
+      "response": {
+        "ok": true
+      }
+    },
+    "my_rooms": {
+      "request": {},
+      "response": [
+        {
+          "id": "02000000-0000-4000-8000-000000000001",
+          "code": "7B8H23",
+          "host": "00000000-0000-4000-8000-000000000001",
+          "name": "Sala de estudos",
+          "pace": "host",
+          "phase": "lobby",
+          "summary": {
+            "content": [
+              [
+                "Matemática",
+                "Tópico"
+              ]
+            ],
+            "minutes": null,
+            "seconds": null,
+            "question_count": 1
+          },
+          "version": 1,
+          "starts_at": null,
+          "invited_by": "00000000-0000-4000-8000-000000000001",
+          "visibility": "anonymous"
+        }
+      ]
+    },
+    "join_room": {
+      "request": {
+        "code": "7B8H23"
+      },
+      "response": {
+        "id": "02000000-0000-4000-8000-000000000001",
+        "version": 2
+      },
+      "variants": {
+        "exam": {
+          "request": {
+            "code": "7B8H24"
+          },
+          "response": {
+            "id": "02000000-0000-4000-8000-000000000002",
+            "version": 2
+          }
+        },
+        "open_host": {
+          "request": {
+            "code": "7B8H26"
+          },
+          "response": {
+            "id": "02000000-0000-4000-8000-000000000004",
+            "version": 2
+          }
+        },
+        "unavailable": {
+          "request": {
+            "code": "7B8H27"
+          },
+          "response": {
+            "message": "sala_indisponivel"
+          }
+        },
+        "full": {
+          "request": {
+            "code": "7B8H26"
+          },
+          "response": {
+            "message": "sala_cheia"
+          }
+        },
+        "rate_limit": {
+          "request": {
+            "code": "7B8H23"
+          },
+          "response": {
+            "message": "limite_tentativas"
+          }
+        }
+      }
+    },
+    "start_essay": {
+      "request": {
+        "room": "02000000-0000-4000-8000-000000000001",
+        "theme": "O acesso à educação"
+      },
+      "response": {
+        "version": 3
+      }
+    },
+    "start_room": {
+      "request": {
+        "room": "02000000-0000-4000-8000-000000000001",
+        "questions": [
+          {
+            "id": "q1",
+            "subject_key": "math",
+            "subject_name": "Matemática",
+            "topic": "Tópico",
+            "statement": "Enunciado 1",
+            "text": null,
+            "figure": null,
+            "options": [
+              "A",
+              "B",
+              "C"
+            ],
+            "correct_choice": 0
+          }
+        ]
+      },
+      "response": {
+        "version": 4
+      },
+      "variants": {
+        "exam": {
+          "request": {
+            "room": "02000000-0000-4000-8000-000000000002",
+            "questions": [
+              {
+                "id": "q1",
+                "subject_key": "math",
+                "subject_name": "Matemática",
+                "topic": "Tópico",
+                "statement": "Enunciado 1",
+                "text": null,
+                "figure": null,
+                "options": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "correct_choice": 0
+              },
+              {
+                "id": "q2",
+                "subject_key": "math",
+                "subject_name": "Matemática",
+                "topic": "Tópico",
+                "statement": "Enunciado 2",
+                "text": null,
+                "figure": null,
+                "options": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "correct_choice": 1
+              },
+              {
+                "id": "q3",
+                "subject_key": "law",
+                "subject_name": "Direito",
+                "topic": "Tópico",
+                "statement": "Enunciado 3",
+                "text": null,
+                "figure": null,
+                "options": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "correct_choice": 2
+              },
+              {
+                "id": "q4",
+                "subject_key": "law",
+                "subject_name": "Direito",
+                "topic": "Tópico",
+                "statement": "Enunciado 4",
+                "text": null,
+                "figure": null,
+                "options": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "correct_choice": 0
+              },
+              {
+                "id": "q5",
+                "subject_key": "law",
+                "subject_name": "Direito",
+                "topic": "Tópico",
+                "statement": "Enunciado 5",
+                "text": null,
+                "figure": null,
+                "options": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "correct_choice": 1
+              }
+            ]
+          },
+          "response": {
+            "version": 3
+          }
+        },
+        "open_host": {
+          "request": {
+            "room": "02000000-0000-4000-8000-000000000004",
+            "questions": [
+              {
+                "id": "q1",
+                "subject_key": "math",
+                "subject_name": "Matemática",
+                "topic": "Tópico",
+                "statement": "Enunciado 1",
+                "text": null,
+                "figure": null,
+                "options": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "correct_choice": 0
+              }
+            ]
+          },
+          "response": {
+            "version": 3
+          }
+        }
+      }
+    },
+    "add_questions": {
+      "request": {
+        "room": "02000000-0000-4000-8000-000000000001",
+        "questions": [
+          {
+            "id": "q2",
+            "subject_key": "math",
+            "subject_name": "Matemática",
+            "topic": "Tópico",
+            "statement": "Enunciado 2",
+            "text": null,
+            "figure": null,
+            "options": [
+              "A",
+              "B",
+              "C"
+            ],
+            "correct_choice": 1
+          }
+        ]
+      },
+      "response": {
+        "version": 5
+      }
+    },
+    "answer_question": {
+      "request": {
+        "room": "02000000-0000-4000-8000-000000000001",
+        "position": 1,
+        "choice": 0,
+        "guessed": false
+      },
+      "response": {
+        "version": 6
+      },
+      "variants": {
+        "exam": {
+          "request": {
+            "room": "02000000-0000-4000-8000-000000000002",
+            "position": 1,
+            "choice": 0,
+            "guessed": true
+          },
+          "response": {
+            "version": 4
+          }
+        }
+      }
+    },
+    "heartbeat": {
+      "request": {
+        "room": "02000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "version": 6
+      }
+    },
+    "room_state": {
+      "request": {
+        "room": "02000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "id": "02000000-0000-4000-8000-000000000001",
+        "code": "7B8H23",
+        "host": "00000000-0000-4000-8000-000000000001",
+        "name": "Sala de estudos",
+        "pace": "host",
+        "essay": {
+          "mode": "live",
+          "theme": "O acesso à educação",
+          "ends_at": "2026-12-17T15:09:00+00:00",
+          "minutes": 10,
+          "deadline": null,
+          "started_at": "2026-12-17T14:59:00+00:00"
+        },
+        "phase": "question",
+        "members": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "name": "Dono",
+            "photo": "https://example.com/user.png",
+            "present": true,
+            "answered": true,
+            "submitted": false
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000002",
+            "name": "Amigo",
+            "photo": "https://example.com/user.png",
+            "present": true,
+            "answered": false,
+            "submitted": false
+          }
+        ],
+        "summary": {
+          "content": [
+            [
+              "Matemática",
+              "Tópico"
+            ]
+          ],
+          "minutes": null,
+          "seconds": null,
+          "question_count": 1
+        },
+        "version": 6,
+        "deadline": null,
+        "ended_by": null,
+        "position": 1,
+        "questions": [
+          {
+            "id": "q1",
+            "text": null,
+            "topic": "Tópico",
+            "figure": null,
+            "options": [
+              "A",
+              "B",
+              "C"
+            ],
+            "position": 1,
+            "statement": "Enunciado 1",
+            "subject_key": "math",
+            "subject_name": "Matemática"
+          }
+        ],
+        "starts_at": null,
+        "my_answers": [
+          {
+            "choice": 0,
+            "guessed": false,
+            "position": 1,
+            "elapsed_ms": 6200
+          }
+        ],
+        "server_now": "2026-12-17T15:00:06+00:00",
+        "visibility": "anonymous",
+        "phase_started_at": "2026-12-17T15:00:00+00:00",
+        "queued_questions": 1
+      },
+      "variants": {
+        "anonymous_reveal": {
+          "request": {
+            "room": "02000000-0000-4000-8000-000000000001"
+          },
+          "response": {
+            "id": "02000000-0000-4000-8000-000000000001",
+            "code": "7B8H23",
+            "host": "00000000-0000-4000-8000-000000000001",
+            "name": "Sala de estudos",
+            "pace": "host",
+            "essay": {
+              "mode": "live",
+              "theme": "O acesso à educação",
+              "ends_at": "2026-12-17T15:09:00+00:00",
+              "minutes": 10,
+              "deadline": null,
+              "started_at": "2026-12-17T14:59:00+00:00"
+            },
+            "phase": "reveal",
+            "members": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "name": "Dono",
+                "photo": "https://example.com/user.png",
+                "present": true,
+                "submitted": false
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000002",
+                "name": "Amigo",
+                "photo": "https://example.com/user.png",
+                "present": true,
+                "submitted": false
+              }
+            ],
+            "summary": {
+              "content": [
+                [
+                  "Matemática",
+                  "Tópico"
+                ]
+              ],
+              "minutes": null,
+              "seconds": null,
+              "question_count": 1
+            },
+            "version": 7,
+            "deadline": null,
+            "ended_by": null,
+            "position": 1,
+            "questions": [
+              {
+                "id": "q1",
+                "text": null,
+                "topic": "Tópico",
+                "figure": null,
+                "options": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "position": 1,
+                "statement": "Enunciado 1",
+                "subject_key": "math",
+                "subject_name": "Matemática",
+                "correct_choice": 0,
+                "unanswered_count": 1
+              }
+            ],
+            "starts_at": null,
+            "my_answers": [],
+            "server_now": "2026-12-17T15:00:06+00:00",
+            "visibility": "anonymous",
+            "phase_started_at": "2026-12-17T15:00:00+00:00",
+            "queued_questions": 1
+          }
+        },
+        "exam_in_progress": {
+          "request": {
+            "room": "02000000-0000-4000-8000-000000000002"
+          },
+          "response": {
+            "id": "02000000-0000-4000-8000-000000000002",
+            "code": "7B8H24",
+            "host": "00000000-0000-4000-8000-000000000001",
+            "name": "Sala de estudos",
+            "pace": "exam",
+            "essay": {
+              "mode": "none",
+              "theme": null,
+              "ends_at": null,
+              "minutes": null,
+              "deadline": null,
+              "started_at": null
+            },
+            "phase": "exam",
+            "members": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "name": "Dono",
+                "photo": "https://example.com/user.png",
+                "present": true,
+                "submitted": false,
+                "answered_count": 1
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000002",
+                "name": "Amigo",
+                "photo": "https://example.com/user.png",
+                "present": true,
+                "submitted": false,
+                "answered_count": 0
+              }
+            ],
+            "summary": null,
+            "version": 4,
+            "deadline": "2026-12-17T15:20:00+00:00",
+            "ended_by": null,
+            "position": null,
+            "questions": [
+              {
+                "id": "q1",
+                "text": null,
+                "topic": "Tópico",
+                "figure": null,
+                "options": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "position": 1,
+                "statement": "Enunciado 1",
+                "subject_key": "math",
+                "subject_name": "Matemática"
+              },
+              {
+                "id": "q2",
+                "text": null,
+                "topic": "Tópico",
+                "figure": null,
+                "options": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "position": 2,
+                "statement": "Enunciado 2",
+                "subject_key": "math",
+                "subject_name": "Matemática"
+              },
+              {
+                "id": "q3",
+                "text": null,
+                "topic": "Tópico",
+                "figure": null,
+                "options": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "position": 3,
+                "statement": "Enunciado 3",
+                "subject_key": "law",
+                "subject_name": "Direito"
+              },
+              {
+                "id": "q4",
+                "text": null,
+                "topic": "Tópico",
+                "figure": null,
+                "options": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "position": 4,
+                "statement": "Enunciado 4",
+                "subject_key": "law",
+                "subject_name": "Direito"
+              },
+              {
+                "id": "q5",
+                "text": null,
+                "topic": "Tópico",
+                "figure": null,
+                "options": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "position": 5,
+                "statement": "Enunciado 5",
+                "subject_key": "law",
+                "subject_name": "Direito"
+              }
+            ],
+            "starts_at": null,
+            "my_answers": [],
+            "server_now": "2026-12-17T15:00:06+00:00",
+            "visibility": "open",
+            "phase_started_at": "2026-12-17T15:00:00+00:00",
+            "queued_questions": null
+          }
+        },
+        "open_question": {
+          "request": {
+            "room": "02000000-0000-4000-8000-000000000004"
+          },
+          "response": {
+            "id": "02000000-0000-4000-8000-000000000004",
+            "code": "7B8H26",
+            "host": "00000000-0000-4000-8000-000000000001",
+            "name": "Sala de estudos",
+            "pace": "host",
+            "essay": {
+              "mode": "none",
+              "theme": null,
+              "ends_at": null,
+              "minutes": null,
+              "deadline": null,
+              "started_at": null
+            },
+            "phase": "question",
+            "members": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "name": "Dono",
+                "photo": "https://example.com/user.png",
+                "present": true,
+                "answered": false,
+                "submitted": false
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000002",
+                "name": "Amigo",
+                "photo": "https://example.com/user.png",
+                "present": true,
+                "answered": false,
+                "submitted": false
+              }
+            ],
+            "summary": null,
+            "version": 3,
+            "deadline": null,
+            "ended_by": null,
+            "position": 1,
+            "questions": [
+              {
+                "id": "q1",
+                "text": null,
+                "topic": "Tópico",
+                "figure": null,
+                "options": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "position": 1,
+                "statement": "Enunciado 1",
+                "subject_key": "math",
+                "subject_name": "Matemática"
+              }
+            ],
+            "starts_at": null,
+            "my_answers": [],
+            "server_now": "2026-12-17T15:00:06+00:00",
+            "visibility": "open",
+            "phase_started_at": "2026-12-17T15:00:00+00:00",
+            "queued_questions": 0
+          }
+        },
+        "open_reveal": {
+          "request": {
+            "room": "02000000-0000-4000-8000-000000000004"
+          },
+          "response": {
+            "id": "02000000-0000-4000-8000-000000000004",
+            "code": "7B8H26",
+            "host": "00000000-0000-4000-8000-000000000001",
+            "name": "Sala de estudos",
+            "pace": "host",
+            "essay": {
+              "mode": "none",
+              "theme": null,
+              "ends_at": null,
+              "minutes": null,
+              "deadline": null,
+              "started_at": null
+            },
+            "phase": "reveal",
+            "members": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "name": "Dono",
+                "photo": "https://example.com/user.png",
+                "present": true,
+                "submitted": false
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000002",
+                "name": "Amigo",
+                "photo": "https://example.com/user.png",
+                "present": true,
+                "submitted": false
+              }
+            ],
+            "summary": null,
+            "version": 4,
+            "deadline": null,
+            "ended_by": null,
+            "position": 1,
+            "questions": [
+              {
+                "id": "q1",
+                "text": null,
+                "topic": "Tópico",
+                "figure": null,
+                "options": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "position": 1,
+                "statement": "Enunciado 1",
+                "subject_key": "math",
+                "subject_name": "Matemática",
+                "correct_choice": 0
+              }
+            ],
+            "starts_at": null,
+            "my_answers": [],
+            "server_now": "2026-12-17T15:00:06+00:00",
+            "visibility": "open",
+            "phase_started_at": "2026-12-17T15:00:00+00:00",
+            "queued_questions": 0,
+            "revealed_answers": [
+              {
+                "name": "Dono",
+                "choice": null,
+                "user_id": "00000000-0000-4000-8000-000000000001",
+                "position": 1
+              },
+              {
+                "name": "Amigo",
+                "choice": null,
+                "user_id": "00000000-0000-4000-8000-000000000002",
+                "position": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    "advance_room": {
+      "request": {
+        "room": "02000000-0000-4000-8000-000000000001",
+        "expected_version": 6
+      },
+      "response": {
+        "version": 7
+      },
+      "variants": {
+        "open_host": {
+          "request": {
+            "room": "02000000-0000-4000-8000-000000000004",
+            "expected_version": 3
+          },
+          "response": {
+            "version": 4
+          }
+        }
+      }
+    },
+    "end_room": {
+      "request": {
+        "room": "02000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "version": 8
+      }
+    },
+    "room_results": {
+      "request": {
+        "room": "02000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "id": "02000000-0000-4000-8000-000000000001",
+        "me": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "Dono",
+          "rank": 1,
+          "photo": "https://example.com/user.png",
+          "answers": [
+            {
+              "choice": 0,
+              "correct": true,
+              "guessed": false,
+              "position": 1,
+              "elapsed_ms": 6200,
+              "correct_choice": 0
+            }
+          ],
+          "correct": 1,
+          "guesses": 0,
+          "answered": 1,
+          "subjects": [
+            {
+              "correct": 1,
+              "answered": 1,
+              "subject_key": "math",
+              "subject_name": "Matemática"
+            }
+          ],
+          "average_ms": 6200,
+          "best_subject": null,
+          "longest_streak": 1,
+          "correct_guesses": 0,
+          "weakest_subject": null
+        },
+        "ranking": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "name": "Dono",
+            "rank": 1,
+            "photo": "https://example.com/user.png",
+            "correct": 1,
+            "answered": 1
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000002",
+            "name": "Amigo",
+            "rank": 2,
+            "photo": "https://example.com/user.png",
+            "correct": 0,
+            "answered": 0
+          }
+        ],
+        "version": 8,
+        "ended_by": "00000000-0000-4000-8000-000000000002",
+        "subjects": [
+          {
+            "subject_key": "math",
+            "accuracy_pct": 50,
+            "subject_name": "Matemática"
+          }
+        ],
+        "questions": [
+          {
+            "id": "q1",
+            "text": null,
+            "topic": "Tópico",
+            "figure": null,
+            "options": [
+              "A",
+              "B",
+              "C"
+            ],
+            "position": 1,
+            "statement": "Enunciado 1",
+            "subject_key": "math",
+            "accuracy_pct": 50,
+            "subject_name": "Matemática",
+            "correct_choice": 0,
+            "unanswered_count": 1
+          }
+        ],
+        "easiest_subject": {
+          "subject_key": "math",
+          "accuracy_pct": 50,
+          "subject_name": "Matemática"
+        },
+        "hardest_subject": {
+          "subject_key": "math",
+          "accuracy_pct": 50,
+          "subject_name": "Matemática"
+        }
+      },
+      "variants": {
+        "open_exam": {
+          "request": {
+            "room": "02000000-0000-4000-8000-000000000002"
+          },
+          "response": {
+            "id": "02000000-0000-4000-8000-000000000002",
+            "me": {
+              "id": "00000000-0000-4000-8000-000000000002",
+              "name": "Amigo",
+              "rank": 2,
+              "photo": "https://example.com/user.png",
+              "answers": [
+                {
+                  "choice": null,
+                  "correct": false,
+                  "guessed": null,
+                  "position": 1,
+                  "elapsed_ms": null,
+                  "correct_choice": 0
+                },
+                {
+                  "choice": null,
+                  "correct": false,
+                  "guessed": null,
+                  "position": 2,
+                  "elapsed_ms": null,
+                  "correct_choice": 1
+                },
+                {
+                  "choice": null,
+                  "correct": false,
+                  "guessed": null,
+                  "position": 3,
+                  "elapsed_ms": null,
+                  "correct_choice": 2
+                },
+                {
+                  "choice": null,
+                  "correct": false,
+                  "guessed": null,
+                  "position": 4,
+                  "elapsed_ms": null,
+                  "correct_choice": 0
+                },
+                {
+                  "choice": null,
+                  "correct": false,
+                  "guessed": null,
+                  "position": 5,
+                  "elapsed_ms": null,
+                  "correct_choice": 1
+                }
+              ],
+              "correct": 0,
+              "guesses": 0,
+              "answered": 0,
+              "subjects": [],
+              "finish_ms": 240000,
+              "average_ms": null,
+              "best_subject": null,
+              "longest_streak": 0,
+              "correct_guesses": 0,
+              "weakest_subject": null
+            },
+            "ranking": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "name": "Dono",
+                "rank": 1,
+                "photo": "https://example.com/user.png",
+                "answers": [
+                  {
+                    "choice": 0,
+                    "correct": true,
+                    "guessed": true,
+                    "position": 1,
+                    "elapsed_ms": null,
+                    "correct_choice": 0
+                  },
+                  {
+                    "choice": null,
+                    "correct": false,
+                    "guessed": null,
+                    "position": 2,
+                    "elapsed_ms": null,
+                    "correct_choice": 1
+                  },
+                  {
+                    "choice": null,
+                    "correct": false,
+                    "guessed": null,
+                    "position": 3,
+                    "elapsed_ms": null,
+                    "correct_choice": 2
+                  },
+                  {
+                    "choice": null,
+                    "correct": false,
+                    "guessed": null,
+                    "position": 4,
+                    "elapsed_ms": null,
+                    "correct_choice": 0
+                  },
+                  {
+                    "choice": null,
+                    "correct": false,
+                    "guessed": null,
+                    "position": 5,
+                    "elapsed_ms": null,
+                    "correct_choice": 1
+                  }
+                ],
+                "correct": 1,
+                "guesses": 1,
+                "answered": 1,
+                "finish_ms": 120000,
+                "average_ms": null,
+                "best_subject": null,
+                "longest_streak": 1,
+                "correct_guesses": 1,
+                "weakest_subject": null
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000002",
+                "name": "Amigo",
+                "rank": 2,
+                "photo": "https://example.com/user.png",
+                "answers": [
+                  {
+                    "choice": null,
+                    "correct": false,
+                    "guessed": null,
+                    "position": 1,
+                    "elapsed_ms": null,
+                    "correct_choice": 0
+                  },
+                  {
+                    "choice": null,
+                    "correct": false,
+                    "guessed": null,
+                    "position": 2,
+                    "elapsed_ms": null,
+                    "correct_choice": 1
+                  },
+                  {
+                    "choice": null,
+                    "correct": false,
+                    "guessed": null,
+                    "position": 3,
+                    "elapsed_ms": null,
+                    "correct_choice": 2
+                  },
+                  {
+                    "choice": null,
+                    "correct": false,
+                    "guessed": null,
+                    "position": 4,
+                    "elapsed_ms": null,
+                    "correct_choice": 0
+                  },
+                  {
+                    "choice": null,
+                    "correct": false,
+                    "guessed": null,
+                    "position": 5,
+                    "elapsed_ms": null,
+                    "correct_choice": 1
+                  }
+                ],
+                "correct": 0,
+                "guesses": 0,
+                "answered": 0,
+                "finish_ms": 240000,
+                "average_ms": null,
+                "best_subject": null,
+                "longest_streak": 0,
+                "correct_guesses": 0,
+                "weakest_subject": null
+              }
+            ],
+            "version": 7,
+            "ended_by": null,
+            "subjects": [
+              {
+                "subject_key": "math",
+                "accuracy_pct": 25,
+                "subject_name": "Matemática"
+              },
+              {
+                "subject_key": "law",
+                "accuracy_pct": 0,
+                "subject_name": "Direito"
+              }
+            ],
+            "questions": [
+              {
+                "id": "q1",
+                "text": null,
+                "topic": "Tópico",
+                "figure": null,
+                "options": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "position": 1,
+                "statement": "Enunciado 1",
+                "subject_key": "math",
+                "accuracy_pct": 50,
+                "subject_name": "Matemática",
+                "correct_choice": 0
+              },
+              {
+                "id": "q2",
+                "text": null,
+                "topic": "Tópico",
+                "figure": null,
+                "options": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "position": 2,
+                "statement": "Enunciado 2",
+                "subject_key": "math",
+                "accuracy_pct": 0,
+                "subject_name": "Matemática",
+                "correct_choice": 1
+              },
+              {
+                "id": "q3",
+                "text": null,
+                "topic": "Tópico",
+                "figure": null,
+                "options": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "position": 3,
+                "statement": "Enunciado 3",
+                "subject_key": "law",
+                "accuracy_pct": 0,
+                "subject_name": "Direito",
+                "correct_choice": 2
+              },
+              {
+                "id": "q4",
+                "text": null,
+                "topic": "Tópico",
+                "figure": null,
+                "options": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "position": 4,
+                "statement": "Enunciado 4",
+                "subject_key": "law",
+                "accuracy_pct": 0,
+                "subject_name": "Direito",
+                "correct_choice": 0
+              },
+              {
+                "id": "q5",
+                "text": null,
+                "topic": "Tópico",
+                "figure": null,
+                "options": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "position": 5,
+                "statement": "Enunciado 5",
+                "subject_key": "law",
+                "accuracy_pct": 0,
+                "subject_name": "Direito",
+                "correct_choice": 1
+              }
+            ],
+            "easiest_subject": {
+              "subject_key": "math",
+              "accuracy_pct": 25,
+              "subject_name": "Matemática"
+            },
+            "hardest_subject": {
+              "subject_key": "law",
+              "accuracy_pct": 0,
+              "subject_name": "Direito"
+            }
+          }
+        }
+      }
+    },
+    "leave_room": {
+      "request": {
+        "room": "02000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "version": 9
+      }
+    },
+    "submit_exam": {
+      "request": {
+        "room": "02000000-0000-4000-8000-000000000002"
+      },
+      "response": {
+        "version": 5
+      },
+      "variants": {
+        "last_participant": {
+          "request": {
+            "room": "02000000-0000-4000-8000-000000000002"
+          },
+          "response": {
+            "version": 7
+          }
+        }
+      }
+    },
+    "close_room": {
+      "request": {
+        "room": "02000000-0000-4000-8000-000000000005"
+      },
+      "response": {
+        "version": 2
+      }
+    },
+    "remove_friend": {
+      "request": {
+        "user": "00000000-0000-4000-8000-000000000002"
+      },
+      "response": {
+        "ok": true
+      }
+    },
+    "delete_account": {
+      "request": {},
+      "response": {
+        "ok": true
+      }
+    }
+  }
+}

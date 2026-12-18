@@ -6,6 +6,8 @@ import '../../features/goal/data/catalog_seed.dart';
 
 part 'database.g.dart';
 
+const bookmarkEditPrefix = 'sync.bookmark.';
+
 mixin SyncColumns on Table {
   TextColumn get id => text().clientDefault(const Uuid().v4)();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
@@ -124,6 +126,17 @@ class MockAnswers extends Table with SyncColumns {
   IntColumn get seconds => integer().withDefault(const Constant(0))();
 }
 
+@DataClassName('MaterialRow')
+class StudyMaterials extends Table with SyncColumns {
+  TextColumn get title => text()();
+  IntColumn get size => integer()();
+  BlobColumn get pdf => blob().nullable()();
+  TextColumn get driveId => text().nullable()();
+  TextColumn get ownerGoogleSub => text().nullable()();
+  TextColumn get pendingDriveId => text().nullable()();
+  BoolColumn get linkManaged => boolean().withDefault(const Constant(false))();
+}
+
 @DriftDatabase(
   tables: [
     Preferences,
@@ -135,6 +148,7 @@ class MockAnswers extends Table with SyncColumns {
     PracticeAttempts,
     MockExams,
     MockAnswers,
+    StudyMaterials,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -150,7 +164,7 @@ class AppDatabase extends _$AppDatabase {
             ),
       );
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -196,7 +210,17 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(mockAnswers);
         await m.createIndex(mockAnswerPosition);
       }
-      await _seedCatalog();
+      if (from == 6) {
+        // Na v6 a posse era o UUID da conta; agora é o identificador do Google.
+        await customStatement(
+          'ALTER TABLE study_materials RENAME COLUMN owner_id TO owner_google_sub',
+        );
+        await customStatement(
+          'UPDATE study_materials SET owner_google_sub = NULL',
+        );
+      }
+      if (from < 6) await m.createTable(studyMaterials);
+      if (from < 5) await _seedCatalog();
     }),
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
@@ -244,6 +268,17 @@ class AppDatabase extends _$AppDatabase {
           ?.value;
 
   Future<void> saveTheme(String mode) => saveSetting('theme', mode);
+
+  Future<void> recordBookmarkEdit(String questionId, DateTime now) async {
+    final key = '$bookmarkEditPrefix$questionId';
+    final previous = int.tryParse(await readSetting(key) ?? '') ?? 0;
+    final stamp = now.millisecondsSinceEpoch;
+    await saveSetting(
+      key,
+      (stamp > previous ? stamp : previous + 1).toString(),
+    );
+  }
+
   Future<void> saveSetting(String key, String mode) async {
     await into(preferences).insert(
       PreferencesCompanion.insert(name: key, value: mode),

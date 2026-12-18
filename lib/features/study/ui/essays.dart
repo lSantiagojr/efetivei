@@ -4,13 +4,13 @@ void _workshop(BuildContext c) => c.page('Oficina de redação', (c) {
   final s = c.s;
   return c.list([
     c.panel([
-      c.hint('PRÁTICA INDIVIDUAL'),
+      c.panelHint('Prática individual'),
       c.label('Escreva do zero'),
       const Text('Leia os textos de apoio antes de iniciar o relógio.'),
       gap,
       c.action(
         s.solo == null ? 'Sortear tema' : 'Retomar redação',
-        () => c.push(_EssayView(s.startEssay(null))),
+        () => c.push(_EssayView(s.startEssay())),
         icon: Icons.arrow_forward,
       ),
     ], color: c.colors.primaryContainer),
@@ -23,8 +23,8 @@ void _workshop(BuildContext c) => c.page('Oficina de redação', (c) {
     rule,
     c.label('Em grupo'),
     c.action(
-      'Agendar oficina',
-      () => c.push(const _Create(mode: 2)),
+      'Abrir Salas para agendar',
+      () => GoRouter.of(c).go('/salas'),
       soft: true,
     ),
     gap,
@@ -50,7 +50,7 @@ class _CompleteState extends State<_Complete> {
     return Scaffold(
       appBar: AppBar(title: const Text('Complete o texto')),
       body: c.list([
-        c.hint('DESENVOLVIMENTO · INCLUSÃO DIGITAL'),
+        c.hint('Desenvolvimento · inclusão digital'),
         c.heading('Da tese ao argumento'),
         c.panel([
           c.label('Introdução fornecida'),
@@ -164,14 +164,14 @@ class _EssayViewState extends State<_EssayView> {
         c.panel([
           c.hint(
             e.saved
-                ? 'FOTO GUARDADA'
+                ? 'Foto guardada'
                 : latePhoto && !solo
-                ? 'ENTREGA DA FOTO'
-                : 'TEMPO DE ESCRITA',
+                ? 'Entrega da foto'
+                : 'Tempo de escrita',
           ),
           c.heading(
             e.saved
-                ? (e.shared ? 'No mural' : 'Privada')
+                ? 'Privada'
                 : closed || solo && latePhoto
                 ? 'Encerrado'
                 : _clock(left),
@@ -183,14 +183,17 @@ class _EssayViewState extends State<_EssayView> {
               icon: Icons.timer_outlined,
             ),
         ], color: c.colors.primaryContainer),
-        c.hint(solo ? 'TEMA SORTEADO' : 'TEMA DA TURMA'),
+        c.hint(solo ? 'Tema sorteado' : 'Tema da turma'),
         c.label(topic['t']),
         if (topic['prova'] case final String exam)
           c.hint('Tema real · ${topic['banca']} · $exam'),
         const Text(
           'Produza no papel um texto dissertativo-argumentativo de 20 a 30 linhas.',
         ),
-        if (topic['comando'] case final String command) ...[gap, Text(command)],
+        if (topic['comando'] case final String command) ...[
+          gap,
+          Text(command, style: c.tt.bodyLarge),
+        ],
         gap,
         for (final text in texts)
           c.panel([
@@ -198,6 +201,7 @@ class _EssayViewState extends State<_EssayView> {
             gap,
             Text(text['p']),
           ]),
+        const SizedBox(height: 12),
         c.label('Foto da folha'),
         if (e.image != null) Image.memory(e.image!, height: 240),
         if (!e.saved && !closed) ...[
@@ -228,20 +232,6 @@ class _EssayViewState extends State<_EssayView> {
             ),
           ],
         ],
-        if (e.saved)
-          c.action(
-            e.shared ? 'Retirar do mural' : 'Compartilhar com a sala',
-            () async {
-              if (e.shared ||
-                  await _confirm(
-                    c,
-                    'Compartilhar a foto?',
-                    'A imagem aparecerá no mural desta sala com seu nome. Nenhum arquivo sai do aparelho.',
-                  )) {
-                s.change(() => e.shared = !e.shared);
-              }
-            },
-          ),
         gap,
         c.hint(
           'A foto é descartada ao encerrar o aplicativo. Para revisão externa, copie o texto e anexe a imagem manualmente, sem dados pessoais.',

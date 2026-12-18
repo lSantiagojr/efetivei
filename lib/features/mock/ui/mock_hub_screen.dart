@@ -1,5 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/ritmo_tokens.dart';
+import '../../../app/widgets/action_button.dart';
+import '../../../app/widgets/app_panel.dart';
+import '../../../app/widgets/option_tile.dart';
+
 import '../../../core/actions/actions.dart';
 import '../../catalog/domain/exam_catalog.dart';
 import '../../goal/domain/goal.dart';
@@ -272,7 +277,7 @@ class _MockHubScreenState extends State<MockHubScreen> {
             onPressed: () => Navigator.pop(c, false),
             child: const Text('Manter'),
           ),
-          FilledButton(
+          ActionButton(
             onPressed: () => Navigator.pop(c, true),
             child: const Text('Descartar'),
           ),
@@ -309,7 +314,7 @@ class _MockHubScreenState extends State<MockHubScreen> {
                     children: [
                       const Text('Não foi possível abrir os simulados.'),
                       const SizedBox(height: 12),
-                      FilledButton(
+                      ActionButton(
                         onPressed: _load,
                         child: const Text('Tentar novamente'),
                       ),
@@ -322,7 +327,12 @@ class _MockHubScreenState extends State<MockHubScreen> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 620),
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+                    padding: const EdgeInsets.fromLTRB(
+                      RitmoTokens.pageInset,
+                      12,
+                      RitmoTokens.pageInset,
+                      24,
+                    ),
                     children: _body(theme),
                   ),
                 ),
@@ -337,42 +347,27 @@ class _MockHubScreenState extends State<MockHubScreen> {
       if (open != null) _openCard(theme, open),
       Text('Escolha o caminho', style: theme.textTheme.titleMedium),
       const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        children: [
-          ChoiceChip(
-            label: const Text('Personalizado'),
-            selected: _path == _Path.custom,
-            onSelected: (_) {
-              _path = _Path.custom;
-              _refresh();
-            },
-          ),
-          ChoiceChip(
-            label: const Text('Prova real da banca'),
-            selected: _path == _Path.real,
-            onSelected: (_) {
-              _path = _Path.real;
-              _refresh();
-            },
-          ),
-        ],
-      ),
-      const SizedBox(height: 12),
+      _pathTile(_Path.custom, Icons.tune, 'Personalizado'),
+      _pathTile(_Path.real, Icons.description_outlined, 'Prova real da banca'),
+      const SizedBox(height: 8),
       if (_path == _Path.custom) ..._custom(theme) else ..._real(theme),
-      const SizedBox(height: 20),
+      const SizedBox(height: 24),
       Text('Antes de começar', style: theme.textTheme.titleMedium),
       const SizedBox(height: 8),
-      ..._summary(theme),
+      AppPanel(
+        margin: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: _summary(theme),
+        ),
+      ),
       const SizedBox(height: 12),
-      FilledButton.icon(
-        style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+      ActionButton(
         onPressed: _preview == null || open != null || _starting
             ? null
             : _start,
         icon: const Icon(Icons.play_arrow),
-        label: Text(_starting ? 'Abrindo…' : 'Começar'),
+        child: Text(_starting ? 'Abrindo…' : 'Começar'),
       ),
       if (open != null)
         Padding(
@@ -386,13 +381,22 @@ class _MockHubScreenState extends State<MockHubScreen> {
     ];
   }
 
-  Widget _openCard(ThemeData theme, MockSession open) => Container(
-    margin: const EdgeInsets.only(bottom: 18),
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: theme.colorScheme.primaryContainer,
-      borderRadius: BorderRadius.circular(20),
+  Widget _pathTile(_Path path, IconData icon, String label) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: OptionTile(
+      leading: Icon(icon),
+      state: _path == path ? OptionState.selected : OptionState.neutral,
+      onTap: () {
+        _path = path;
+        _refresh();
+      },
+      child: Text(label),
     ),
+  );
+
+  Widget _openCard(ThemeData theme, MockSession open) => AppPanel(
+    margin: const EdgeInsets.only(bottom: 24),
+    color: theme.colorScheme.primaryContainer,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -407,13 +411,11 @@ class _MockHubScreenState extends State<MockHubScreen> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+            ActionButton(
               onPressed: () => _resume(open),
               child: const Text('Continuar'),
             ),
             OutlinedButton(
-              style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: () => _discard(open),
               child: const Text('Descartar'),
             ),
@@ -431,7 +433,6 @@ class _MockHubScreenState extends State<MockHubScreen> {
         ),
         const SizedBox(height: 8),
         OutlinedButton(
-          style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
           onPressed: () => openGoalForm(context),
           child: const Text('Definir objetivo'),
         ),
@@ -444,6 +445,7 @@ class _MockHubScreenState extends State<MockHubScreen> {
         _choice(
           theme,
           selected: _kind == kind,
+          icon: Icons.quiz_outlined,
           title: kind.label,
           subtitle: _kindHints[kind]!,
           badge: _advice?.kind == kind ? 'Sugerido' : null,
@@ -466,6 +468,13 @@ class _MockHubScreenState extends State<MockHubScreen> {
           'Ainda não há provas reais neste aparelho. Quando uma prova '
           'transcrita por inteiro for incluída, ela aparece aqui.',
         ),
+        TextButton(
+          onPressed: () {
+            _path = _Path.custom;
+            _refresh();
+          },
+          child: const Text('Montar um simulado personalizado'),
+        ),
       ];
     }
     return [
@@ -475,6 +484,7 @@ class _MockHubScreenState extends State<MockHubScreen> {
         _choice(
           theme,
           selected: identical(_paper, paper),
+          icon: Icons.description_outlined,
           title: paper.title,
           subtitle: '${paper.agency} · ${paper.role} · ${paper.year}',
           onTap: () {
@@ -488,72 +498,37 @@ class _MockHubScreenState extends State<MockHubScreen> {
   Widget _choice(
     ThemeData theme, {
     required bool selected,
+    required IconData icon,
     required String title,
     required String subtitle,
     required VoidCallback onTap,
     String? badge,
     String? extra,
-  }) {
-    final scheme = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Semantics(
-        selected: selected,
-        child: Material(
-          color: selected
-              ? scheme.primaryContainer
-              : scheme.surfaceContainerLow,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-              color: selected ? scheme.primary : scheme.outlineVariant,
-              width: selected ? 2 : 1,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: OptionTile(
+      leading: Icon(icon),
+      state: selected ? OptionState.selected : OptionState.neutral,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: selected
+                  ? theme.colorScheme.onPrimaryContainer
+                  : theme.colorScheme.onSurface,
             ),
           ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 56),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      selected
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_off,
-                      size: 22,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(title, style: theme.textTheme.titleSmall),
-                          if (badge != null)
-                            Text(
-                              badge,
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: scheme.primary,
-                              ),
-                            ),
-                          Text(subtitle, style: theme.textTheme.bodySmall),
-                          if (extra != null)
-                            Text(extra, style: theme.textTheme.bodySmall),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+          if (badge != null) Text(badge),
+          const SizedBox(height: 8),
+          Text(subtitle),
+          if (extra != null) Text(extra),
+        ],
       ),
-    );
-  }
+    ),
+  );
 
   List<Widget> _summary(ThemeData theme) {
     final draft = _preview;
@@ -572,6 +547,24 @@ class _MockHubScreenState extends State<MockHubScreen> {
               : 'Não há questões das suas matérias neste aparelho para '
                     'montar este simulado.',
         ),
+        if (_previewFailed)
+          TextButton(
+            onPressed: _load,
+            child: const Text('Tentar montar de novo'),
+          )
+        else if (_goal != null && _path == _Path.custom)
+          TextButton(
+            onPressed: () => openGoalForm(context),
+            child: const Text('Ajustar matérias'),
+          )
+        else if (_path == _Path.real && _papers.isNotEmpty)
+          TextButton(
+            onPressed: () {
+              _path = _Path.custom;
+              _refresh();
+            },
+            child: const Text('Montar um simulado personalizado'),
+          ),
       ];
     }
     final counts = [

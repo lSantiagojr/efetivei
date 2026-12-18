@@ -1,3 +1,5 @@
+import 'availability.dart';
+
 enum ScheduleMode { cycle, fixed }
 
 enum StudyFocus { adaptive, questions, finalReview }
@@ -57,7 +59,7 @@ class StudyProfile {
     this.strategy = const StudyStrategy(),
   }) : dailyMinutes = List.unmodifiable(dailyMinutes) {
     if (dailyMinutes.length != 7 ||
-        dailyMinutes.any((m) => m < 0 || m > 1440)) {
+        dailyMinutes.any((m) => m < 0 || m > maximumDailyAvailabilityMinutes)) {
       throw ArgumentError.value(dailyMinutes, 'dailyMinutes');
     }
   }

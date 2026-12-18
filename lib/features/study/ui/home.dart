@@ -9,11 +9,138 @@ Widget _avatar(Uint8List? image, [double size = 40]) => ClipOval(
   ),
 );
 
-class _Home extends StatelessWidget {
+class _Home extends StatefulWidget {
   const _Home();
+  @override
+  State<_Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<_Home> {
+  PracticeSnapshot? bank;
+  int _request = 0;
+  DateTime? day;
+  int visit = 0;
+  bool active = false, expanded = false, opening = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    final today = planDay(context.s.now());
+    if (visible && (!active || day != today)) {
+      final session = context.s;
+      final stamp = today.toIso8601String();
+      final resume = session.text('companionDay') == stamp
+          ? session.count('companionVisit')
+          : 0;
+      visit = day == today ? visit + 1 : resume;
+      if (session.registry.names.contains('study.select')) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !active || day != today) return;
+          session.update({'companionDay': stamp, 'companionVisit': visit + 1});
+        });
+      }
+      day = today;
+      _refresh();
+    }
+    active = visible;
+  }
+
+  Future<void> _refresh() async {
+    final request = ++_request;
+    final result = await _readPracticeBank(context);
+    if (!mounted || request != _request) return;
+    setState(() => bank = result);
+  }
+
+  Future<void> _train({
+    bool timed = false,
+    bool pick = false,
+    Companion? focus,
+  }) async {
+    List<String> ids;
+    try {
+      ids = await _bankSubjects(context);
+    } on Exception {
+      ids = const [];
+      if (mounted) {
+        context.message(
+          'Não consegui filtrar pelo objetivo. Escolha entre todas as matérias.',
+        );
+      }
+    }
+    if (!mounted) return;
+    await context.push(
+      BankPracticeScreen(
+        subjects: ids,
+        quick: !pick,
+        timed: timed,
+        pickFirst: pick,
+        initialSubject: focus?.subject,
+        initialTopic: focus?.topic,
+      ),
+    );
+    if (mounted) await _refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context, s = c.s, now = s.now();
+    final dayStudy = orderDayStudy(s.planner.onDay(planDay(now)), bank);
+    final next = _nextBlock(c, dayStudy.blocks);
+    final review = next?.activity == StudyActivity.review ? next : null;
+    final newActivity = review == null ? next : null;
+    final snapshot = bank;
+    final history = snapshot == null
+        ? null
+        : [
+            for (final a in snapshot.attempts)
+              (
+                date: DateTime.fromMillisecondsSinceEpoch(a.answeredMillis),
+                subject: snapshot.byId[a.questionId]?.subjectKey ?? '',
+                topic: snapshot.byId[a.questionId]?.topic ?? '',
+                right: a.selected == a.expected,
+              ),
+          ];
+    final reviewTitle = review == null
+        ? null
+        : review.subjectKey == wholeExamKey
+        ? _blockTitle(c, review)
+        : [
+            GoalScope.of(c).subjectName(review.subjectKey),
+            ?review.topic,
+          ].join(' · ');
+    final voice = Companion.choose(
+      now: now.toLocal(),
+      name: s.hasOwnName ? s.name : null,
+      exam: GoalScope.of(c).goal?.examDate,
+      activity: s.recentActivity.map((a) => a.startedAt.toLocal()),
+      attempts: history,
+      nextActivity: newActivity == null ? null : _blockTitle(c, newActivity),
+      review: review == null
+          ? null
+          : (
+              title: reviewTitle!,
+              subject: review.subjectKey == wholeExamKey
+                  ? null
+                  : blockPracticeSubject(review),
+              topic: review.topic,
+              reason: review.reason,
+            ),
+      visit: visit,
+    );
+    final artStyle = c.tt.headlineSmall?.copyWith(color: Illustration.white);
+    Widget option(
+      IconData icon,
+      String title,
+      String details,
+      VoidCallback tap,
+    ) => Semantics(
+      button: true,
+      child: PressFeedback(
+        onPressed: tap,
+        builder: (press) => c.line(icon, title, details, tap: press),
+      ),
+    );
     return c.list([
       Row(
         children: [
@@ -25,19 +152,25 @@ class _Home extends StatelessWidget {
           Expanded(
             child: InkWell(
               onTap: () => _profile(c),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    s.hasOwnName ? 'Olá, ${s.name}' : 'Olá!',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: c.tt.titleMedium,
-                  ),
-                  c.hint(
-                    '${weekdays[now.weekday - 1]}, ${now.day} de ${months[now.month - 1]}',
-                  ),
-                ],
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: RitmoTokens.minimumTapSize,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Hoje',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: c.tt.titleMedium,
+                    ),
+                    c.hint(
+                      '${weekdays[now.weekday - 1]}, ${now.day} de ${months[now.month - 1]}',
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -50,26 +183,136 @@ class _Home extends StatelessWidget {
         ],
       ),
       gap,
-      c.panel([
-        Stack(
-          children: [
-            SizedBox(
-              width: double.infinity,
-              height: 150,
-              child: SvgPicture.asset('assets/ritmo.svg', fit: BoxFit.fill),
-            ),
-            Positioned(
-              left: 18,
-              top: 16,
-              child: Text(
-                'Hoje',
-                style: c.tt.headlineSmall?.copyWith(color: Illustration.white),
+      c.panel(
+        [
+          Stack(
+            children: [
+              Positioned.fill(
+                child: SvgPicture.asset(
+                  'assets/ritmo.svg',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.bottomRight,
+                ),
               ),
+              Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(minHeight: 164),
+                padding: const EdgeInsets.fromLTRB(18, 16, 36, 44),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      c.colors.scrim.withValues(alpha: .38),
+                      c.colors.scrim.withValues(alpha: 0),
+                    ],
+                    stops: const [0, .62],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(voice.greeting, style: artStyle),
+                    if (voice.context.isNotEmpty)
+                      Text(
+                        voice.context,
+                        style: c.tt.bodyMedium?.copyWith(
+                          color: Illustration.white,
+                          shadows: [
+                            Shadow(
+                              color: c.colors.scrim.withValues(alpha: .6),
+                              blurRadius: 6,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(voice.message, style: c.tt.titleMedium),
+                gap,
+                c.action(
+                  voice.action == NextStudy.review
+                      ? 'Abrir revisão'
+                      : 'Começar por aqui',
+                  opening
+                      ? null
+                      : () async {
+                          setState(() => opening = true);
+                          try {
+                            if ((voice.action == NextStudy.review ||
+                                    voice.action == NextStudy.planned) &&
+                                next != null) {
+                              await _startNextBlock(c, next);
+                              if (mounted) await _refresh();
+                            } else {
+                              await _train(
+                                focus: voice,
+                                pick: voice.action == NextStudy.choose,
+                              );
+                            }
+                          } finally {
+                            if (mounted) setState(() => opening = false);
+                          }
+                        },
+                ),
+                Semantics(
+                  expanded: expanded,
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
+                    onPressed: () => setState(() => expanded = !expanded),
+                    child: const Text(
+                      'Hoje quero outra coisa',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+                if (expanded) ...[
+                  option(
+                    Icons.timer_outlined,
+                    'Tenho 10 minutos',
+                    'Até cinco questões com tempo total',
+                    () => _train(timed: true),
+                  ),
+                  rule,
+                  option(
+                    Icons.tune,
+                    'Quero escolher a matéria',
+                    'Escolha também os assuntos',
+                    () => _train(pick: true),
+                  ),
+                  rule,
+                  option(
+                    Icons.assignment_outlined,
+                    'Quero me testar',
+                    'Simulado com tempo total',
+                    () => _openMock(c),
+                  ),
+                  rule,
+                  option(
+                    Icons.people_outline,
+                    'Estudar com a turma',
+                    'Entre em uma sala ou crie a sua',
+                    () => GoRouter.of(c).go('/salas'),
+                  ),
+                ],
+              ],
             ),
-          ],
-        ),
-        const Padding(padding: EdgeInsets.all(16), child: _TodayPlan()),
-      ], padding: EdgeInsets.zero),
+          ),
+        ],
+        padding: EdgeInsets.zero,
+        radius: RitmoTokens.heroRadius,
+      ),
+      c.panel([_TodayPlan(dayStudy, next: next, onReturn: _refresh)]),
       const _GoalCard(),
     ]);
   }
@@ -82,26 +325,16 @@ class _GoalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context, goal = GoalScope.of(c).goal;
     if (goal == null) {
-      return InkWell(
-        onTap: () => openGoalForm(c),
-        child: c.panel([
-          Row(
-            children: [
-              c.iconBox(Icons.flag_outlined, 0),
-              gapX,
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Definir meu objetivo', style: c.tt.titleSmall),
-                    c.hint('Concurso, banca e matérias para montar seu plano.'),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right, size: 20),
-            ],
+      return c.panel(
+        [
+          c.line(
+            Icons.flag_outlined,
+            'Definir meu objetivo',
+            'Concurso, banca e matérias para montar seu plano.',
           ),
-        ]),
+        ],
+        tap: () => openGoalForm(c),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       );
     }
     final exam = goal.examDate;
@@ -117,54 +350,81 @@ class _GoalCard extends StatelessWidget {
           ? 5
           : 1,
     );
-    return InkWell(
-      onTap: () => openGoalForm(c),
-      child: c.panel([
-        Row(
-          children: [
-            Icon(Icons.flag_outlined, color: tone),
-            gapX,
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(goal.title, style: c.tt.titleSmall),
-                  c.hint(
-                    goal.source == GoalOrigin.general
-                        ? 'Só estudando'
-                        : exam != null
-                        ? 'Prova · ${_date(exam)}/${exam.year} · ${goal.boardLabel}'
-                        : goal.noNotice
-                        ? 'Ainda sem edital · ${goal.boardLabel}'
-                        : 'Data da prova a definir · ${goal.boardLabel}',
-                  ),
-                ],
+    final panel = days != null && days <= 7
+        ? Illustration.tint(c.colors, tone)
+        : c.colors.surfaceContainerLow;
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(goal.title, style: c.tt.titleSmall),
+        c.hint(
+          goal.source == GoalOrigin.general
+              ? 'Só estudando'
+              : exam != null
+              ? 'Prova · ${_date(exam)}/${exam.year} · ${goal.boardLabel}'
+              : goal.noNotice
+              ? 'Ainda sem edital · ${goal.boardLabel}'
+              : 'Data da prova a definir · ${goal.boardLabel}',
+          color: Illustration.readableText(c.colors.onSurfaceVariant, panel),
+        ),
+      ],
+    );
+    final label = days == null
+        ? null
+        : days < 0
+        ? 'Encerrada'
+        : days == 0
+        ? 'Hoje'
+        : days == 1
+        ? 'Amanhã'
+        : '$days dias';
+    final overlay = tone.withValues(alpha: .12);
+    final badge = label == null
+        ? null
+        : Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: overlay,
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Text(
+              label,
+              style: c.tt.titleSmall?.copyWith(
+                color: Illustration.readableText(tone, panel, overlay: overlay),
               ),
             ),
-            if (days != null)
-              Flexible(
-                flex: 0,
-                child: Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: tone.withValues(alpha: .12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    days < 0
-                        ? 'Encerrada'
-                        : days == 0
-                        ? 'Hoje'
-                        : days == 1
-                        ? 'Amanhã'
-                        : '$days dias',
-                    style: c.tt.titleSmall?.copyWith(color: tone),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ], color: days != null && days <= 7 ? tone.withValues(alpha: .1) : null),
-    );
+          );
+    return c.panel(tap: () => openGoalForm(c), [
+      Row(
+        children: [
+          IconBadge(Icons.flag_outlined, color: tone),
+          gapX,
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                if (badge == null) return details;
+                final remaining =
+                    box.maxWidth -
+                    textWidth(context, label!, c.tt.titleSmall) -
+                    24;
+                if (remaining <
+                    MediaQuery.textScalerOf(context).scale(15) * 5) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [details, gap, badge],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: details),
+                    badge,
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    ], color: panel);
   }
 }

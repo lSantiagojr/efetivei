@@ -1,0 +1,400 @@
+import 'package:efetivei/features/questions/domain/question_round.dart';
+import 'package:efetivei/features/questions/ui/question_map.dart';
+import 'package:efetivei/features/questions/ui/question_player.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
+
+class _Player {
+  DateTime now = DateTime.utc(2026);
+  final confirmed = <RoundAnswer>[];
+  final delivered = <List<RoundAnswer>>[];
+  bool failDelivery = false;
+  String? prompt;
+  bool reduced = false;
+  bool singleSubject = false;
+
+  Widget app(CorrectionMode mode, {bool timed = false, bool dark = false}) {
+    var nextId = 0;
+    return MaterialApp(
+      theme: ThemeData(
+        brightness: dark ? Brightness.dark : Brightness.light,
+        appBarTheme: const AppBarTheme(
+          titleTextStyle: TextStyle(
+            fontSize: 20,
+            decoration: TextDecoration.underline,
+          ),
+        ),
+      ),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: const TextScaler.linear(2),
+          disableAnimations: reduced,
+        ),
+        child: child!,
+      ),
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<RoundNext>(
+                builder: (_) => QuestionPlayerScreen(
+                  round: QuestionRound(
+                    mode: mode,
+                    newAttemptId: () => 'tentativa-${nextId++}',
+                    deadline: timed
+                        ? now.add(const Duration(seconds: 3))
+                        : null,
+                    questions: [
+                      for (var i = 1; i <= 3; i++)
+                        (
+                          id: 'q$i',
+                          subject: singleSubject || i.isOdd ? 'pt' : 'mat',
+                          subjectLabel: singleSubject || i.isOdd
+                              ? 'Português'
+                              : 'Matemática',
+                          topic: i.isOdd ? 'Crase' : 'Frações',
+                          details: {
+                            'prompt': prompt ?? 'Enunciado $i',
+                            'options': {
+                              'A': 'Alternativa A',
+                              'B': 'Alternativa B',
+                            },
+                            'answer': 'B',
+                            'explanation': 'Explicação $i',
+                          },
+                        ),
+                    ],
+                  ),
+                  clock: () => now,
+                  saveAnswer: (answer) async {
+                    confirmed.add(answer);
+                    return answer.choice == 'B';
+                  },
+                  submitAnswers: (answers) async {
+                    delivered.add(answers);
+                    if (failDelivery) return null;
+                    return [for (final answer in answers) answer.choice == 'B'];
+                  },
+                ),
+              ),
+            ),
+            child: const Text('Abrir treino'),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+void _small(WidgetTester tester) {
+  tester.view.physicalSize = const Size(320, 750);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+Future<void> _tap(WidgetTester tester, String text) async {
+  final finder = find.text(text);
+  await tester.ensureVisible(finder);
+  await tester.pump();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _rebuildClosingRoute(
+  WidgetTester tester,
+  ModalRoute<dynamic> route,
+) async {
+  await tester.pump();
+  expect(route.animation!.status, AnimationStatus.reverse);
+  // Reproduz uma invalidação da página enquanto a rota ainda está na tela.
+  // ignore: invalid_use_of_protected_member
+  route.changedExternalState();
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  for (final dark in [false, true]) {
+    testWidgets('rodapé e título a 320 dp com texto 2x, escuro=$dark', (
+      tester,
+    ) async {
+      _small(tester);
+      final player = _Player()..reduced = true;
+      await tester.pumpWidget(player.app(CorrectionMode.immediate, dark: dark));
+      await _tap(tester, 'Abrir treino');
+      final title = find.byWidgetPredicate(
+        (widget) =>
+            widget is Text &&
+            (widget.data == 'Questão 1 de 3' ||
+                widget.semanticsLabel == 'Questão 1 de 3'),
+      );
+      final paragraph = find.descendant(
+        of: title,
+        matching: find.byType(RichText),
+      );
+      expect(
+        tester.renderObject<RenderParagraph>(paragraph).text.style?.decoration,
+        TextDecoration.none,
+      );
+      expect(tester.widget<Text>(title).style?.decoration, TextDecoration.none);
+      final confirm = find.text('Confirmar resposta');
+      expect(confirm.hitTestable(), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byWidget(
+            tester.widget<Scaffold>(find.byType(Scaffold)).bottomNavigationBar!,
+          ),
+          matching: confirm,
+        ),
+        findsOneWidget,
+      );
+      await _tap(tester, 'Alternativa B');
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+      expect(player.confirmed.single.choice, 'B');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('exibe enunciado sem a quebra no meio da frase', (tester) async {
+    final original = 'Uma de 30\nmil.\n\nConsidere:\n1. Primeiro\n2. Segundo';
+    final player = _Player()..prompt = original;
+    await tester.pumpWidget(player.app(CorrectionMode.immediate));
+    await _tap(tester, 'Abrir treino');
+    expect(
+      find.text(original.replaceFirst('30\nmil', '30 mil')),
+      findsOneWidget,
+    );
+    expect(find.text(original), findsNothing);
+  });
+
+  testWidgets('mapa distingue escolha, revisão e confirmação', (tester) async {
+    _small(tester);
+    final player = _Player()..reduced = true;
+    await tester.pumpWidget(player.app(CorrectionMode.immediate));
+    await _tap(tester, 'Abrir treino');
+    await _tap(tester, 'Alternativa B');
+    expect(find.text('Pular'), findsOneWidget);
+    expect(find.text('Escolhida, falta confirmar'), findsOneWidget);
+    await tester.tap(find.byTooltip('Marcar para revisar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Mapa de questões'));
+    await tester.pump();
+    expect(find.text('Respondida · 0'), findsOneWidget);
+    expect(find.text('Escolhida, falta confirmar · 1'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('1').hitTestable(),
+      100,
+      scrollable: find.descendant(
+        of: find.byType(CustomScrollView),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(
+      find.bySemanticsLabel(
+        'Questão 1, marcada para revisar, escolhida, falta confirmar, atual',
+      ),
+      findsOneWidget,
+    );
+    await _tap(tester, '1');
+    await _tap(tester, 'Pular');
+    expect(find.text('Enunciado 2'), findsOneWidget);
+    await _tap(tester, 'Anterior');
+    await _tap(tester, 'Confirmar resposta');
+    await tester.tap(find.byTooltip('Mapa de questões'));
+    await tester.pumpAndSettle();
+    expect(find.text('Respondida · 1'), findsOneWidget);
+    expect(find.text('Marcada para revisar · 1'), findsOneWidget);
+    expect(find.text('Escolhida, falta confirmar · 1'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final close in ['sistema', 'fora do mapa', 'escolher questão']) {
+    testWidgets('volta do treino após fechar o mapa por $close', (
+      tester,
+    ) async {
+      _small(tester);
+      final player = _Player();
+      await tester.pumpWidget(player.app(CorrectionMode.immediate));
+      await _tap(tester, 'Abrir treino');
+      await _tap(tester, 'Alternativa B');
+      await _tap(tester, 'Confirmar resposta');
+      await tester.tap(find.byTooltip('Mapa de questões'));
+      await tester.pumpAndSettle();
+      final map = ModalRoute.of(tester.element(find.byType(QuestionMap)))!;
+      switch (close) {
+        case 'sistema':
+          await tester.binding.handlePopRoute();
+        case 'fora do mapa':
+          await tester.tapAt(const Offset(10, 20));
+        default:
+          await tester.tap(find.text('2'));
+      }
+      await _rebuildClosingRoute(tester, map);
+      expect(find.text('Questões'), findsNothing);
+      if (close == 'escolher questão') {
+        expect(find.text('Enunciado 2'), findsOneWidget);
+        await _tap(tester, 'Alternativa A');
+      }
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      final dialog = ModalRoute.of(tester.element(find.byType(AlertDialog)))!;
+      await tester.tap(find.text('Continuar rodada'));
+      await _rebuildClosingRoute(tester, dialog);
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('Sair do treino?'), findsOneWidget);
+      await _tap(tester, 'Sair da rodada');
+      expect(find.text('Abrir treino'), findsOneWidget);
+      expect(player.confirmed.single.questionId, 'q1');
+      expect(player.delivered, isEmpty);
+    });
+  }
+
+  testWidgets('pula, marca, volta, troca, confirma e revê o gabarito', (
+    tester,
+  ) async {
+    _small(tester);
+    final player = _Player();
+    await tester.pumpWidget(player.app(CorrectionMode.immediate, dark: true));
+    await _tap(tester, 'Abrir treino');
+    expect(
+      tester.getSize(find.byTooltip('Mapa de questões')).height,
+      greaterThanOrEqualTo(48),
+    );
+    await _tap(tester, 'Pular');
+    expect(find.text('Enunciado 2'), findsOneWidget);
+    await tester.tap(find.byTooltip('Marcar para revisar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Mapa de questões'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Questão 1, pulada'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Questão 2, marcada para revisar, atual'),
+      findsOneWidget,
+    );
+    expect(find.text('Não vista · 1'), findsOneWidget);
+    await _tap(tester, '1');
+    await _tap(tester, 'Alternativa A');
+    await _tap(tester, 'Alternativa B');
+    expect(player.confirmed, isEmpty);
+    await _tap(tester, 'Confirmar resposta');
+    expect(player.confirmed.single.choice, 'B');
+    expect(find.text('Explicação 1'), findsOneWidget);
+    await _tap(tester, 'Próxima');
+    await _tap(tester, 'Anterior');
+    expect(find.text('Explicação 1'), findsOneWidget);
+    expect(player.confirmed, hasLength(1));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(
+      find.text('As respostas confirmadas ficam no histórico.'),
+      findsOneWidget,
+    );
+    await _tap(tester, 'Sair da rodada');
+    expect(find.text('Abrir treino'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'entrega com abertas, volta à primeira e repete envio com os mesmos IDs',
+    (tester) async {
+      _small(tester);
+      final player = _Player()..failDelivery = true;
+      await tester.pumpWidget(player.app(CorrectionMode.atEnd));
+      await _tap(tester, 'Abrir treino');
+      await _tap(tester, 'Pular');
+      await _tap(tester, 'Alternativa A');
+      await _tap(tester, 'Próxima');
+      await _tap(tester, 'Próxima');
+      expect(find.text('Faltam 2 questões'), findsOneWidget);
+      await _tap(tester, 'Continuar respondendo');
+      expect(find.text('Enunciado 1'), findsOneWidget);
+      await _tap(tester, 'Próxima');
+      await _tap(tester, 'Alternativa B');
+      expect(find.text('Explicação 2'), findsNothing);
+      await _tap(tester, 'Entregar rodada');
+      await _tap(tester, 'Entregar mesmo assim');
+      expect(player.confirmed, isEmpty);
+      expect(player.delivered.single.single.questionId, 'q2');
+      expect(player.delivered.single.single.choice, 'B');
+      player.failDelivery = false;
+      await _tap(tester, 'Tentar entregar de novo');
+      expect(player.delivered.last, player.delivered.first);
+      expect(find.text('1 de 3 acertos'), findsOneWidget);
+      for (final text in [
+        'Mandou bem em Matemática! Bora revisar Português?',
+        'Português · 0 de 2',
+        'Matemática · 1 de 1',
+      ]) {
+        final score = find.text(text);
+        await tester.scrollUntilVisible(score, 100);
+        expect(score, findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('uma matéria com acerto parcial tem um único destaque', (
+    tester,
+  ) async {
+    final player = _Player()..singleSubject = true;
+    await tester.pumpWidget(player.app(CorrectionMode.atEnd));
+    await _tap(tester, 'Abrir treino');
+    await _tap(tester, 'Alternativa B');
+    await _tap(tester, 'Entregar rodada');
+    await _tap(tester, 'Entregar mesmo assim');
+    await tester.scrollUntilVisible(find.text('Bora revisar Português?'), 100);
+    expect(find.text('Bora revisar Português?'), findsOneWidget);
+    expect(find.textContaining('Mandou bem em Português'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Trocar conteúdo'), 100);
+  });
+
+  testWidgets('o relógio continua após falha até o prazo expirar', (
+    tester,
+  ) async {
+    final player = _Player()..failDelivery = true;
+    await tester.pumpWidget(player.app(CorrectionMode.atEnd, timed: true));
+    await _tap(tester, 'Abrir treino');
+    await _tap(tester, 'Alternativa B');
+    await _tap(tester, 'Entregar rodada');
+    await _tap(tester, 'Entregar mesmo assim');
+    player.now = player.now.add(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.ensureVisible(find.textContaining('Tempo restante'));
+    expect(find.text('Tempo restante · 00:02'), findsOneWidget);
+    player.now = player.now.add(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Tempo restante · 00:00'), findsOneWidget);
+    expect(player.delivered, hasLength(1));
+    player.failDelivery = false;
+    await _tap(tester, 'Tentar entregar de novo');
+    expect(find.text('O tempo acabou.'), findsOneWidget);
+    expect(player.delivered.last, player.delivered.first);
+  });
+
+  testWidgets(
+    'o tempo total esgotado fecha o mapa e entrega só a resposta escolhida',
+    (tester) async {
+      _small(tester);
+      final player = _Player();
+      await tester.pumpWidget(player.app(CorrectionMode.atEnd, timed: true));
+      await _tap(tester, 'Abrir treino');
+      await _tap(tester, 'Alternativa A');
+      await tester.tap(find.byTooltip('Mapa de questões'));
+      await tester.pumpAndSettle();
+      player.now = player.now.add(const Duration(seconds: 3));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('O tempo acabou.'), findsOneWidget);
+      expect(find.text('0 de 3 acertos'), findsOneWidget);
+      expect(player.delivered.single.single.questionId, 'q1');
+      await tester.scrollUntilVisible(find.text('Refazer as que errei'), 150);
+      expect(find.text('Refazer as que errei'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

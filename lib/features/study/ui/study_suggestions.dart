@@ -88,7 +88,8 @@ class _StudySuggestionsState extends State<StudySuggestions> {
       _ => 'Experimentar outro horário',
     };
     return c.panel([
-      c.label([label, ?scope.topic].join(' · ')),
+      Text([label, ?scope.topic].join(' · '), style: c.tt.titleMedium),
+      const SizedBox(height: 8),
       c.hint(
         '${cards ? "Cartões lembrados" : "Acertos"} · ${score.successful} de ${score.attempted} em ${score.activeDates} dias',
       ),
@@ -116,14 +117,25 @@ class _StudySuggestionsState extends State<StudySuggestions> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         c.label('Sugestões · últimos 28 dias'),
-        if (failed)
-          c.hint('Não foi possível carregar o histórico de questões.'),
+        if (failed) ...[
+          c.hint('Não consegui abrir seu histórico de questões.'),
+          c.action('Tentar de novo', () {
+            setState(() => failed = false);
+            _load();
+          }, soft: true),
+        ],
         if (loading)
           const LinearProgressIndicator()
-        else if (suggestions.isEmpty)
+        else if (!failed && suggestions.isEmpty) ...[
           c.hint(
             'Para sugerir um ajuste, buscamos pelo menos 15 tentativas em 3 dias no mesmo assunto e ferramenta.',
           ),
+          c.action(
+            'Escolher um treino',
+            () => _tool(c, 0, pick: true),
+            soft: true,
+          ),
+        ],
         for (final item in suggestions.take(limit)) _suggestion(c, item),
         if (suggestions.length > limit)
           TextButton(

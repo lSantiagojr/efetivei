@@ -19,6 +19,8 @@ import 'package:efetivei/features/questions/domain/practice_queue.dart';
 import 'package:efetivei/features/study/domain/session.dart';
 import 'package:efetivei/features/study/ui/study_scope.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _GoalSource implements GoalSource {
@@ -28,6 +30,16 @@ class _GoalSource implements GoalSource {
   Future<List<SubjectOption>> subjects() async => const [];
   @override
   Future<bool> onboardingSeen() async => true;
+}
+
+class _EmptyAssets extends CachingAssetBundle {
+  @override
+  Future<ByteData> load(String key) async {
+    if (key == 'AssetManifest.bin') {
+      return const StandardMessageCodec().encodeMessage(<String, Object>{})!;
+    }
+    throw FlutterError('Asset indisponível: $key');
+  }
 }
 
 /// Guarda o que as ações reais gravariam, sem banco.
@@ -207,6 +219,14 @@ class _Harness {
     child: GoalScope(
       goals: goals,
       child: MaterialApp(
+        theme: ThemeData(
+          appBarTheme: const AppBarTheme(
+            titleTextStyle: TextStyle(
+              fontSize: 20,
+              decoration: TextDecoration.underline,
+            ),
+          ),
+        ),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(scale)),
@@ -244,11 +264,26 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Questão 1 de 3'), findsOneWidget);
+    final title = find.text('Questão 1 de 3');
+    final paragraph = find.descendant(
+      of: title,
+      matching: find.byType(RichText),
+    );
+    expect(
+      tester.renderObject<RenderParagraph>(paragraph).text.style?.decoration,
+      TextDecoration.none,
+    );
     expect(find.textContaining('Enunciado 0'), findsOneWidget);
     expect(find.textContaining('Comentário secreto'), findsNothing);
     expect(find.textContaining('Gabarito'), findsNothing);
 
+    final previous = find.widgetWithText(OutlinedButton, 'Anterior');
+    final next = find.widgetWithText(OutlinedButton, 'Próxima');
+    expect(tester.widget<OutlinedButton>(previous).onPressed, isNull);
+    expect(tester.getSize(previous), tester.getSize(next));
+    expect(tester.getTopLeft(previous).dy, tester.getTopLeft(next).dy);
+    expect(tester.widget<Checkbox>(find.byType(Checkbox)).onChanged, isNull);
+    expect(find.textContaining('O plano trata'), findsNothing);
     await tester.tap(find.text('Alfa 0'));
     await tester.pump();
     expect(h.fake.saves.last.selected, 'A');
@@ -703,9 +738,12 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: ExamText('um <u>dois</u> três', figure: 'nao/existe.png'),
+        DefaultAssetBundle(
+          bundle: _EmptyAssets(),
+          child: const MaterialApp(
+            home: Scaffold(
+              body: ExamText('um <u>dois</u> três', figure: 'nao/existe.png'),
+            ),
           ),
         ),
       );
@@ -763,6 +801,6 @@ void main() {
     expect(find.text('Chutes: 1'), findsOneWidget);
     expect(find.text('Chutes certos: 1'), findsOneWidget);
     expect(find.text('Em branco: 1'), findsOneWidget);
-    expect(find.text('Português: 2 de 3'), findsOneWidget);
+    expect(find.text('Português · 2 de 3'), findsOneWidget);
   });
 }
