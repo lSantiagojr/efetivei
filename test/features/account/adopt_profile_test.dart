@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -21,13 +22,36 @@ class _Account implements Account {
   Future<void> submit(LoginRequest r) async {}
 }
 
-Session _session() =>
-    Session(ActionRegistry(), DateTime.now, Random(1), () {});
+Session _session() => Session(ActionRegistry(), DateTime.now, Random(1), () {});
 
 final _photo = Uint8List.fromList([1, 2, 3]);
 Future<Uint8List?> _fake(String _) async => _photo;
 
 void main() {
+  test('BUG-020: profile edits during download are preserved', () async {
+    final s = _session();
+    final a = _Account(email: 'a@x.com', name: 'Ana', photoUrl: 'https://f/a');
+    final pending = Completer<Uint8List?>();
+    final adoption = adoptAccountProfile(s, a, download: (_) => pending.future);
+    s.profile('Meu nome', Uint8List.fromList([9]));
+    pending.complete(_photo);
+    expect(await adoption, isFalse);
+    expect(s.name, 'Meu nome');
+    expect(s.avatar, [9]);
+  });
+
+  test('BUG-020: name edited during download does not block photo', () async {
+    final s = _session();
+    final a = _Account(email: 'a@x.com', name: 'Ana', photoUrl: 'https://f/a');
+    final pending = Completer<Uint8List?>();
+    final adoption = adoptAccountProfile(s, a, download: (_) => pending.future);
+    s.profile('Meu nome', null);
+    pending.complete(_photo);
+    expect(await adoption, isTrue);
+    expect(s.name, 'Meu nome');
+    expect(s.avatar, _photo);
+  });
+
   test('preenche nome e foto quando o perfil ainda é o padrão', () async {
     final s = _session();
     final a = _Account(email: 'a@x.com', name: 'Ana', photoUrl: 'https://f/a');

@@ -148,14 +148,18 @@ class Session extends ChangeNotifier {
   /// Minutos de estudo cronometrado hoje.
   int get minutesToday {
     final today = now().toLocal();
-    return recentActivity
-            .where(
-              (a) =>
-                  a.activity == StudyActivity.freeStudy &&
-                  _sameDay(a.startedAt, today),
-            )
-            .fold<int>(0, (sum, a) => sum + (a.durationSeconds ?? 0)) ~/
-        60;
+    final startOfDay = DateTime(today.year, today.month, today.day);
+    final endOfDay = DateTime(today.year, today.month, today.day + 1);
+    var seconds = 0;
+    for (final activity in recentActivity) {
+      if (activity.activity != StudyActivity.freeStudy) continue;
+      final start = activity.startedAt;
+      final end = start.add(Duration(seconds: activity.durationSeconds ?? 0));
+      final from = start.isBefore(startOfDay) ? startOfDay : start;
+      final until = end.isAfter(endOfDay) ? endOfDay : end;
+      seconds += max(0, until.difference(from).inSeconds);
+    }
+    return seconds ~/ 60;
   }
 
   /// Tempo cronometrado desde o começo, por matéria.
@@ -207,9 +211,6 @@ class Session extends ChangeNotifier {
   Essay startEssay() =>
       solo ??= Essay(random.nextInt(entries('TEMAS').length), 60);
 }
-
-bool _sameDay(DateTime a, DateTime b) =>
-    a.year == b.year && a.month == b.month && a.day == b.day;
 
 class Essay {
   Essay(this.topic, this.minutes);

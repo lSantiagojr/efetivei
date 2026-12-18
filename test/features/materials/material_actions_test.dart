@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/native.dart';
@@ -271,6 +272,42 @@ void main() {
     expect(finished, isFalse);
     await tester.pump(const Duration(seconds: 1));
     expect(finished, isTrue);
+  });
+
+  test('BUG-019: v6 Drive materials remain visible after migration', () async {
+    final dir = Directory.systemTemp.createTempSync('materials-v6-');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File.fromUri(dir.uri.resolve('database.sqlite'));
+    final old = AppDatabase(NativeDatabase(file));
+    final oldStore = DriftMaterialStore(old);
+    final String id;
+    try {
+      id = await oldStore.add('Resumo', sample);
+      await oldStore.pending(id, 'old-account-uuid', _file);
+      await oldStore.moved(id, _file);
+      await old.customStatement(
+        'ALTER TABLE study_materials RENAME COLUMN owner_google_sub TO owner_id',
+      );
+      await old.customStatement('PRAGMA user_version = 6');
+    } finally {
+      await old.close();
+    }
+    final migrated = AppDatabase(NativeDatabase(file));
+    addTearDown(migrated.close);
+    final migratedStore = DriftMaterialStore(migrated);
+    final library = MaterialActions(
+      migratedStore,
+      RpcMaterialServer(server),
+      DriveClient(MockClient((_) async => http.Response('', 403)), auth),
+      (_) async {},
+    );
+    final foreign = await migratedStore.add('Outro', sample);
+    await migratedStore.pending(foreign, 'other-google', _file);
+    await migratedStore.moved(foreign, _file);
+    expect((await migratedStore.get(id)).owner, isNull);
+    final visible = await library.watch().first;
+    expect(visible.single.id, id);
+    expect(visible.single.driveId, _file);
   });
 
   test('mesmo Google reencontra o PDF com outro UUID da conta', () async {

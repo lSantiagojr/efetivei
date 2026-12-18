@@ -8,7 +8,9 @@ String drawRoomTheme(Session s) {
 Widget? roomEssayView(Room room, String theme, DateTime start) {
   final index = entries('TEMAS').indexWhere((item) => item['t'] == theme);
   if (index < 0) return null;
-  room.essay ??= Essay(index, room.minutes)..start(start, room.deadline);
+  if (room.essay?.topic != index) {
+    room.essay = Essay(index, room.minutes)..start(start, room.deadline);
+  }
   return _EssayView(room.essay!, room: room);
 }
 

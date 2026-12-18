@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:efetivei/core/actions/actions.dart';
 import 'package:efetivei/features/questions/data/practice_store.dart';
 import 'package:efetivei/features/questions/domain/practice_queue.dart';
+import 'package:efetivei/features/questions/ui/question_player.dart';
 import 'package:efetivei/features/study/domain/session.dart';
 import 'package:efetivei/features/study/ui/screens.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,65 @@ import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 void main() {
+  testWidgets('mais questões mantém cinco por rodada e prioriza inéditas', (
+    tester,
+  ) async {
+    final registry = ActionRegistry();
+    final now = DateTime(2026);
+    final session = Session(registry, () => now, Random(1), () {});
+    addTearDown(session.dispose);
+    registry.register(
+      AppAction<bool, PracticeSnapshot>(
+        name: 'practice.open',
+        validate: (_) => const [],
+        execute: (_) => ActionSuccess(
+          PracticeSnapshot([
+            for (var i = 0; i < 8; i++)
+              PracticeQuestion(
+                id: '$i',
+                createdAt: now,
+                updatedAt: now,
+                subjectKey: 'pt',
+                subjectLabel: 'Português',
+                topic: 'Crase',
+                bookmarked: false,
+                payload: jsonEncode({
+                  'prompt': 'Questão $i',
+                  'source': 'Autoral',
+                  'options': {'C': 'Certo', 'E': 'Errado'},
+                  'answer': 'E',
+                }),
+              ),
+          ], []),
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      StudyScope(
+        session: session,
+        child: const MaterialApp(home: BankPracticeScreen(quick: true)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Começar · 5'));
+    await tester.pumpAndSettle();
+    final player = find.byType(QuestionPlayerScreen);
+    List<String> ids() => tester
+        .widget<QuestionPlayerScreen>(player)
+        .round
+        .entries
+        .map((entry) => entry.question.id)
+        .toList();
+    final first = ids();
+    expect(first, hasLength(5));
+    Navigator.of(tester.element(player)).pop(RoundNext.more);
+    await tester.pumpAndSettle();
+    final second = ids();
+    expect(second, hasLength(5));
+    expect(second.take(3).every((id) => !first.contains(id)), isTrue);
+    expect(second.skip(3).every(first.contains), isTrue);
+  });
+
   for (final goal in [false, true]) {
     testWidgets('treino aplica seleção inicial conforme objetivo: $goal', (
       tester,
@@ -241,7 +301,7 @@ void main() {
     await tester.tap(find.text('Próxima'));
     await tester.pumpAndSettle();
     expect(find.text('1 de 1 acertos'), findsOneWidget);
-    await tester.tap(find.text('Mais 10 destas'));
+    await tester.tap(find.text('Mais questões destas'));
     await tester.pumpAndSettle();
     expect(submissions, hasLength(1));
     await tester.tap(find.text('Errado'));

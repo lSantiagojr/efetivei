@@ -10,6 +10,10 @@ class _Player {
   final confirmed = <RoundAnswer>[];
   final delivered = <List<RoundAnswer>>[];
   bool failDelivery = false;
+  bool throwConfirm = false;
+  bool throwDelivery = false;
+  bool throwFavorite = false;
+  bool favoritesEnabled = false;
   String? prompt;
   bool reduced = false;
   bool singleSubject = false;
@@ -68,11 +72,18 @@ class _Player {
                   ),
                   clock: () => now,
                   saveAnswer: (answer) async {
+                    if (throwConfirm) throw StateError('save');
                     confirmed.add(answer);
                     return answer.choice == 'B';
                   },
+                  isFavorite: favoritesEnabled ? (_) => false : null,
+                  setFavorite: (_, _) async {
+                    if (throwFavorite) throw StateError('favorite');
+                    return true;
+                  },
                   submitAnswers: (answers) async {
                     delivered.add(answers);
+                    if (throwDelivery) throw StateError('submit');
                     if (failDelivery) return null;
                     return [for (final answer in answers) answer.choice == 'B'];
                   },
@@ -114,6 +125,58 @@ Future<void> _rebuildClosingRoute(
 }
 
 void main() {
+  testWidgets('BUG-017: save exception unlocks confirmation', (tester) async {
+    final player = _Player()..throwConfirm = true;
+    await tester.pumpWidget(player.app(CorrectionMode.immediate));
+    await _tap(tester, 'Abrir treino');
+    await _tap(tester, 'Alternativa B');
+    await _tap(tester, 'Confirmar resposta');
+    expect(
+      find.text('A resposta não foi salva. Tente novamente.'),
+      findsOneWidget,
+    );
+    expect(find.text('Confirmar resposta'), findsOneWidget);
+    player.throwConfirm = false;
+    await _tap(tester, 'Confirmar resposta');
+    expect(player.confirmed.single.choice, 'B');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('BUG-018: submit exception allows retry and exit', (
+    tester,
+  ) async {
+    final player = _Player()..throwDelivery = true;
+    await tester.pumpWidget(player.app(CorrectionMode.atEnd));
+    await _tap(tester, 'Abrir treino');
+    await _tap(tester, 'Alternativa B');
+    await _tap(tester, 'Entregar rodada');
+    await _tap(tester, 'Entregar mesmo assim');
+    expect(find.text('Tentar entregar de novo'), findsOneWidget);
+    await _tap(tester, 'Tentar entregar de novo');
+    expect(player.delivered.last, player.delivered.first);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Sair da rodada');
+    expect(find.text('Abrir treino'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('BUG-021: favorite exception unlocks star', (tester) async {
+    final player = _Player()
+      ..favoritesEnabled = true
+      ..throwFavorite = true;
+    await tester.pumpWidget(player.app(CorrectionMode.immediate));
+    await _tap(tester, 'Abrir treino');
+    await tester.tap(find.byTooltip('Favoritar questão'));
+    await tester.pumpAndSettle();
+    expect(find.text('Não foi possível salvar a favorita.'), findsOneWidget);
+    player.throwFavorite = false;
+    await tester.tap(find.byTooltip('Favoritar questão'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Remover favorita'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final dark in [false, true]) {
     testWidgets('rodapé e título a 320 dp com texto 2x, escuro=$dark', (
       tester,
