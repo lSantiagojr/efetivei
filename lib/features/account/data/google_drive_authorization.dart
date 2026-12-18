@@ -101,11 +101,22 @@ class GoogleDriveAuthorization implements AppDataAuthorization {
 
   @override
   Future<void> disconnect() async {
-    if (!connected) return;
+    final wasConnected = connected;
+    if (_google == null &&
+        _owner == null &&
+        _accessToken == null &&
+        rememberedAccount() == null) {
+      return;
+    }
     try {
       await GoogleSignIn.instance.disconnect();
+    } on GoogleSignInException catch (error) {
+      if (wasConnected &&
+          error.code != GoogleSignInExceptionCode.userMismatch) {
+        throw const DriveFailure(DriveIssue.network);
+      }
     } on Exception {
-      throw const DriveFailure(DriveIssue.network);
+      if (wasConnected) throw const DriveFailure(DriveIssue.network);
     }
     clear();
   }
@@ -130,9 +141,20 @@ class GoogleDriveAuthorization implements AppDataAuthorization {
       }
       _accessToken = grant.accessToken;
       return grant.accessToken;
-    } on Exception {
+    } on DriveFailure catch (error) {
+      if (error.issue == DriveIssue.expired ||
+          error.issue == DriveIssue.denied) {
+        if (_google == account && _accessToken == rejected) clear();
+      }
+      rethrow;
+    } on GoogleSignInException catch (error) {
+      if (error.code != GoogleSignInExceptionCode.userMismatch) {
+        throw const DriveFailure(DriveIssue.network);
+      }
       if (_google == account && _accessToken == rejected) clear();
       throw const DriveFailure(DriveIssue.expired);
+    } on Exception {
+      throw const DriveFailure(DriveIssue.network);
     }
   }
 }

@@ -225,9 +225,9 @@ class _BankPracticeState extends State<BankPracticeScreen> {
           final repeated = pool
               .where((item) => used.contains(item.id))
               .toList();
-          items = q.start(remaining, session.random, limit: 10);
+          items = q.start(remaining, session.random, limit: quantity);
           items.addAll(
-            q.start(repeated, session.random, limit: 10 - items.length),
+            q.start(repeated, session.random, limit: quantity - items.length),
           );
         case RoundNext.changeContent || null:
           items = [];
