@@ -122,7 +122,12 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
     final answer = entry.answer;
     if (_locked || answer == null || entry.correct != null) return;
     setState(() => _saving = true);
-    final correct = await widget.saveAnswer(answer);
+    bool? correct;
+    try {
+      correct = await widget.saveAnswer(answer);
+    } catch (_) {
+      correct = null;
+    }
     if (!mounted) return;
     setState(() {
       entry.correct = correct;
@@ -162,11 +167,16 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
         _submitting = true;
       });
       final drafts = _round.drafts;
-      final results = drafts.isEmpty
-          ? const <bool>[]
-          : await widget.submitAnswers([
-              for (final entry in drafts) entry.answer!,
-            ]);
+      List<bool>? results;
+      try {
+        results = drafts.isEmpty
+            ? const <bool>[]
+            : await widget.submitAnswers([
+                for (final entry in drafts) entry.answer!,
+              ]);
+      } catch (_) {
+        results = null;
+      }
       if (!mounted) return;
       if (results == null || results.length != drafts.length) {
         setState(() => _saving = false);
@@ -300,7 +310,12 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
 
   Future<void> _favorite(String id, bool enabled) async {
     setState(() => _changingFavorite = true);
-    final saved = await widget.setFavorite!(id, enabled);
+    bool saved;
+    try {
+      saved = await widget.setFavorite!(id, enabled);
+    } catch (_) {
+      saved = false;
+    }
     if (!mounted) return;
     setState(() {
       _changingFavorite = false;
@@ -554,7 +569,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
             OutlinedButton(
               style: _touch,
               onPressed: () => Navigator.pop(context, RoundNext.more),
-              child: const Text('Mais 10 destas'),
+              child: const Text('Mais questões destas'),
             ),
             TextButton(
               style: _touch,

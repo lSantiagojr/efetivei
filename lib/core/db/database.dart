@@ -215,6 +215,7 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           'ALTER TABLE study_materials RENAME COLUMN owner_id TO owner_google_sub',
         );
+        // A biblioteca inclui materiais sem dono até que a posse seja conhecida.
         await customStatement(
           'UPDATE study_materials SET owner_google_sub = NULL',
         );

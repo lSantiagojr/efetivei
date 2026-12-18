@@ -27,7 +27,8 @@ class MaterialActions {
   Stream<List<StudyMaterial>> watch() => _store.watch().map(
     (items) => [
       for (final item in items)
-        if (item.driveId == null || item.owner == ownerId) item,
+        if (item.driveId == null || item.owner == null || item.owner == ownerId)
+          item,
     ],
   );
   Future<StudyMaterial> item(String id) => _store.get(id);
