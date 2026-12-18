@@ -22,11 +22,11 @@ void _workshop(BuildContext c) => c.page('Oficina de redação', (c) {
     ),
     rule,
     c.label('Em grupo'),
-    c.action(
-      'Abrir Salas para agendar',
-      () => GoRouter.of(c).go('/salas'),
-      soft: true,
-    ),
+    c.action('Abrir Salas para acessar ou agendar', () {
+      final router = GoRouter.of(c);
+      Navigator.pop(c);
+      router.go('/salas');
+    }, soft: true),
     gap,
     c.hint(
       'Temas reais trazem a prova de origem; os outros foram escritos para treino. O tempo e a foto da redação somem ao fechar o app.',

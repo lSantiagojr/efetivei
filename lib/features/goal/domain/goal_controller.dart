@@ -21,11 +21,19 @@ class GoalController extends ChangeNotifier {
   List<SubjectOption> subjects = const [];
   bool onboardingSeen = false;
 
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   Future<void> load() async {
     goal = await source.activeGoal();
     subjects = await source.subjects();
     onboardingSeen = await source.onboardingSeen();
-    notifyListeners();
+    if (!_disposed) notifyListeners();
   }
 
   String subjectName(String id) => subjects

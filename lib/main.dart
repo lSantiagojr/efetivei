@@ -117,6 +117,7 @@ class _AppState extends ConsumerState<Efetivei> {
     goalRepository,
   );
   bool ready = false;
+  bool preferencesRestored = false;
   SyncController? sync;
   http.Client? syncHttp;
   void notify() {
@@ -206,20 +207,25 @@ class _AppState extends ConsumerState<Efetivei> {
       afterMerge: () async {
         if (!mounted) return;
         await session.saved;
+        if (!mounted) return;
         await _restoreStudy();
+        if (!mounted) return;
+        await goals.load();
         if (mounted) setState(() {});
       },
     );
   }
 
   Future<void> _restoreStudy() async {
+    if (!mounted) return;
+    preferencesRestored = false;
     final storage = ref.read(storageProvider);
     final values = await Future.wait(
       ['appearance', 'theme', 'study', 'avatar'].map(storage.readSetting),
     );
     if (!mounted) return;
     session.restore(values[0] ?? values[1], values[2], values[3]);
-    await goals.load();
+    preferencesRestored = true;
   }
 
   Future<void> load() async {
@@ -227,7 +233,21 @@ class _AppState extends ConsumerState<Efetivei> {
       await _restoreStudy();
     } on Exception {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        notify();
+        if (mounted) notify();
+      });
+    }
+    if (!mounted) return;
+    try {
+      await goals.load();
+    } on Exception {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          notices.currentState?.showSnackBar(
+            const SnackBar(
+              content: Text('Não foi possível carregar seu objetivo.'),
+            ),
+          );
+        }
       });
     }
     if (!mounted) return;
@@ -249,8 +269,11 @@ class _AppState extends ConsumerState<Efetivei> {
       var previousOwner = controller?.owner;
       unawaited(() async {
         await controller?.load();
+        if (!mounted) return;
         await controller?.automatic();
-        if (mounted) await adoptAccountProfile(session, account);
+        if (mounted && preferencesRestored) {
+          await adoptAccountProfile(session, account);
+        }
       }());
       accountChanges = account.changes.listen((email) {
         final owner = controller?.owner;
@@ -260,7 +283,9 @@ class _AppState extends ConsumerState<Efetivei> {
         if (email != null && (changed || controller == null)) {
           unawaited(() async {
             await controller?.automatic(afterPending: true);
-            if (mounted) await adoptAccountProfile(session, account);
+            if (mounted && preferencesRestored) {
+              await adoptAccountProfile(session, account);
+            }
           }());
         }
       });
