@@ -305,7 +305,7 @@ class DriveClient {
       }
       upload._session = session;
     }
-    progress(offset / total);
+    if (offset < total) progress(offset / total);
     while (offset < total) {
       final end = min(offset + 512 * 1024, total);
       final range = 'bytes $offset-${end - 1}/$total';
@@ -332,9 +332,10 @@ class DriveClient {
         throw const DriveFailure(DriveIssue.network);
       }
       offset = received;
-      progress(offset / total);
+      if (offset < total) progress(offset / total);
     }
-    throw const DriveFailure(DriveIssue.network);
+    await _checkCompletedUpload(owner, id, total, cancel);
+    progress(1);
   }
 
   Future<void> _checkCompletedUpload(

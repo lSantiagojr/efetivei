@@ -97,9 +97,18 @@ class GoalRepository implements GoalSource {
     }
     final old = current?.levels ?? const {};
     for (final removed in old.keys.where((k) => !levels.containsKey(k))) {
-      await (db.update(db.goalSubjects)
-            ..where((t) => t.goalId.equals(id) & t.subjectId.equals(removed)))
-          .write(GoalSubjectsCompanion(deletedAt: Value(stamp)));
+      await (db.update(db.goalSubjects)..where(
+            (t) =>
+                t.goalId.equals(id) &
+                t.subjectId.equals(removed) &
+                t.deletedAt.isNull(),
+          ))
+          .write(
+            GoalSubjectsCompanion(
+              deletedAt: Value(stamp),
+              updatedAt: Value(stamp),
+            ),
+          );
     }
     for (final MapEntry(key: subject, value: level) in levels.entries) {
       final changed =
@@ -116,6 +125,26 @@ class GoalRepository implements GoalSource {
                 ),
               );
       if (changed == 0) {
+        final previous =
+            await (db.select(db.goalSubjects)
+                  ..where(
+                    (t) => t.goalId.equals(id) & t.subjectId.equals(subject),
+                  )
+                  ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)])
+                  ..limit(1))
+                .getSingleOrNull();
+        if (previous != null) {
+          await (db.update(
+            db.goalSubjects,
+          )..where((t) => t.id.equals(previous.id))).write(
+            GoalSubjectsCompanion(
+              deletedAt: const Value(null),
+              level: Value(level.name),
+              updatedAt: Value(stamp),
+            ),
+          );
+          continue;
+        }
         await db
             .into(db.goalSubjects)
             .insert(

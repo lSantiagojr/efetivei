@@ -32,6 +32,47 @@ class _Authorization implements DriveAuthorization {
 }
 
 void main() {
+  for (final resume in [false, true]) {
+    test('308 com todos os bytes confirma o upload ($resume)', () async {
+      final client = DriveClient(
+        MockClient((request) async {
+          if (request.method == 'POST') {
+            return http.Response(
+              '',
+              200,
+              headers: {'location': uploadLocation},
+            );
+          }
+          if (request.method == 'GET') {
+            return http.Response('{"size":"10","trashed":false}', 200);
+          }
+          if (resume && request.headers['content-range'] != 'bytes */10') {
+            throw http.ClientException('offline');
+          }
+          return http.Response('', 308, headers: {'range': 'bytes=0-9'});
+        }),
+        _Authorization(),
+      );
+      final upload = DriveUpload();
+      final progress = <double>[];
+      Future<void> send() => client.upload(
+        owner: owner,
+        id: file,
+        name: 'PDF',
+        bytes: Uint8List(10),
+        upload: upload,
+        cancel: UploadCancellation(),
+        progress: progress.add,
+        parent: 'folder',
+      );
+      if (resume) {
+        await expectLater(send(), throwsA(_issue(DriveIssue.network)));
+      }
+      await send();
+      expect(progress.last, 1);
+    });
+  }
+
   test('repete uma chamada com token renovado após 401', () async {
     final auth = _Authorization();
     final client = DriveClient(

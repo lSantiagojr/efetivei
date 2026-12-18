@@ -73,6 +73,14 @@ Future<void> _profile(BuildContext c) async {
                 onPressed: () async {
                   final account = context.account!;
                   final s2 = context.s;
+                  if (!await _confirm(
+                        context,
+                        'Usar perfil do Google?',
+                        'O nome e a foto salvos poderão ser substituídos. As edições deste formulário serão descartadas.',
+                      ) ||
+                      !context.mounted) {
+                    return;
+                  }
                   Navigator.pop(context);
                   await adoptAccountProfile(s2, account, force: true);
                 },

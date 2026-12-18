@@ -93,7 +93,14 @@ Future<void> _tool(BuildContext c, int i, {bool pick = false}) async {
     case 1:
       await _openMock(c);
     case 2:
-      final ids = await _bankSubjects(c);
+      final goal = GoalScope.of(c).goal;
+      final ids =
+          goal == null ||
+              goal.source == GoalOrigin.general && goal.levels.isEmpty
+          ? null
+          : goal.levels.isEmpty
+          ? const <String>[]
+          : await _bankSubjects(c);
       if (c.mounted) c.push(_Cards(subjects: ids));
     case 3:
       _workshop(c);
@@ -110,11 +117,11 @@ Future<void> _tool(BuildContext c, int i, {bool pick = false}) async {
 const _deckSize = 20;
 
 class _Cards extends StatefulWidget {
-  const _Cards({this.scope, this.subjects = const []});
+  const _Cards({this.scope, this.subjects});
   final InsightScope? scope;
 
-  /// Matérias do objetivo; vazio mostra cartões de todas.
-  final List<String> subjects;
+  /// Matérias do objetivo; null permite cartões de todas.
+  final List<String>? subjects;
   @override
   State<_Cards> createState() => _CardsState();
 }
@@ -130,7 +137,7 @@ class _CardsState extends State<_Cards> {
     final scope = widget.scope, subjects = widget.subjects;
     final all = entries('FLASH').where(
       (card) => scope == null
-          ? subjects.isEmpty || subjects.contains(card['subject'])
+          ? subjects == null || subjects.contains(card['subject'])
           : card['subject'] == scope.subjectKey &&
                 (scope.topic == null || card['topic'] == scope.topic),
     );

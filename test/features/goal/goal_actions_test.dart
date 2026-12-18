@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:efetivei/features/catalog/domain/exam_catalog.dart';
@@ -9,7 +10,16 @@ import 'package:efetivei/core/actions/actions.dart';
 import 'package:efetivei/core/db/database.dart';
 import 'package:efetivei/features/goal/data/goal_repository.dart';
 import 'package:efetivei/features/goal/domain/goal.dart';
+import 'package:efetivei/features/goal/domain/goal_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _PendingGoalRepository extends GoalRepository {
+  _PendingGoalRepository(super.db, super.now);
+  final pending = Completer<bool>();
+
+  @override
+  Future<bool> onboardingSeen() => pending.future;
+}
 
 void main() {
   late AppDatabase db;
@@ -22,6 +32,15 @@ void main() {
     actions = goalRegistry(repo);
   });
   tearDown(() => db.close());
+
+  test('BUG-035 descarta notificação de objetivo após dispose', () async {
+    final source = _PendingGoalRepository(db, () => clock);
+    final controller = GoalController(actions, source);
+    final loading = controller.load();
+    controller.dispose();
+    source.pending.complete(true);
+    await loading;
+  });
 
   test('banco novo já traz o catálogo com tópicos', () async {
     final subjects = await repo.subjects();
@@ -81,6 +100,20 @@ void main() {
       db.goalSubjects,
     )..where((t) => t.subjectId.equals('inf'))).getSingle();
     expect(inf.deletedAt, isNotNull);
+  });
+
+  test('goal.save reutiliza o vínculo de uma matéria removida', () async {
+    const selected = Goal(exam: 'INSS', levels: {'pt': SubjectLevel.easy});
+    expect(await actions.run('goal.save', selected), isA<ActionSuccess>());
+    final before = await db.select(db.goalSubjects).getSingle();
+    expect(
+      await actions.run('goal.save', const Goal(exam: 'INSS')),
+      isA<ActionSuccess>(),
+    );
+    expect(await actions.run('goal.save', selected), isA<ActionSuccess>());
+    final after = await db.select(db.goalSubjects).getSingle();
+    expect(after.id, before.id);
+    expect(after.deletedAt, isNull);
   });
 
   test('goal.save grava o rascunho e o objetivo na mesma transação', () async {
