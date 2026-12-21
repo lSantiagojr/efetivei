@@ -1,5 +1,6 @@
 import '../../../app/widgets/confetti.dart';
 import '../../../app/widgets/count_up.dart';
+import '../../../app/widgets/rise_in.dart';
 import '../../study/ui/screens.dart' show BankPracticeScreen;
 import '../domain/room_bank.dart';
 import 'create_screen.dart';
@@ -89,9 +90,17 @@ class _ResultState extends State<ResultScreen> {
 
   void review() => showScreen<void>(
     context,
-    Scaffold(
-      appBar: AppBar(title: const Text('Rever questões')),
-      body: page([for (final q in report.questions) correction(q)]),
+    Builder(
+      builder: (context) {
+        final desktop = socialDesktop(context);
+        final questions = [for (final q in report.questions) correction(q)];
+        return Scaffold(
+          appBar: desktop ? null : AppBar(title: const Text('Rever questões')),
+          body: desktop
+              ? socialDesktopPage(context, 'Rever questões', questions, [])
+              : page(questions),
+        );
+      },
     ),
   );
   Future<void> record() async {
@@ -139,10 +148,15 @@ class _ResultState extends State<ResultScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final desktop = socialDesktop(context);
     if (report.cancelled) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Resultado')),
-        body: page([notice('Sala cancelada')]),
+        appBar: desktop ? null : AppBar(title: const Text('Resultado')),
+        body: desktop
+            ? socialDesktopPage(context, 'Resultado da sala', [
+                notice('Sala cancelada'),
+              ], [])
+            : page([notice('Sala cancelada')]),
       );
     }
     final data = report.data,
@@ -162,103 +176,140 @@ class _ResultState extends State<ResultScreen> {
     };
     final ended = ranking.where((p) => p['id'] == data['ended_by']).firstOrNull;
     final theme = Theme.of(context);
+    final introduction = <Widget>[
+      if (report.podium.isEmpty) notice(report.message) else Podium(report),
+      if (ended != null) Text("Encerrada por ${displayName(ended)}"),
+    ];
+    final rankingPanel = panel([
+      section(context, 'Ranking'),
+      for (final (i, p) in ranking.indexed)
+        desktopRankingEntry(
+          desktop,
+          i,
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              color: p['id'] == me['id']
+                  ? theme.colorScheme.primaryContainer
+                  : null,
+            ),
+            child: stack([
+              if (desktop)
+                Row(
+                  children: [
+                    if (p['rank'] <= 3)
+                      CircleAvatar(
+                        backgroundColor: podiumMetal(context, p['rank']).$1,
+                        foregroundColor: podiumMetal(context, p['rank']).$3,
+                        child: Text("${p['rank']}º"),
+                      )
+                    else
+                      Text("${p['rank']}º"),
+                    const SizedBox(width: 8),
+                    RoomAvatar(p, radius: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        "${displayName(p)}${p['id'] == me['id'] ? ' · Você' : ''} · ${p['correct']} acertos",
+                      ),
+                    ),
+                  ],
+                )
+              else
+                Text(
+                  "${p['rank']}º · ${displayName(p)}${p['id'] == me['id'] ? ' · Você' : ''} · ${p['correct']} acertos",
+                  style: theme.textTheme.titleMedium,
+                ),
+              if (report.open) Text(detail(p)),
+            ]),
+          ),
+        ),
+    ]);
+    final details = <Widget>[
+      if (report.weak case final Json weak)
+        button(
+          "Treinar ${weak['subject_name']}",
+          () => showScreen<void>(
+            context,
+            BankPracticeScreen(initialSubject: weak['subject_key']),
+          ),
+          primary: true,
+        ),
+      if (widget.round.bank is RoomBank) button('Revanche', rematch),
+      button('Rever questões', review),
+      panel([
+        section(context, 'Destaques'),
+        for (final h in report.highlights) Text(h),
+        for (final (key, label) in [
+          ('easiest_subject', 'Mais acertos da turma'),
+          ('hardest_subject', 'Desafio da turma'),
+        ])
+          if (data[key] case final Map s)
+            Text("$label · ${s['subject_name']} (${s['accuracy_pct']}%)"),
+      ]),
+      panel([
+        heading(context, Icons.landscape_outlined, 'Você nesta sala'),
+        CountUp(me['correct'], suffix: ' de $total acertos'),
+        SmoothProgress(
+          total == 0 ? 0 : me['correct'] / total,
+          label: 'Seus acertos',
+        ),
+        Text(detail(me, showGuesses: false)),
+        if (subjects.isNotEmpty) ...[
+          section(context, 'Por matéria'),
+          SubjectReport(subjects.keys.toList(), details: subjects),
+        ],
+        section(context, 'Resumo'),
+        AnswerSummary(
+          wrong: report.mistakes.length,
+          blank: report.review.length - report.mistakes.length,
+          guessed: me['guesses'],
+          guessedCorrect: me['correct_guesses'],
+        ),
+      ]),
+      panel([
+        section(context, 'Para revisar'),
+        if (report.review.isEmpty)
+          const Text('Você acertou todas as questões.'),
+        if (report.mistakes.isNotEmpty)
+          button(
+            'Enviar ao caderno de erros',
+            busy ? null : record,
+            primary: true,
+          ),
+        if (report.review.length > report.mistakes.length)
+          const Text('As questões em branco ficam só neste resultado.'),
+        if (widget.round.warning != null) notice(widget.round.warning!),
+        for (final q in report.review) correction(q),
+      ]),
+      panel([
+        section(context, 'Acertos'),
+        for (final q in report.questions.where(
+          (q) => report.answer(me, q)?['correct'] == true,
+        ))
+          correction(q),
+      ]),
+    ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Resultado')),
+      appBar: desktop ? null : AppBar(title: const Text('Resultado')),
       body: Stack(
         children: [
-          page([
-            if (report.podium.isEmpty)
-              notice(report.message)
-            else
-              Podium(report),
-            if (ended != null) Text("Encerrada por ${displayName(ended)}"),
-            panel([
-              section(context, 'Ranking'),
-              for (final p in ranking)
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    color: p['id'] == me['id']
-                        ? theme.colorScheme.primaryContainer
-                        : null,
-                  ),
-                  child: stack([
-                    Text(
-                      "${p['rank']}º · ${displayName(p)}${p['id'] == me['id'] ? ' · Você' : ''} · ${p['correct']} acertos",
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    if (report.open) Text(detail(p)),
-                  ]),
-                ),
-            ]),
-            if (report.weak case final Json weak)
-              button(
-                "Treinar ${weak['subject_name']}",
-                () => showScreen<void>(
-                  context,
-                  BankPracticeScreen(initialSubject: weak['subject_key']),
-                ),
-                primary: true,
-              ),
-            if (widget.round.bank is RoomBank) button('Revanche', rematch),
-            button('Rever questões', review),
-            panel([
-              section(context, 'Destaques'),
-              for (final h in report.highlights) Text(h),
-              for (final (key, label) in [
-                ('easiest_subject', 'Mais acertos da turma'),
-                ('hardest_subject', 'Desafio da turma'),
-              ])
-                if (data[key] case final Map s)
-                  Text("$label · ${s['subject_name']} (${s['accuracy_pct']}%)"),
-            ]),
-            panel([
-              heading(context, Icons.landscape_outlined, 'Você nesta sala'),
-              CountUp(me['correct'], suffix: ' de $total acertos'),
-              SmoothProgress(
-                total == 0 ? 0 : me['correct'] / total,
-                label: 'Seus acertos',
-              ),
-              Text(detail(me, showGuesses: false)),
-              if (subjects.isNotEmpty) ...[
-                section(context, 'Por matéria'),
-                SubjectReport(subjects.keys.toList(), details: subjects),
-              ],
-              section(context, 'Resumo'),
-              AnswerSummary(
-                wrong: report.mistakes.length,
-                blank: report.review.length - report.mistakes.length,
-                guessed: me['guesses'],
-                guessedCorrect: me['correct_guesses'],
-              ),
-            ]),
-            panel([
-              section(context, 'Para revisar'),
-              if (report.review.isEmpty)
-                const Text('Você acertou todas as questões.'),
-              if (report.mistakes.isNotEmpty)
-                button(
-                  'Enviar ao caderno de erros',
-                  busy ? null : record,
-                  primary: true,
-                ),
-              if (report.review.length > report.mistakes.length)
-                const Text('As questões em branco ficam só neste resultado.'),
-              if (widget.round.warning != null) notice(widget.round.warning!),
-              for (final q in report.review) correction(q),
-            ]),
-            panel([
-              section(context, 'Acertos'),
-              for (final q in report.questions.where(
-                (q) => report.answer(me, q)?['correct'] == true,
-              ))
-                correction(q),
-            ]),
-          ]),
+          if (desktop)
+            socialDesktopPage(
+              context,
+              'Resultado da sala',
+              [...introduction, ...details],
+              [rankingPanel],
+            )
+          else
+            page([...introduction, rankingPanel, ...details]),
           if (report.celebrate) const Positioned.fill(child: Confetti()),
         ],
       ),
     );
   }
 }
+
+Widget desktopRankingEntry(bool desktop, int order, Widget child) =>
+    desktop ? RiseIn(order: order, child: child) : child;

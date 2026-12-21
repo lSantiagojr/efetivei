@@ -9,6 +9,7 @@ import '../../study/domain/session.dart';
 import '../domain/social_connection.dart';
 import 'create_screen.dart';
 import 'room_summary.dart';
+import 'room_invite_art.dart';
 import 'round_screen.dart';
 
 class RoomsScreen extends StatefulWidget {
@@ -76,9 +77,10 @@ class _HubState extends State<RoomsScreen> {
   Future<void> open(String id) async {
     if (inside) return;
     inside = true;
-    await showScreen<void>(
-      context,
-      RoundScreen(widget.api, widget.session, id),
+    await Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute(
+        builder: (_) => RoundScreen(widget.api, widget.session, id),
+      ),
     );
     inside = false;
     if (mounted) await reload();
@@ -119,16 +121,27 @@ class _HubState extends State<RoomsScreen> {
   Widget build(BuildContext context) {
     final list = rooms ?? [];
     if (error == Social.offline) {
-      return page([
-        notice('Sem rede. Conecte-se para acessar suas salas.'),
-        button('Reconectar', reload),
-      ]);
+      return socialDesktop(context)
+          ? socialDesktopPage(
+              context,
+              'Salas',
+              [
+                notice('Sem rede. Conecte-se para acessar suas salas.'),
+                button('Reconectar', reload),
+              ],
+              [],
+              back: false,
+            )
+          : page([
+              notice('Sem rede. Conecte-se para acessar suas salas.'),
+              button('Reconectar', reload),
+            ]);
     }
-    return page([
-      section(context, 'Salas'),
-      const SizedBox(height: 14),
+    final desktop = socialDesktop(context);
+    final introduction = <Widget>[
       panel([
         heading(context, Icons.landscape_outlined, 'Estudem juntos'),
+        if (desktop) const RoomInviteArt(),
         button('Criar sala', create, primary: true),
         const Text('Já recebeu um código?'),
         TextField(
@@ -146,48 +159,73 @@ class _HubState extends State<RoomsScreen> {
           ),
         ),
       ], color: Theme.of(context).colorScheme.primaryContainer),
-      button(pending > 0 ? 'Amigos · $pending pedidos' : 'Amigos', () async {
-        await showScreen<void>(context, FriendsScreen(widget.api));
-        if (mounted) await reload();
-      }),
+      button(
+        pending == 1
+            ? 'Amigos · 1 pedido'
+            : pending > 1
+            ? 'Amigos · $pending pedidos'
+            : 'Amigos',
+        () async {
+          await showScreen<void>(context, FriendsScreen(widget.api));
+          if (mounted) await reload();
+        },
+      ),
       if (error != null) ...[
         notice(error!),
         button('Tentar novamente', reload),
       ],
       if (rooms == null && error == null)
         const LinearProgressIndicator(semanticsLabel: 'Buscando salas'),
-      for (final group in ['Convites', 'Minhas salas', 'Resultados']) ...[
-        const SizedBox(height: 20),
-        section(context, group),
-        const SizedBox(height: 10),
-        if (!list.any((r) => category(r) == group))
-          Text(switch (group) {
-            'Convites' => 'Nenhum convite pendente.',
-            'Resultados' => 'Nenhuma rodada concluída.',
-            _ => 'Você ainda não entrou em uma sala.',
-          }),
-        for (final r in list.where((r) => category(r) == group))
-          panel([
-            heading(
-              context,
-              group == 'Resultados'
-                  ? Icons.flag_outlined
-                  : Icons.people_outline,
-              r['name'],
-            ),
-            Text(
-              '${r['visibility'] == 'open' ? 'Normal' : 'Anônima'} · ${paceName(r['pace'])}',
-            ),
-            if (r['summary'] case final Json summary) RoomSummary(summary),
-            if (r['starts_at'] != null)
-              Text(whenLabel(DateTime.parse(r['starts_at']).toLocal())),
-            button(switch (group) {
-              'Convites' => 'Aceitar convite',
-              'Resultados' => 'Ver resultado',
-              _ => r['phase'] == 'lobby' ? 'Abrir sala' : 'Continuar rodada',
-            }, () => group == 'Convites' ? join(r['code']) : open(r['id'])),
-          ]),
-      ],
+    ];
+    List<Widget> groupWidgets(String group) => [
+      const SizedBox(height: 20),
+      section(context, group),
+      const SizedBox(height: 10),
+      if (!list.any((r) => category(r) == group))
+        Text(switch (group) {
+          'Convites' => 'Nenhum convite pendente.',
+          'Resultados' => 'Nenhuma rodada concluída.',
+          _ => 'Você ainda não entrou em uma sala.',
+        }),
+      for (final r in list.where((r) => category(r) == group))
+        panel([
+          heading(
+            context,
+            group == 'Resultados' ? Icons.flag_outlined : Icons.people_outline,
+            r['name'],
+          ),
+          Text(
+            '${r['visibility'] == 'open' ? 'Normal' : 'Anônima'} · ${paceName(r['pace'])}',
+          ),
+          if (r['summary'] case final Json summary) RoomSummary(summary),
+          if (r['starts_at'] != null)
+            Text(whenLabel(DateTime.parse(r['starts_at']).toLocal())),
+          button(switch (group) {
+            'Convites' => 'Aceitar convite',
+            'Resultados' => 'Ver resultado',
+            _ => r['phase'] == 'lobby' ? 'Abrir sala' : 'Continuar rodada',
+          }, () => group == 'Convites' ? join(r['code']) : open(r['id'])),
+        ]),
+    ];
+    final groups = ['Convites', 'Minhas salas', 'Resultados'];
+    if (desktop) {
+      return socialDesktopPage(
+        context,
+        'Salas',
+        [...introduction, panel(groupWidgets(groups.first))],
+        [
+          for (final group in groups.skip(1)) panel(groupWidgets(group)),
+          button('Atualizar salas', reload),
+        ],
+        back: false,
+        subtitle: 'Até 10 pessoas por sala',
+      );
+    }
+    return page([
+      section(context, 'Salas'),
+      const SizedBox(height: 14),
+      ...introduction,
+      for (final group in groups) ...groupWidgets(group),
       button('Atualizar salas', reload),
     ]);
   }

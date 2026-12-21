@@ -1,0 +1,27 @@
+import 'package:efetivei/app/layout/desktop_page.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../stats_screen_test.dart' show showStats;
+
+void main() {
+  for (final width in [400.0, 1024.0, 1366.0, 1920.0]) {
+    testWidgets('Estatísticas em $width dp', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 800);
+      addTearDown(tester.view.reset);
+      await showStats(
+        tester,
+        count: 10,
+        brightness: Brightness.light,
+        scale: 1,
+      );
+      expect(find.text('Estatísticas'), findsOneWidget);
+      expect(
+        find.byType(DesktopPage),
+        width >= 960 ? findsOneWidget : findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

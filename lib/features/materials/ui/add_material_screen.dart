@@ -110,6 +110,7 @@ class _AddMaterialScreenState extends State<AddMaterialScreen> {
     canPop: !busy,
     child: MaterialLayout(
       title: 'Adicionar PDF',
+      desktopSplitAt: 3,
       status: status,
       children: [
         Text('Onde guardar?', style: Theme.of(context).textTheme.titleLarge),

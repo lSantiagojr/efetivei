@@ -1,3 +1,6 @@
+import '../../../app/layout/breakpoints.dart';
+import '../../../app/layout/desktop_page.dart';
+
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -149,6 +152,150 @@ class _StatsScreenState extends State<StatsScreen> {
     );
     Widget retry() =>
         TextButton(onPressed: _load, child: const Text('Tentar novamente'));
+    final desktop = isDesktop(context);
+    final children = <Widget>[
+      if (loading && report == null)
+        if (Motion.of(context) == Duration.zero)
+          const Text('Carregando respostas…')
+        else
+          const LinearProgressIndicator(semanticsLabel: 'Carregando respostas')
+      else if (failed) ...[
+        const Text('Não foi possível carregar suas respostas.'),
+        retry(),
+      ] else if (report case final data?) ...[
+        _reading(data.reading),
+        _Summary(
+          data.overall,
+          data.subjects.isEmpty
+              ? 'Todas as matérias'
+              : goal?.title ?? 'Meu objetivo',
+        ),
+        if (data.subjects.isEmpty) ...[
+          note('Escolha as matérias do seu objetivo para receber sugestões.'),
+          ActionButton(
+            onPressed: () => _visit(openGoalForm(context)),
+            child: const Text('Definir objetivo'),
+          ),
+          TextButton(onPressed: _practice, child: const Text('Abrir treino')),
+        ] else if (data.suggestions.isNotEmpty) ...[
+          heading('Próximo treino'),
+          note('Prioridade pelo nível informado e pelos acertos sem chute.'),
+          for (final (index, subject) in data.suggestions.indexed)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: OptionTile(
+                leading: IconBadge(
+                  index == 0 ? Icons.flag_outlined : Icons.play_arrow_rounded,
+                  color: colors.primary,
+                  solid: index == 0,
+                  size: 36,
+                ),
+                onTap: () => _practice(subject.practiceKey),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Treinar ${subject.name}', style: text.titleSmall),
+                    note(
+                      subject.score.total == 0
+                          ? 'Primeiro treino'
+                          : subject.score.accuracy == null
+                          ? 'Complete 10 respostas'
+                          : 'Acertos sem chute: ${subject.score.confidentCorrect} de ${subject.score.total}',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ] else ...[
+          note('Ainda não há questões para estas matérias.'),
+          TextButton(
+            onPressed: () => _visit(openGoalForm(context)),
+            child: const Text('Ajustar matérias'),
+          ),
+        ],
+        if (data.subjects.isNotEmpty) ...[
+          heading('Matérias do objetivo'),
+          _Group([
+            for (final s in data.subjects.values)
+              _Result(s.name, s.score, subject: true, available: s.available),
+          ]),
+        ],
+        if (data.overall.total > 0) ...[
+          heading('Evolução semanal'),
+          _Group([
+            for (final week in data.weeks.entries)
+              _Result(
+                week.key == data.weeks.keys.last
+                    ? 'Esta semana'
+                    : 'Semana de ${week.key.day}/${week.key.month}',
+                week.value,
+              ),
+          ]),
+          heading('Por modalidade'),
+          _Group([
+            for (final mode in StudyMode.values)
+              _Result(switch (mode) {
+                StudyMode.practice => 'Treino',
+                StudyMode.mock => 'Simulado',
+                StudyMode.room => 'Sala',
+              }, data.modes[mode]!),
+          ]),
+          heading('Tempo médio por resposta'),
+          if (missingTimes) ...[
+            note('Não foi possível ler os tempos dos simulados.'),
+            retry(),
+          ] else if (data.overall.meanSeconds case final seconds?)
+            Text(
+              '$seconds s · ${data.overall.timed} com tempo registrado em simulados',
+            )
+          else
+            note('A média aparece após um simulado com tempo registrado.'),
+        ],
+      ],
+      ...widget.footer,
+    ];
+    if (desktop) {
+      final groups = <List<Widget>>[[]];
+      for (final child in children) {
+        if (child is Padding &&
+            child.child is Semantics &&
+            groups.last.isNotEmpty) {
+          groups.add([]);
+        }
+        groups.last.add(child);
+      }
+      return Scaffold(
+        body: DesktopPage(
+          title: 'Estatísticas',
+          body: ListView(
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final gap = RitmoTokens.sectionGap;
+                  return Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: [
+                      for (final group in groups)
+                        SizedBox(
+                          width: (constraints.maxWidth - gap) / 2,
+                          child: AppPanel(
+                            margin: EdgeInsets.zero,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: group,
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: const FittedBox(
@@ -168,128 +315,7 @@ class _StatsScreenState extends State<StatsScreen> {
                 RitmoTokens.pageInset,
                 28,
               ),
-              children: [
-                if (loading && report == null)
-                  if (Motion.of(context) == Duration.zero)
-                    const Text('Carregando respostas…')
-                  else
-                    const LinearProgressIndicator(
-                      semanticsLabel: 'Carregando respostas',
-                    )
-                else if (failed) ...[
-                  const Text('Não foi possível carregar suas respostas.'),
-                  retry(),
-                ] else if (report case final data?) ...[
-                  _reading(data.reading),
-                  _Summary(
-                    data.overall,
-                    data.subjects.isEmpty
-                        ? 'Todas as matérias'
-                        : goal?.title ?? 'Meu objetivo',
-                  ),
-                  if (data.subjects.isEmpty) ...[
-                    note(
-                      'Escolha as matérias do seu objetivo para receber sugestões.',
-                    ),
-                    ActionButton(
-                      onPressed: () => _visit(openGoalForm(context)),
-                      child: const Text('Definir objetivo'),
-                    ),
-                    TextButton(
-                      onPressed: _practice,
-                      child: const Text('Abrir treino'),
-                    ),
-                  ] else if (data.suggestions.isNotEmpty) ...[
-                    heading('Próximo treino'),
-                    note(
-                      'Prioridade pelo nível informado e pelos acertos sem chute.',
-                    ),
-                    for (final (index, subject) in data.suggestions.indexed)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: OptionTile(
-                          leading: IconBadge(
-                            index == 0
-                                ? Icons.flag_outlined
-                                : Icons.play_arrow_rounded,
-                            color: colors.primary,
-                            solid: index == 0,
-                            size: 36,
-                          ),
-                          onTap: () => _practice(subject.practiceKey),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Treinar ${subject.name}',
-                                style: text.titleSmall,
-                              ),
-                              note(
-                                subject.score.total == 0
-                                    ? 'Primeiro treino'
-                                    : subject.score.accuracy == null
-                                    ? 'Complete 10 respostas'
-                                    : 'Acertos sem chute: ${subject.score.confidentCorrect} de ${subject.score.total}',
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ] else ...[
-                    note('Ainda não há questões para estas matérias.'),
-                    TextButton(
-                      onPressed: () => _visit(openGoalForm(context)),
-                      child: const Text('Ajustar matérias'),
-                    ),
-                  ],
-                  if (data.subjects.isNotEmpty) ...[
-                    heading('Matérias do objetivo'),
-                    _Group([
-                      for (final s in data.subjects.values)
-                        _Result(
-                          s.name,
-                          s.score,
-                          subject: true,
-                          available: s.available,
-                        ),
-                    ]),
-                  ],
-                  if (data.overall.total > 0) ...[
-                    heading('Evolução semanal'),
-                    _Group([
-                      for (final week in data.weeks.entries)
-                        _Result(
-                          week.key == data.weeks.keys.last
-                              ? 'Esta semana'
-                              : 'Semana de ${week.key.day}/${week.key.month}',
-                          week.value,
-                        ),
-                    ]),
-                    heading('Por modalidade'),
-                    _Group([
-                      for (final mode in StudyMode.values)
-                        _Result(switch (mode) {
-                          StudyMode.practice => 'Treino',
-                          StudyMode.mock => 'Simulado',
-                          StudyMode.room => 'Sala',
-                        }, data.modes[mode]!),
-                    ]),
-                    heading('Tempo médio por resposta'),
-                    if (missingTimes) ...[
-                      note('Não foi possível ler os tempos dos simulados.'),
-                      retry(),
-                    ] else if (data.overall.meanSeconds case final seconds?)
-                      Text(
-                        '$seconds s · ${data.overall.timed} com tempo registrado em simulados',
-                      )
-                    else
-                      note(
-                        'A média aparece após um simulado com tempo registrado.',
-                      ),
-                  ],
-                ],
-                ...widget.footer,
-              ],
+              children: children,
             ),
           ),
         ),

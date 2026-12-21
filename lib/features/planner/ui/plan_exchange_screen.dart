@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/layout/breakpoints.dart';
+import '../../../app/layout/desktop_page.dart';
+import '../../../app/layout/desktop_split.dart';
 import '../../../app/theme/ritmo_tokens.dart';
 import '../../../app/widgets/app_panel.dart';
 
@@ -171,6 +174,157 @@ class _PlanExchangeScreenState extends State<PlanExchangeScreen> {
     final titleStyle = theme.textTheme.titleMedium;
     final hint = theme.textTheme.bodySmall;
     final template = widget.templateText;
+    final sharing = <Widget>[
+      AppPanel(
+        margin: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Mandar para um amigo', style: titleStyle),
+            const SizedBox(height: 8),
+            if (template != null) ...[
+              const Text(
+                'Vai só a sua rotina de estudos: matérias, dias e tempos. '
+                'Seu nome e seus resultados ficam no seu celular.',
+              ),
+              const SizedBox(height: 8),
+              FilledButton.tonalIcon(
+                onPressed: _busy ? null : () => _share(template),
+                icon: const Icon(Icons.send_outlined),
+                label: const Text('Enviar meu cronograma'),
+              ),
+              TextButton.icon(
+                onPressed: _busy
+                    ? null
+                    : () => _copy(
+                        template,
+                        'Código copiado. Cole numa conversa para enviar.',
+                      ),
+                icon: const Icon(Icons.copy_outlined),
+                label: const Text('Copiar como código'),
+              ),
+            ] else
+              Text(
+                widget.exportWarning ??
+                    'Crie seu cronograma primeiro para poder enviá-lo.',
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 24),
+      AppPanel(
+        margin: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Montar com uma IA', style: titleStyle),
+            const SizedBox(height: 8),
+            const Text(
+              'Escolha a sua IA. Ela vai conversar com você sobre sua rotina '
+              'e no fim te dar um código. Copie esse código e cole aqui embaixo.',
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final name in _sites.keys)
+                  OutlinedButton(
+                    onPressed: _busy ? null : () => _ask(name),
+                    child: Text(name),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 24),
+    ];
+    final receiving = <Widget>[
+      Text('Recebeu um cronograma?', style: titleStyle),
+      const SizedBox(height: 8),
+      TextField(
+        controller: _text,
+        readOnly: _busy,
+        minLines: 3,
+        maxLines: 5,
+        keyboardType: TextInputType.multiline,
+        autocorrect: false,
+        enableSuggestions: false,
+        onChanged: (_) {
+          if (_error != null) setState(() => _error = null);
+        },
+        decoration: InputDecoration(
+          labelText: 'Cole aqui o código do cronograma',
+          alignLabelWithHint: true,
+          border: const OutlineInputBorder(),
+          errorText: _error,
+          errorMaxLines: 4,
+        ),
+      ),
+      TextButton.icon(
+        onPressed: _busy ? null : _pick,
+        icon: const Icon(Icons.attach_file),
+        label: const Text('Ou abra o arquivo que você recebeu'),
+      ),
+      const SizedBox(height: 8),
+      RadioGroup<bool>(
+        groupValue: _adapt,
+        onChanged: (value) {
+          if (value != null) setState(() => _adapt = value);
+        },
+        child: const Column(
+          children: [
+            RadioListTile<bool>(
+              value: false,
+              contentPadding: EdgeInsets.zero,
+              title: Text('Seguir como veio'),
+              subtitle: Text('Mesmos dias e tempos de quem mandou.'),
+            ),
+            RadioListTile<bool>(
+              value: true,
+              contentPadding: EdgeInsets.zero,
+              title: Text('Adaptar à minha rotina'),
+              subtitle: Text(
+                'Encaixa nos seus horários e respeita seus dias de folga.',
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 8),
+      FilledButton(
+        onPressed: _busy ? null : _preview,
+        child: const Text('Ver como fica'),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        'Nada muda até você confirmar.',
+        style: hint,
+        textAlign: TextAlign.center,
+      ),
+    ];
+    if (isDesktop(context)) {
+      return Scaffold(
+        body: DesktopPage(
+          title: 'Compartilhar cronograma',
+          body: SingleChildScrollView(
+            child: DesktopSplit(
+              leading: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: sharing,
+              ),
+              trailing: AppPanel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: receiving,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Compartilhar cronograma')),
       body: SafeArea(
@@ -183,134 +337,7 @@ class _PlanExchangeScreenState extends State<PlanExchangeScreen> {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AppPanel(
-                margin: EdgeInsets.zero,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('Mandar para um amigo', style: titleStyle),
-                    const SizedBox(height: 8),
-                    if (template != null) ...[
-                      const Text(
-                        'Vai só a sua rotina de estudos: matérias, dias e tempos. '
-                        'Seu nome e seus resultados ficam no seu celular.',
-                      ),
-                      const SizedBox(height: 8),
-                      FilledButton.tonalIcon(
-                        onPressed: _busy ? null : () => _share(template),
-                        icon: const Icon(Icons.send_outlined),
-                        label: const Text('Enviar meu cronograma'),
-                      ),
-                      TextButton.icon(
-                        onPressed: _busy
-                            ? null
-                            : () => _copy(
-                                template,
-                                'Código copiado. Cole numa conversa para enviar.',
-                              ),
-                        icon: const Icon(Icons.copy_outlined),
-                        label: const Text('Copiar como código'),
-                      ),
-                    ] else
-                      Text(
-                        widget.exportWarning ??
-                            'Crie seu cronograma primeiro para poder enviá-lo.',
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              AppPanel(
-                margin: EdgeInsets.zero,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('Montar com uma IA', style: titleStyle),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Escolha a sua IA. Ela vai conversar com você sobre sua rotina '
-                      'e no fim te dar um código. Copie esse código e cole aqui embaixo.',
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final name in _sites.keys)
-                          OutlinedButton(
-                            onPressed: _busy ? null : () => _ask(name),
-                            child: Text(name),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text('Recebeu um cronograma?', style: titleStyle),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _text,
-                readOnly: _busy,
-                minLines: 3,
-                maxLines: 5,
-                keyboardType: TextInputType.multiline,
-                autocorrect: false,
-                enableSuggestions: false,
-                onChanged: (_) {
-                  if (_error != null) setState(() => _error = null);
-                },
-                decoration: InputDecoration(
-                  labelText: 'Cole aqui o código do cronograma',
-                  alignLabelWithHint: true,
-                  border: const OutlineInputBorder(),
-                  errorText: _error,
-                  errorMaxLines: 4,
-                ),
-              ),
-              TextButton.icon(
-                onPressed: _busy ? null : _pick,
-                icon: const Icon(Icons.attach_file),
-                label: const Text('Ou abra o arquivo que você recebeu'),
-              ),
-              const SizedBox(height: 8),
-              RadioGroup<bool>(
-                groupValue: _adapt,
-                onChanged: (value) {
-                  if (value != null) setState(() => _adapt = value);
-                },
-                child: const Column(
-                  children: [
-                    RadioListTile<bool>(
-                      value: false,
-                      contentPadding: EdgeInsets.zero,
-                      title: Text('Seguir como veio'),
-                      subtitle: Text('Mesmos dias e tempos de quem mandou.'),
-                    ),
-                    RadioListTile<bool>(
-                      value: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: Text('Adaptar à minha rotina'),
-                      subtitle: Text(
-                        'Encaixa nos seus horários e respeita seus dias de folga.',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              FilledButton(
-                onPressed: _busy ? null : _preview,
-                child: const Text('Ver como fica'),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Nada muda até você confirmar.',
-                style: hint,
-                textAlign: TextAlign.center,
-              ),
-            ],
+            children: [...sharing, ...receiving],
           ),
         ),
       ),

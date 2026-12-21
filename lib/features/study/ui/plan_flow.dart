@@ -91,6 +91,18 @@ Future<void> _startNextBlock(BuildContext c, StudyCalendarBlock block) async {
   }
 }
 
+int _completedMinutes(BuildContext c, List<StudyCalendarBlock> items) =>
+    items.fold<int>(
+      0,
+      (n, b) =>
+          n +
+          (b.state == CalendarBlockState.completed
+              ? b.minutes
+              : trailSessions(b)
+                    .take(_finishedSessions(c, b))
+                    .fold(0, (sum, min) => sum + min)),
+    );
+
 class _TodayPlan extends StatelessWidget {
   const _TodayPlan(this.dayStudy, {required this.next, required this.onReturn});
   final DayStudy dayStudy;
@@ -109,16 +121,7 @@ class _TodayPlan extends StatelessWidget {
         : 0;
     final next = this.next;
     final total = items.fold<int>(0, (n, b) => n + b.minutes);
-    final done = items.fold<int>(
-      0,
-      (n, b) =>
-          n +
-          (b.state == CalendarBlockState.completed
-              ? b.minutes
-              : trailSessions(b)
-                    .take(_finishedSessions(c, b))
-                    .fold(0, (sum, min) => sum + min)),
-    );
+    final done = _completedMinutes(c, items);
     final active = planner.hasWindow(today);
     final showAvailability = availability >= highDailyAvailabilityMinutes;
     final summary = [
@@ -128,6 +131,19 @@ class _TodayPlan extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (isDesktop(c)) ...[
+          Row(
+            children: [
+              Expanded(child: Text('Seu dia', style: c.tt.titleLarge)),
+              TextButton(
+                onPressed: () => GoRouter.of(c).go('/plano'),
+                child: const Text('Ver plano'),
+              ),
+            ],
+          ),
+          _HomeWeek(today: today),
+          gap,
+        ],
         if (!active || planner.failed) ...[
           Text(
             planner.latest == null
@@ -160,16 +176,21 @@ class _TodayPlan extends StatelessWidget {
           ],
           if (dayStudy.missingReview) ...[gap, c.hint(_nothingToReview)],
           if (summary.isNotEmpty) ...[gap, c.hint(summary)],
+          if (isDesktop(c) && items.isNotEmpty)
+            c.hint(
+              '${items.where((b) => b.state == CalendarBlockState.completed).length} de ${items.length} blocos',
+            ),
           if (total > 0) ...[
             const SizedBox(height: 8),
             SmoothProgress(done / total, label: 'Plano de hoje'),
             const SizedBox(height: 8),
             _Trail(items, next: next, onReturn: onReturn),
           ],
-          TextButton(
-            onPressed: () => GoRouter.of(c).go('/plano'),
-            child: const Text('Abrir cronograma'),
-          ),
+          if (!isDesktop(c))
+            TextButton(
+              onPressed: () => GoRouter.of(c).go('/plano'),
+              child: const Text('Abrir cronograma'),
+            ),
         ],
       ],
     );
@@ -288,77 +309,83 @@ Future<bool> _preview(
         i.kind == CalendarIssueKind.overlappingReservations,
   );
   final ok = await c.push<bool>(
-    Scaffold(
-      appBar: AppBar(title: const Text('Prévia da semana')),
-      body: SafeArea(
-        child: Builder(
-          builder: (ctx) => ctx.list([
-            ctx.label('${_date(days.first)} a ${_date(days.last)}'),
-            if (notice != null) ctx.label(notice),
-            if (issues.any((i) => i.kind == CalendarIssueKind.emergency))
-              ctx.hint(emergencyMessage),
-            for (final issue in issues.where(
-              (i) => i.kind == CalendarIssueKind.contentDeficit,
-            ))
-              ctx.hint(feasibilityMessage(issue.minutes!, issue.available!)),
-            for (final warning in {
-              for (final issue in issues)
-                if (issue.kind == CalendarIssueKind.unmetGoal) ?issue.topic,
-            })
-              ctx.hint(warning),
-            if (missing.isNotEmpty)
-              ctx.hint('Sem questões no acervo para ${missing.join(", ")}.'),
-            if (uncovered.isNotEmpty)
-              ctx.hint(
-                'Podem não caber antes da reta final: ${uncovered.join(", ")}.',
-              ),
-            if (issues.any((i) => i.kind == CalendarIssueKind.dailyCap))
-              ctx.hint(dailyCapMessage),
-            if (issues.any((i) => i.kind == CalendarIssueKind.fewEssayThemes))
-              ctx.hint(
-                'Há poucos temas de redação: alguns vão se repetir antes da prova.',
-              ),
-            if (conflict)
-              ctx.hint(
-                'Há reservas que ultrapassam o tempo disponível. Blocos fixados e concluídos serão preservados.',
-              ),
-            if (plan.routine.reviewOnly)
-              ctx.hint(
-                'Só revisão nesta semana. Sem material para revisar, o tempo fica livre.',
-              ),
-            if (plan.blocks.isEmpty)
-              ctx.hint('A semana ficará sem atividades.'),
-            gap,
-            for (final date in days)
-              ctx.panel([
-                Text(
-                  '${weekdays[date.weekday - 1]} · ${_date(date)}',
-                  style: ctx.tt.titleMedium,
-                ),
-                if (!plan.blocks.any((b) => b.date == date))
-                  ctx.hint('Sem blocos'),
-                for (final block in plan.blocks.where(
-                  (b) => b.date == date,
-                )) ...[
-                  gap,
-                  Text(_blockTitle(ctx, block)),
-                  ctx.hint(_summary(block)),
-                ],
-              ]),
-          ]),
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Builder(
-            builder: (ctx) => ctx.action(
-              'Aplicar cronograma',
-              () => Navigator.pop(ctx, true),
+    PlanPreviewScreen(
+      content: (ctx) {
+        final warnings = <Widget>[
+          ctx.label('${_date(days.first)} a ${_date(days.last)}'),
+          if (notice != null) ctx.label(notice),
+          if (issues.any((i) => i.kind == CalendarIssueKind.emergency))
+            ctx.hint(emergencyMessage),
+          for (final issue in issues.where(
+            (i) => i.kind == CalendarIssueKind.contentDeficit,
+          ))
+            ctx.hint(feasibilityMessage(issue.minutes!, issue.available!)),
+          for (final warning in {
+            for (final issue in issues)
+              if (issue.kind == CalendarIssueKind.unmetGoal) ?issue.topic,
+          })
+            ctx.hint(warning),
+          if (missing.isNotEmpty)
+            ctx.hint('Sem questões no acervo para ${missing.join(", ")}.'),
+          if (uncovered.isNotEmpty)
+            ctx.hint(
+              'Podem não caber antes da reta final: ${uncovered.join(", ")}.',
             ),
-          ),
-        ),
-      ),
+          if (issues.any((i) => i.kind == CalendarIssueKind.dailyCap))
+            ctx.hint(dailyCapMessage),
+          if (issues.any((i) => i.kind == CalendarIssueKind.fewEssayThemes))
+            ctx.hint(
+              'Há poucos temas de redação: alguns vão se repetir antes da prova.',
+            ),
+          if (conflict)
+            ctx.hint(
+              'Há reservas que ultrapassam o tempo disponível. Blocos fixados e concluídos serão preservados.',
+            ),
+          if (plan.routine.reviewOnly)
+            ctx.hint(
+              'Só revisão nesta semana. Sem material para revisar, o tempo fica livre.',
+            ),
+          if (plan.blocks.isEmpty) ctx.hint('A semana ficará sem atividades.'),
+          gap,
+        ];
+        final cards = <Widget>[
+          for (final date in days)
+            ctx.panel([
+              Text(
+                '${weekdays[date.weekday - 1]} · ${_date(date)}',
+                style: ctx.tt.titleMedium,
+              ),
+              if (!plan.blocks.any((b) => b.date == date))
+                ctx.hint('Sem blocos'),
+              for (final block in plan.blocks.where((b) => b.date == date)) ...[
+                gap,
+                Text(_blockTitle(ctx, block)),
+                ctx.hint(_summary(block)),
+              ],
+            ]),
+        ];
+        if (!isDesktop(ctx)) return ctx.list([...warnings, ...cards]);
+        return ListView(
+          children: [
+            ...warnings,
+            for (var i = 0; i < cards.length; i += 2)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: cards[i]),
+                  const SizedBox(width: RitmoTokens.sectionGap),
+                  Expanded(
+                    child: i + 1 < cards.length
+                        ? cards[i + 1]
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+          ],
+        );
+      },
+      footer: (ctx) =>
+          ctx.action('Aplicar cronograma', () => Navigator.pop(ctx, true)),
     ),
   );
   if (ok != true || !c.mounted) return false;
@@ -951,4 +978,68 @@ Future<bool> _exchangePlan(BuildContext c) async {
     }
   }
   return false;
+}
+
+class _HomeWeek extends StatelessWidget {
+  const _HomeWeek({required this.today});
+  final DateTime today;
+  @override
+  Widget build(BuildContext c) {
+    final monday = today.subtract(Duration(days: today.weekday - 1));
+    return Row(
+      children: [
+        for (final (index, name) in [
+          'Seg',
+          'Ter',
+          'Qua',
+          'Qui',
+          'Sex',
+          'Sáb',
+          'Dom',
+        ].indexed)
+          Expanded(
+            child: Builder(
+              builder: (context) {
+                final date = monday.add(Duration(days: index));
+                final selected = DateUtils.isSameDay(date, today);
+                final planned = c.s.planner.onDay(date).isNotEmpty;
+                return Semantics(
+                  label: MaterialLocalizations.of(c).formatFullDate(date),
+                  selected: selected,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: selected ? c.colors.primaryContainer : null,
+                      borderRadius: BorderRadius.circular(
+                        RitmoTokens.actionRadius,
+                      ),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      children: [
+                        Text(
+                          name,
+                          style: c.tt.bodySmall,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text('${date.day}', style: c.tt.titleSmall),
+                        const SizedBox(height: 4),
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: planned ? c.colors.primary : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
 }

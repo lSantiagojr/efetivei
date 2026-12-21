@@ -24,7 +24,10 @@ Future<void> _appearance(BuildContext c) async {
   final result = await c.push<Appearance>(
     AppearanceScreen(initial: s.appearance),
   );
-  if (result != null) s.style(result);
+  if (result != null) {
+    s.style(result);
+    if (c.mounted && isDesktop(c)) c.message('Aparência salva.');
+  }
 }
 
 Future<void> _profile(BuildContext c) async {
@@ -269,41 +272,217 @@ class _Stats extends StatelessWidget {
   }
 }
 
-void _edital(BuildContext c) => c.page('Meu edital', (c) {
-  final goals = GoalScope.of(c), goal = goals.goal;
-  final date = goal?.examDate;
-  return c.list([
-    if (goal == null)
-      c.hint(
-        'Nenhum concurso definido. Envie o PDF do edital ou escolha um concurso do catálogo.',
-      )
-    else ...[
-      c.panel([
-        c.label(goal.title),
-        c.hint('Banca: ${goal.board ?? "não informada"}'),
+void _edital(BuildContext c) {
+  List<Widget> summary(BuildContext c) {
+    final goal = GoalScope.of(c).goal;
+    final date = goal?.examDate;
+    return [
+      if (goal == null)
         c.hint(
-          date == null
-              ? 'Prova sem data definida'
-              : 'Prova em ${_date(date)}/${date.year}',
-        ),
-      ], color: c.colors.primaryContainer),
-      c.label('Matérias'),
-      if (goal.levels.isEmpty) c.hint('Nenhuma matéria escolhida.'),
-      for (final (i, MapEntry(:key, :value)) in goal.levels.entries.indexed)
-        c.line(
-          Icons.menu_book_outlined,
-          goals.subjectName(key),
-          value.label,
-          i: i,
-        ),
-    ],
-    gap,
-    c.action(
+          'Nenhum concurso definido. Envie o PDF do edital ou escolha um concurso do catálogo.',
+        )
+      else
+        c.panel([
+          c.label(goal.title),
+          c.hint('Banca: ${goal.board ?? "não informada"}'),
+          c.hint(
+            date == null
+                ? 'Prova sem data definida'
+                : 'Prova em ${_date(date)}/${date.year}',
+          ),
+        ], color: c.colors.primaryContainer),
+    ];
+  }
+
+  List<Widget> subjects(BuildContext c) {
+    final goals = GoalScope.of(c), goal = goals.goal;
+    return [
+      if (goal != null) ...[
+        c.label('Matérias'),
+        if (goal.levels.isEmpty) c.hint('Nenhuma matéria escolhida.'),
+        for (final (i, MapEntry(:key, :value)) in goal.levels.entries.indexed)
+          c.line(
+            Icons.menu_book_outlined,
+            goals.subjectName(key),
+            value.label,
+            i: i,
+          ),
+      ],
+    ];
+  }
+
+  Widget upload(BuildContext c) {
+    final goal = GoalScope.of(c).goal;
+    return c.action(
       goal == null ? 'Definir concurso ou enviar PDF' : 'Trocar ou enviar PDF',
       () => openGoalForm(c, startWithPdf: goal != null),
       icon: Icons.upload_file,
-    ),
-  ]);
-});
+    );
+  }
+
+  if (isDesktop(c)) {
+    c.push<void>(
+      AccountDesktopPage(
+        title: 'Meu edital',
+        builder: (c) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [...summary(c), ...subjects(c)],
+        ),
+        side: (c) => c.panel([
+          c.heading('Enviar PDF'),
+          c.hint('Confira os dados do edital antes de salvar.'),
+          gap,
+          upload(c),
+        ]),
+      ),
+    );
+  } else {
+    c.page(
+      'Meu edital',
+      (c) => c.list([...summary(c), ...subjects(c), gap, upload(c)]),
+    );
+  }
+}
 
 void _library(BuildContext c) => c.push<void>(const MaterialsScreen());
+
+/// Atalhos do perfil junto aos ajustes da conta.
+class DesktopProfilePanel extends StatefulWidget {
+  const DesktopProfilePanel({super.key});
+
+  @override
+  State<DesktopProfilePanel> createState() => _DesktopProfilePanelState();
+}
+
+class _DesktopProfilePanelState extends State<DesktopProfilePanel> {
+  String? name;
+  late var image = context.s.avatar;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context;
+    final s = c.s;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        c.panel([
+          c.heading('Nome e foto'),
+          Row(
+            children: [
+              _avatar(image, 80),
+              gapX,
+              Expanded(
+                child: TextFormField(
+                  key: ValueKey(s.name),
+                  initialValue: s.name,
+                  maxLength: 30,
+                  decoration: const InputDecoration(labelText: 'Nome'),
+                  onChanged: (value) => name = value,
+                ),
+              ),
+            ],
+          ),
+          gap,
+          Wrap(
+            spacing: RitmoTokens.columnGap,
+            runSpacing: RitmoTokens.columnGap,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final data = await _image(c, ImageSource.gallery);
+                  if (data != null && mounted) setState(() => image = data);
+                },
+                icon: const Icon(Icons.photo_library_outlined),
+                label: const Text('Escolher foto'),
+              ),
+              if (image != null)
+                TextButton(
+                  onPressed: () => setState(() => image = null),
+                  child: const Text('Remover foto'),
+                ),
+            ],
+          ),
+          if (c.account?.name != null)
+            TextButton.icon(
+              onPressed: () async {
+                final account = c.account!;
+                if (!await _confirm(
+                      c,
+                      'Usar perfil do Google?',
+                      'O nome e a foto salvos poderão ser substituídos. As edições deste formulário serão descartadas.',
+                    ) ||
+                    !mounted) {
+                  return;
+                }
+                await adoptAccountProfile(s, account, force: true);
+                if (mounted) {
+                  setState(() {
+                    name = null;
+                    image = s.avatar;
+                  });
+                }
+              },
+              icon: const Icon(Icons.sync),
+              label: const Text('Usar nome e foto do Google'),
+            ),
+          gap,
+          c.action('Salvar perfil', () {
+            s.profile(name ?? s.name, image);
+            c.message('Perfil salvo.');
+          }),
+        ]),
+        gap,
+        c.line(
+          Icons.flag_outlined,
+          'Meu objetivo',
+          GoalScope.of(c).goal?.title ?? 'Definir objetivo',
+          tap: () => openGoalForm(c),
+        ),
+        c.line(
+          Icons.description_outlined,
+          'Meu edital',
+          'Cargo, prova e matérias',
+          tap: () => _edital(c),
+        ),
+        c.line(
+          Icons.palette_outlined,
+          'Aparência',
+          s.appearance.tone.label,
+          tap: () => _appearance(c),
+        ),
+        gap,
+        c.panel([
+          c.heading('Seus estudos'),
+          c.hint('Hoje · ${s.minutesToday} min'),
+          c.hint(
+            'Flashcards · ${s.count('remembered')} de ${s.count('cards')} lembrados',
+          ),
+          c.line(
+            Icons.bar_chart,
+            'Estatísticas',
+            'Progresso por matéria',
+            tap: () => _stats(c),
+          ),
+          c.line(
+            Icons.folder_outlined,
+            'Materiais',
+            'Biblioteca em PDF',
+            tap: () => _library(c),
+          ),
+          c.line(
+            Icons.people_outline,
+            'Amigos',
+            'Convites e salas',
+            tap: () => GoRouter.of(c).push('/amigos'),
+          ),
+          c.line(
+            Icons.replay,
+            'Caderno de erros',
+            'Revisar respostas',
+            tap: () => _tool(c, 5),
+          ),
+        ]),
+      ],
+    );
+  }
+}

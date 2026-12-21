@@ -128,19 +128,240 @@ class _HomeState extends State<_Home> {
             ),
       visit: visit,
     );
+    final desktop = isDesktop(c);
     final artStyle = c.tt.headlineSmall?.copyWith(color: Illustration.white);
     Widget option(
       IconData icon,
       String title,
       String details,
-      VoidCallback tap,
-    ) => Semantics(
-      button: true,
-      child: PressFeedback(
-        onPressed: tap,
-        builder: (press) => c.line(icon, title, details, tap: press),
+      VoidCallback tap, {
+      int tone = 0,
+    }) => desktop
+        ? _HomeShortcut(
+            icon: icon,
+            title: title,
+            details: details,
+            onTap: tap,
+            tone: tone,
+          )
+        : Semantics(
+            button: true,
+            child: PressFeedback(
+              onPressed: tap,
+              builder: (press) => c.line(icon, title, details, tap: press),
+            ),
+          );
+    final alternatives = <Widget>[
+      option(
+        Icons.timer_outlined,
+        'Tenho 10 minutos',
+        'Até cinco questões com tempo total',
+        () => _train(timed: true),
       ),
+      rule,
+      option(
+        Icons.tune,
+        'Quero escolher a matéria',
+        'Escolha também os assuntos',
+        () => _train(pick: true),
+        tone: 1,
+      ),
+      rule,
+      option(
+        Icons.assignment_outlined,
+        'Quero me testar',
+        'Simulado com tempo total',
+        () => _openMock(c),
+        tone: 2,
+      ),
+      rule,
+      option(
+        Icons.people_outline,
+        'Estudar com a turma',
+        'Entre em uma sala ou crie a sua',
+        () => GoRouter.of(c).go('/salas'),
+        tone: 3,
+      ),
+    ];
+    final greeting = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(voice.greeting, style: artStyle),
+        if (voice.context.isNotEmpty)
+          Text(
+            voice.context,
+            style: c.tt.bodyMedium?.copyWith(
+              color: Illustration.white,
+              shadows: [
+                Shadow(
+                  color: c.colors.scrim.withValues(alpha: .6),
+                  blurRadius: 6,
+                ),
+              ],
+            ),
+          ),
+      ],
     );
+    final cover = c.panel(
+      [
+        Stack(
+          children: [
+            Positioned.fill(
+              child: SvgPicture.asset(
+                'assets/ritmo.svg',
+                fit: BoxFit.cover,
+                alignment: Alignment.bottomRight,
+              ),
+            ),
+            Container(
+              width: double.infinity,
+              constraints: BoxConstraints(
+                minHeight: desktop
+                    ? (MediaQuery.sizeOf(c).width >= wideDesktopBreakpoint
+                          ? 320
+                          : 232)
+                    : 164,
+              ),
+              padding: desktop
+                  ? const EdgeInsets.all(32)
+                  : const EdgeInsets.fromLTRB(18, 16, 36, 44),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    desktop
+                        ? RitmoTokens.of(c).highlight
+                        : c.colors.scrim.withValues(alpha: .38),
+                    c.colors.scrim.withValues(alpha: 0),
+                  ],
+                  stops: desktop ? const [0, .72] : const [0, .62],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+              child: desktop
+                  ? Align(
+                      alignment: Alignment.topLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: .65,
+                        alignment: Alignment.topLeft,
+                        child: greeting,
+                      ),
+                    )
+                  : greeting,
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (desktop && next != null) ...[
+                c.hint('Próximo bloco · ${_span(next.minutes)}'),
+                gap,
+              ],
+              Text(voice.message, style: c.tt.titleMedium),
+              gap,
+              c.action(
+                voice.action == NextStudy.review
+                    ? 'Abrir revisão'
+                    : 'Começar por aqui',
+                opening
+                    ? null
+                    : () async {
+                        setState(() => opening = true);
+                        try {
+                          if ((voice.action == NextStudy.review ||
+                                  voice.action == NextStudy.planned) &&
+                              next != null) {
+                            await _startNextBlock(c, next);
+                            if (mounted) await _refresh();
+                          } else {
+                            await _train(
+                              focus: voice,
+                              pick: voice.action == NextStudy.choose,
+                            );
+                          }
+                        } finally {
+                          if (mounted) setState(() => opening = false);
+                        }
+                      },
+              ),
+              if (desktop)
+                TextButton(
+                  onPressed: () => _train(pick: true),
+                  child: const Text('Escolher outra matéria'),
+                ),
+              if (!desktop)
+                Semantics(
+                  expanded: expanded,
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
+                    onPressed: () => setState(() => expanded = !expanded),
+                    child: const Text(
+                      'Hoje quero outra coisa',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              if (!desktop && expanded) ...alternatives,
+            ],
+          ),
+        ),
+      ],
+      padding: EdgeInsets.zero,
+      radius: RitmoTokens.heroRadius,
+    );
+    final agenda = c.panel([
+      _TodayPlan(dayStudy, next: next, onReturn: _refresh),
+    ]);
+    if (desktop) {
+      return c.list([
+        SizedBox(height: desktopPageInset(c) - 12),
+        Text('Hoje', style: c.tt.headlineMedium),
+        c.hint(
+          '${weekdays[now.weekday - 1]}, ${now.day} de ${months[now.month - 1]}',
+        ),
+        const SizedBox(height: 24),
+        _StudyDesktopSplit(
+          leading: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              RiseIn(distance: 12, child: cover),
+              c.label('Hoje quero outra coisa'),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final pair =
+                      MediaQuery.sizeOf(context).width >=
+                      expandedDesktopBreakpoint;
+                  final width = pair
+                      ? (constraints.maxWidth - 12) / 2
+                      : constraints.maxWidth;
+                  return Wrap(
+                    spacing: 12,
+                    children: [
+                      for (final tile in alternatives.where(
+                        (item) => item != rule,
+                      ))
+                        SizedBox(width: width, child: tile),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+          trailing: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              RiseIn(distance: 12, child: agenda),
+              const _GoalCard(),
+            ],
+          ),
+        ),
+      ]);
+    }
     return c.list([
       if (!isDesktop(c))
         Row(
@@ -184,136 +405,8 @@ class _HomeState extends State<_Home> {
           ],
         ),
       if (!isDesktop(c)) gap,
-      c.panel(
-        [
-          Stack(
-            children: [
-              Positioned.fill(
-                child: SvgPicture.asset(
-                  'assets/ritmo.svg',
-                  fit: BoxFit.cover,
-                  alignment: Alignment.bottomRight,
-                ),
-              ),
-              Container(
-                width: double.infinity,
-                constraints: const BoxConstraints(minHeight: 164),
-                padding: const EdgeInsets.fromLTRB(18, 16, 36, 44),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      c.colors.scrim.withValues(alpha: .38),
-                      c.colors.scrim.withValues(alpha: 0),
-                    ],
-                    stops: const [0, .62],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(voice.greeting, style: artStyle),
-                    if (voice.context.isNotEmpty)
-                      Text(
-                        voice.context,
-                        style: c.tt.bodyMedium?.copyWith(
-                          color: Illustration.white,
-                          shadows: [
-                            Shadow(
-                              color: c.colors.scrim.withValues(alpha: .6),
-                              blurRadius: 6,
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(voice.message, style: c.tt.titleMedium),
-                gap,
-                c.action(
-                  voice.action == NextStudy.review
-                      ? 'Abrir revisão'
-                      : 'Começar por aqui',
-                  opening
-                      ? null
-                      : () async {
-                          setState(() => opening = true);
-                          try {
-                            if ((voice.action == NextStudy.review ||
-                                    voice.action == NextStudy.planned) &&
-                                next != null) {
-                              await _startNextBlock(c, next);
-                              if (mounted) await _refresh();
-                            } else {
-                              await _train(
-                                focus: voice,
-                                pick: voice.action == NextStudy.choose,
-                              );
-                            }
-                          } finally {
-                            if (mounted) setState(() => opening = false);
-                          }
-                        },
-                ),
-                Semantics(
-                  expanded: expanded,
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                    ),
-                    onPressed: () => setState(() => expanded = !expanded),
-                    child: const Text(
-                      'Hoje quero outra coisa',
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
-                if (expanded) ...[
-                  option(
-                    Icons.timer_outlined,
-                    'Tenho 10 minutos',
-                    'Até cinco questões com tempo total',
-                    () => _train(timed: true),
-                  ),
-                  rule,
-                  option(
-                    Icons.tune,
-                    'Quero escolher a matéria',
-                    'Escolha também os assuntos',
-                    () => _train(pick: true),
-                  ),
-                  rule,
-                  option(
-                    Icons.assignment_outlined,
-                    'Quero me testar',
-                    'Simulado com tempo total',
-                    () => _openMock(c),
-                  ),
-                  rule,
-                  option(
-                    Icons.people_outline,
-                    'Estudar com a turma',
-                    'Entre em uma sala ou crie a sua',
-                    () => GoRouter.of(c).go('/salas'),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-        padding: EdgeInsets.zero,
-        radius: RitmoTokens.heroRadius,
-      ),
-      c.panel([_TodayPlan(dayStudy, next: next, onReturn: _refresh)]),
+      cover,
+      agenda,
       const _GoalCard(),
     ]);
   }
@@ -427,5 +520,72 @@ class _GoalCard extends StatelessWidget {
         ],
       ),
     ], color: panel);
+  }
+}
+
+class _HomeShortcut extends StatefulWidget {
+  const _HomeShortcut({
+    required this.icon,
+    required this.title,
+    required this.details,
+    required this.onTap,
+    required this.tone,
+  });
+
+  final IconData icon;
+  final String title, details;
+  final VoidCallback onTap;
+  final int tone;
+
+  @override
+  State<_HomeShortcut> createState() => _HomeShortcutState();
+}
+
+class _HomeShortcutState extends State<_HomeShortcut> {
+  bool hovered = false;
+
+  @override
+  Widget build(BuildContext c) {
+    final duration = Motion.of(c);
+    return MouseRegion(
+      onEnter: (_) => setState(() => hovered = true),
+      onExit: (_) => setState(() => hovered = false),
+      child: Semantics(
+        button: true,
+        child: AppPanel(
+          onTap: widget.onTap,
+          child: Row(
+            children: [
+              AnimatedRotation(
+                turns: hovered ? -4 / 360 : 0,
+                duration: duration,
+                curve: Motion.curve,
+                child: IconBadge(widget.icon, color: c.tone(widget.tone)),
+              ),
+              gapX,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(widget.title, style: c.tt.titleSmall),
+                    c.hint(widget.details),
+                  ],
+                ),
+              ),
+              AnimatedSlide(
+                offset: Offset(hovered ? .15 : 0, 0),
+                duration: duration,
+                curve: Motion.curve,
+                child: Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: c.colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

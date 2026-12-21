@@ -1,4 +1,8 @@
 import '../../../app/widgets/app_dialog.dart';
+import '../../../app/layout/breakpoints.dart';
+import '../../../app/layout/desktop_page.dart';
+import '../../../app/layout/desktop_split.dart';
+import '../../../app/layout/desktop_navigation.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -73,6 +77,8 @@ class _MockHubScreenState extends State<MockHubScreen> {
   _Path _path = _Path.custom;
   MockKind _kind = MockKind.mini;
   ExamPaper? _paper;
+  int? _paperYear;
+  String? _paperBoard;
   MockDraft? _preview;
   bool _previewFailed = false;
   Goal? _goal;
@@ -136,7 +142,18 @@ class _MockHubScreenState extends State<MockHubScreen> {
       }
       _catalog = catalog;
       _papers = papers;
-      if (_paper == null && papers.isNotEmpty) _paper = papers.first;
+      if (isDesktop(context)) {
+        if (!papers.any((paper) => paper.year == _paperYear)) _paperYear = null;
+        if (!papers.any((paper) => paper.board == _paperBoard)) {
+          _paperBoard = null;
+        }
+        final visible = _visiblePapers;
+        _paper =
+            visible.where((paper) => paper.id == _paper?.id).firstOrNull ??
+            visible.firstOrNull;
+      } else if (_paper == null && papers.isNotEmpty) {
+        _paper = papers.first;
+      }
       _advise();
       if (widget.initial == MockKind.real) {
         // Só na abertura: depois vale o caminho que a pessoa escolheu.
@@ -241,7 +258,7 @@ class _MockHubScreenState extends State<MockHubScreen> {
     if (!mounted) return;
     setState(() => _starting = false);
     if (result case ActionSuccess(:final value)) {
-      await Navigator.of(context).push(
+      await Navigator.of(context, rootNavigator: isDesktop(context)).push(
         MaterialPageRoute<void>(
           builder: (_) => MockExamScreen(
             session: value as MockSession,
@@ -257,7 +274,7 @@ class _MockHubScreenState extends State<MockHubScreen> {
   }
 
   Future<void> _resume(MockSession session) async {
-    await Navigator.of(context).push(
+    await Navigator.of(context, rootNavigator: isDesktop(context)).push(
       MaterialPageRoute<void>(
         builder: (_) =>
             MockExamScreen(session: session, onFinished: widget.onFinished),
@@ -302,44 +319,88 @@ class _MockHubScreenState extends State<MockHubScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Simulado')),
-      body: SafeArea(
-        child: !_ready
-            ? const Center(child: CircularProgressIndicator())
-            : _failed
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text('Não foi possível abrir os simulados.'),
-                      const SizedBox(height: 12),
-                      ActionButton(
-                        onPressed: _load,
-                        child: const Text('Tentar novamente'),
-                      ),
-                    ],
+    final desktop = isDesktop(context);
+    final body = !_ready
+        ? const Center(child: CircularProgressIndicator())
+        : _failed
+        ? Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Não foi possível abrir os simulados.'),
+                  const SizedBox(height: 12),
+                  ActionButton(
+                    onPressed: _load,
+                    child: const Text('Tentar novamente'),
                   ),
-                ),
-              )
-            : Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 620),
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(
-                      RitmoTokens.pageInset,
-                      12,
-                      RitmoTokens.pageInset,
-                      24,
-                    ),
-                    children: _body(theme),
-                  ),
-                ),
+                ],
               ),
+            ),
+          )
+        : desktop
+        ? _desktopBody(theme)
+        : Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 620),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  RitmoTokens.pageInset,
+                  12,
+                  RitmoTokens.pageInset,
+                  24,
+                ),
+                children: _body(theme),
+              ),
+            ),
+          );
+    return Scaffold(
+      appBar: desktop ? null : AppBar(title: const Text('Simulado')),
+      body: SafeArea(
+        child: desktop
+            ? DesktopPage(
+                title: 'Simulado',
+                actions: [
+                  if (context
+                              .getInheritedWidgetOfExactType<
+                                DesktopNavigation
+                              >()
+                              ?.navigatorKey
+                              .currentState !=
+                          Navigator.of(context) &&
+                      Navigator.canPop(context))
+                    TextButton.icon(
+                      onPressed: () => Navigator.maybePop(context),
+                      icon: const Icon(Icons.arrow_back),
+                      label: const Text('Voltar'),
+                    ),
+                ],
+                body: body,
+              )
+            : body,
       ),
+    );
+  }
+
+  Widget _desktopBody(ThemeData theme) {
+    final open = _open;
+    return ListView(
+      children: [
+        if (open != null) _openCard(theme, open),
+        DesktopSplit(
+          leading: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: _choices(theme),
+          ),
+          trailing: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: _setupSummary(theme),
+          ),
+        ),
+        if (_history.isNotEmpty) ..._historyList(theme),
+      ],
     );
   }
 
@@ -347,12 +408,24 @@ class _MockHubScreenState extends State<MockHubScreen> {
     final open = _open;
     return [
       if (open != null) _openCard(theme, open),
-      Text('Escolha o caminho', style: theme.textTheme.titleMedium),
-      const SizedBox(height: 8),
-      _pathTile(_Path.custom, Icons.tune, 'Personalizado'),
-      _pathTile(_Path.real, Icons.description_outlined, 'Prova real da banca'),
-      const SizedBox(height: 8),
-      if (_path == _Path.custom) ..._custom(theme) else ..._real(theme),
+      ..._choices(theme),
+      ..._setupSummary(theme),
+      if (_history.isNotEmpty) ..._historyList(theme),
+    ];
+  }
+
+  List<Widget> _choices(ThemeData theme) => [
+    Text('Escolha o caminho', style: theme.textTheme.titleMedium),
+    const SizedBox(height: 8),
+    _pathTile(_Path.custom, Icons.tune, 'Personalizado'),
+    _pathTile(_Path.real, Icons.description_outlined, 'Prova real da banca'),
+    const SizedBox(height: 8),
+    if (_path == _Path.custom) ..._custom(theme) else ..._real(theme),
+  ];
+
+  List<Widget> _setupSummary(ThemeData theme) {
+    final open = _open;
+    return [
       const SizedBox(height: 24),
       Text('Antes de começar', style: theme.textTheme.titleMedium),
       const SizedBox(height: 8),
@@ -379,7 +452,6 @@ class _MockHubScreenState extends State<MockHubScreen> {
             style: theme.textTheme.bodySmall,
           ),
         ),
-      if (_history.isNotEmpty) ..._historyList(theme),
     ];
   }
 
@@ -461,6 +533,18 @@ class _MockHubScreenState extends State<MockHubScreen> {
     ];
   }
 
+  Iterable<ExamPaper> get _visiblePapers => _papers.where(
+    (paper) =>
+        (_paperYear == null || paper.year == _paperYear) &&
+        (_paperBoard == null || paper.board == _paperBoard),
+  );
+
+  void _filterPapers() {
+    final visible = _visiblePapers;
+    if (!visible.contains(_paper)) _paper = visible.firstOrNull;
+    _refresh();
+  }
+
   List<Widget> _real(ThemeData theme) {
     if (_papers.isEmpty) {
       return [
@@ -479,16 +563,61 @@ class _MockHubScreenState extends State<MockHubScreen> {
         ),
       ];
     }
+    final desktop = isDesktop(context);
+    final visible = desktop ? _visiblePapers : _papers;
     return [
       Text('Prova real', style: theme.textTheme.labelLarge),
       const SizedBox(height: 4),
-      for (final paper in _papers)
+      if (desktop) ...[
+        DropdownButtonFormField<int>(
+          initialValue: _paperYear,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Ano'),
+          hint: const Text('Todos os anos'),
+          items: [
+            const DropdownMenuItem(value: null, child: Text('Todos os anos')),
+            for (final year in ({
+              for (final paper in _papers) paper.year,
+            }.toList()..sort((a, b) => b.compareTo(a))))
+              DropdownMenuItem(value: year, child: Text('$year')),
+          ],
+          onChanged: (year) {
+            _paperYear = year;
+            _filterPapers();
+          },
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          initialValue: _paperBoard,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Banca'),
+          hint: const Text('Todas as bancas'),
+          items: [
+            const DropdownMenuItem(value: null, child: Text('Todas as bancas')),
+            for (final board in ({
+              for (final paper in _papers) paper.board,
+            }.toList()..sort()))
+              DropdownMenuItem(
+                value: board,
+                child: Text(board, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: (board) {
+            _paperBoard = board;
+            _filterPapers();
+          },
+        ),
+        const SizedBox(height: 12),
+        if (visible.isEmpty) const Text('Nenhuma prova com esses filtros.'),
+      ],
+      for (final paper in visible)
         _choice(
           theme,
           selected: identical(_paper, paper),
           icon: Icons.description_outlined,
           title: paper.title,
-          subtitle: '${paper.agency} · ${paper.role} · ${paper.year}',
+          subtitle:
+              '${paper.agency} · ${paper.role} · ${paper.year}${desktop ? ' · ${paper.board}' : ''}',
           onTap: () {
             _paper = paper;
             _refresh();
@@ -540,7 +669,11 @@ class _MockHubScreenState extends State<MockHubScreen> {
           _previewFailed
               ? 'Não foi possível montar este simulado agora.'
               : _path == _Path.real
-              ? (_papers.isEmpty
+              ? (isDesktop(context) &&
+                        _visiblePapers.isEmpty &&
+                        _papers.isNotEmpty
+                    ? 'Altere os filtros para escolher uma prova.'
+                    : _papers.isEmpty
                     ? 'Escolha uma prova real quando houver alguma disponível.'
                     : 'Não dá para abrir esta prova: faltam questões dela '
                           'neste aparelho.')
@@ -618,9 +751,16 @@ class _MockHubScreenState extends State<MockHubScreen> {
           ' · ${MockResult(s).total.correct} de ${MockResult(s).total.total}',
         ),
         trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => MockResultScreen(session: s)),
-        ),
+        onTap: () => isDesktop(context)
+            ? DesktopNavigation.push<void>(
+                context,
+                MockResultScreen(session: s),
+              )
+            : Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => MockResultScreen(session: s),
+                ),
+              ),
       ),
   ];
 }

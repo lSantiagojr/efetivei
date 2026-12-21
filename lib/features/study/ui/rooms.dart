@@ -41,8 +41,8 @@ class _RoomsState extends State<_Rooms> {
   @override
   Widget build(BuildContext context) {
     final look = RitmoTokens.of(context);
-    return context.list([
-      context.heading('Salas'),
+    final desktop = isDesktop(context);
+    final invitation = <Widget>[
       RiseIn(
         child: context.panel(
           [
@@ -62,6 +62,8 @@ class _RoomsState extends State<_Rooms> {
           radius: RitmoTokens.highlightRadius,
         ),
       ),
+    ];
+    final benefits = <Widget>[
       gap,
       context.label('No seu ritmo ou em grupo'),
       const Text('Faça a prova com tempo total ou avance junto com a turma.'),
@@ -79,6 +81,27 @@ class _RoomsState extends State<_Rooms> {
           child: Text(busy ? 'Entrando…' : 'Entrar com Google'),
         ),
       ),
-    ]);
+    ];
+    if (desktop) {
+      return context.list([
+        context.heading('Salas'),
+        Row(
+          key: const ValueKey('rooms-guest-desktop'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 135,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: invitation,
+              ),
+            ),
+            const SizedBox(width: RitmoTokens.sectionGap),
+            Expanded(flex: 100, child: context.panel(benefits)),
+          ],
+        ),
+      ]);
+    }
+    return context.list([context.heading('Salas'), ...invitation, ...benefits]);
   }
 }

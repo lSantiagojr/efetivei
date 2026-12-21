@@ -1,4 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../app/layout/breakpoints.dart';
+import '../../../app/layout/desktop_navigation.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/widgets/option_tile.dart';
@@ -32,15 +36,17 @@ class _SharedMaterialsScreenState extends State<SharedMaterialsScreen> {
     setState(() => opening = false);
     switch (result) {
       case ActionSuccess(:final value):
-        await Navigator.of(context).push<void>(
-          MaterialPageRoute(
-            builder: (_) => MaterialReaderScreen(
-              title: item.title,
-              id: item.id,
-              bytes: value,
-            ),
-          ),
+        final reader = MaterialReaderScreen(
+          title: item.title,
+          id: item.id,
+          bytes: value,
         );
+        if (isDesktop(context)) {
+          await DesktopNavigation.push<void>(context, reader);
+        } else {
+          await Navigator.of(context)
+              .push<void>(MaterialPageRoute(builder: (_) => reader));
+        }
       case ActionFailure(:final error):
         setState(() => status = (error as RuleError).message);
     }

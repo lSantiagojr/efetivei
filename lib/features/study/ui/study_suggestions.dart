@@ -136,7 +136,27 @@ class _StudySuggestionsState extends State<StudySuggestions> {
             soft: true,
           ),
         ],
-        for (final item in suggestions.take(limit)) _suggestion(c, item),
+        if (isDesktop(c) && suggestions.isNotEmpty)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = constraints.maxWidth >= 900
+                  ? 3
+                  : constraints.maxWidth >= 560
+                  ? 2
+                  : 1;
+              final width =
+                  (constraints.maxWidth - (columns - 1) * 12) / columns;
+              return Wrap(
+                spacing: 12,
+                children: [
+                  for (final item in suggestions.take(limit))
+                    SizedBox(width: width, child: _suggestion(c, item)),
+                ],
+              );
+            },
+          )
+        else
+          for (final item in suggestions.take(limit)) _suggestion(c, item),
         if (suggestions.length > limit)
           TextButton(
             onPressed: () => setState(() => limit += 3),

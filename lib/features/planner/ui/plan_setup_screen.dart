@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/layout/breakpoints.dart';
+import '../../../app/layout/desktop_page.dart';
+import '../../../app/layout/desktop_split.dart';
 import '../../../app/theme/ritmo_tokens.dart';
 import '../../../app/widgets/app_panel.dart';
 
@@ -8,6 +11,8 @@ import '../domain/plan_routine.dart';
 import '../domain/study_profile.dart';
 
 import 'widgets/study_availability_editor.dart';
+
+export 'plan_preview_screen.dart';
 
 const _scheduleOptions = {
   ScheduleMode.cycle: (
@@ -206,6 +211,112 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
       for (final (index, minutes) in dailyMinutes.indexed)
         if ((minutes ?? 0) > 0) index + 1,
     ];
+    final availability = <Widget>[
+      _heading('Tempo de estudo', key: _availabilityHeading),
+      const SizedBox(height: 8),
+      StudyAvailabilityEditor(
+        initial:
+            widget.initial?.profile.dailyMinutes ?? defaultDailyStudyMinutes,
+        showErrors: _showErrors,
+        onChanged: (value) => setState(() => _dailyMinutes = value),
+      ),
+      Text(_weeklySummary(dailyMinutes)),
+      const SizedBox(height: 24),
+    ];
+    final organization = <Widget>[
+      _heading('Organização', key: _scheduleHeading),
+      const SizedBox(height: 8),
+      _choices(
+        _scheduleOptions,
+        _schedule,
+        (value) => setState(() => _schedule = value),
+      ),
+      if (_schedule == ScheduleMode.fixed && activeDays.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: widget.subjects.isEmpty
+              ? const Text(
+                  'Adicione matérias ao objetivo para usar a agenda fixa.',
+                )
+              : const Text(
+                  'Abra cada dia de estudo para escolher as matérias.',
+                ),
+        ),
+      if (_schedule == ScheduleMode.fixed && widget.subjects.isNotEmpty)
+        for (final day in activeDays) _fixedDay(day),
+      const SizedBox(height: 24),
+      _heading('Foco do estudo'),
+      const SizedBox(height: 8),
+      _choices(
+        _focusOptions,
+        _focus,
+        (value) => setState(() => _focus = value),
+      ),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Intercalar matérias'),
+        subtitle: const Text('Espalhe as revisões entre as matérias do dia.'),
+        value: _interleave,
+        onChanged: (value) => setState(() => _interleave = value),
+      ),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Revisões automáticas'),
+        subtitle: const Text('Inclua cartões e assuntos com erros no treino.'),
+        value: _spacedReview,
+        onChanged: (value) => setState(() => _spacedReview = value),
+      ),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Só revisar esta semana'),
+        subtitle: const Text(
+          'Nesta semana, as novas atividades serão revisões e cartões.',
+        ),
+        value: _reviewOnly,
+        onChanged: (value) => setState(() => _reviewOnly = value),
+      ),
+      const SizedBox(height: 24),
+      AppPanel(
+        margin: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _heading('Resumo da rotina'),
+            const SizedBox(height: 8),
+            Text(_weeklySummary(dailyMinutes)),
+            Text(
+              '${_scheduleOptions[_schedule]!.$1} · ${_focusOptions[_focus]!.$1}',
+            ),
+            if (_reviewOnly) const Text('Só revisar esta semana'),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+      FilledButton(onPressed: _finish, child: const Text('Ver prévia')),
+    ];
+    if (isDesktop(context)) {
+      return Scaffold(
+        body: DesktopPage(
+          title: 'Configurar rotina',
+          body: SingleChildScrollView(
+            child: DesktopSplit(
+              leading: AppPanel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: availability,
+                ),
+              ),
+              trailing: AppPanel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: organization,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Configurar rotina')),
       body: SafeArea(
@@ -221,96 +332,7 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
               constraints: const BoxConstraints(maxWidth: 560),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _heading('Tempo de estudo', key: _availabilityHeading),
-                  const SizedBox(height: 8),
-                  StudyAvailabilityEditor(
-                    initial:
-                        widget.initial?.profile.dailyMinutes ??
-                        defaultDailyStudyMinutes,
-                    showErrors: _showErrors,
-                    onChanged: (value) => setState(() => _dailyMinutes = value),
-                  ),
-                  Text(_weeklySummary(dailyMinutes)),
-                  const SizedBox(height: 24),
-                  _heading('Organização', key: _scheduleHeading),
-                  const SizedBox(height: 8),
-                  _choices(
-                    _scheduleOptions,
-                    _schedule,
-                    (value) => setState(() => _schedule = value),
-                  ),
-                  if (_schedule == ScheduleMode.fixed && activeDays.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: widget.subjects.isEmpty
-                          ? const Text(
-                              'Adicione matérias ao objetivo para usar a agenda fixa.',
-                            )
-                          : const Text(
-                              'Abra cada dia de estudo para escolher as matérias.',
-                            ),
-                    ),
-                  if (_schedule == ScheduleMode.fixed &&
-                      widget.subjects.isNotEmpty)
-                    for (final day in activeDays) _fixedDay(day),
-                  const SizedBox(height: 24),
-                  _heading('Foco do estudo'),
-                  const SizedBox(height: 8),
-                  _choices(
-                    _focusOptions,
-                    _focus,
-                    (value) => setState(() => _focus = value),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Intercalar matérias'),
-                    subtitle: const Text(
-                      'Espalhe as revisões entre as matérias do dia.',
-                    ),
-                    value: _interleave,
-                    onChanged: (value) => setState(() => _interleave = value),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Revisões automáticas'),
-                    subtitle: const Text(
-                      'Inclua cartões e assuntos com erros no treino.',
-                    ),
-                    value: _spacedReview,
-                    onChanged: (value) => setState(() => _spacedReview = value),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Só revisar esta semana'),
-                    subtitle: const Text(
-                      'Nesta semana, as novas atividades serão revisões e cartões.',
-                    ),
-                    value: _reviewOnly,
-                    onChanged: (value) => setState(() => _reviewOnly = value),
-                  ),
-                  const SizedBox(height: 24),
-                  AppPanel(
-                    margin: EdgeInsets.zero,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _heading('Resumo da rotina'),
-                        const SizedBox(height: 8),
-                        Text(_weeklySummary(dailyMinutes)),
-                        Text(
-                          '${_scheduleOptions[_schedule]!.$1} · ${_focusOptions[_focus]!.$1}',
-                        ),
-                        if (_reviewOnly) const Text('Só revisar esta semana'),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: _finish,
-                    child: const Text('Ver prévia'),
-                  ),
-                ],
+                children: [...availability, ...organization],
               ),
             ),
           ),

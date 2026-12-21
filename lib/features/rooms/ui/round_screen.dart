@@ -273,7 +273,7 @@ class _RoundState extends State<RoundScreen> {
     }
   }
 
-  List<Widget> lobby(Json data) {
+  List<Widget> lobby(Json data, {bool desktop = false}) {
     final plan = round.bank.plan;
     final count = plan['count'] as int?;
     return [
@@ -303,7 +303,7 @@ class _RoundState extends State<RoundScreen> {
         if (data['starts_at'] != null)
           Text(whenLabel(DateTime.parse(data['starts_at']).toLocal())),
       ], color: Theme.of(context).colorScheme.primaryContainer),
-      members(),
+      if (!desktop) members(),
       if (round.host) ...[
         if (!round.needsPlan)
           button(
@@ -328,24 +328,28 @@ class _RoundState extends State<RoundScreen> {
     ];
   }
 
+  QuestionMap questionMap(ValueChanged<int> select) => QuestionMap(
+    currentIndex: index,
+    states: [
+      for (final entry in examRound!.entries)
+        entry.marked
+            ? socialDesktop(context) && entry.choice != null
+                  ? QuestionMapState.reviewAnswered
+                  : QuestionMapState.review
+            : entry.choice != null
+            ? QuestionMapState.answered
+            : entry.skipped
+            ? QuestionMapState.skipped
+            : QuestionMapState.unseen,
+    ],
+    onSelect: select,
+  );
+
   Future<void> grid() async {
     final selected = await showAppBottomSheet<int>(
       context: context,
       isScrollControlled: true,
-      builder: (c) => QuestionMap(
-        currentIndex: index,
-        states: [
-          for (final entry in examRound!.entries)
-            entry.marked
-                ? QuestionMapState.review
-                : entry.choice != null
-                ? QuestionMapState.answered
-                : entry.skipped
-                ? QuestionMapState.skipped
-                : QuestionMapState.unseen,
-        ],
-        onSelect: (i) => Navigator.pop(c, i),
-      ),
+      builder: (c) => questionMap((i) => Navigator.pop(c, i)),
     );
     if (mounted && selected != null) visit(selected);
   }
@@ -424,12 +428,12 @@ class _RoundState extends State<RoundScreen> {
     );
   }
 
-  List<Widget> play(Json data) {
+  List<Widget> play(Json data, {bool desktop = false, List<Widget>? sidebar}) {
     final exam = round.exam, qs = round.questions;
     if (exam && round.submitted) {
       return [
         notice('Prova entregue. Aguardando a turma.'),
-        members(),
+        if (!desktop) members(),
         if (round.host)
           button(
             'Encerrar sala',
@@ -466,14 +470,14 @@ class _RoundState extends State<RoundScreen> {
         round.left == 0;
     final options = List<String>.from(q['options']);
     final version = data['version'] as int;
-    return [
+    final question = <Widget>[
       if (!exam)
         Text(
           round.open
               ? 'Normal · Respostas na correção'
               : 'Anônima · Só totais da turma',
         ),
-      if (exam) button('Mapa de questões', grid),
+      if (exam && !desktop) button('Mapa de questões', grid),
       section(context, exam ? 'Questão $pos de ${qs.length}' : 'Questão $pos'),
       if (!exam && round.left != null)
         Text(
@@ -600,7 +604,9 @@ class _RoundState extends State<RoundScreen> {
           ),
         ],
       ],
-      if (!exam) ...[const SizedBox(height: 16), members()],
+      if (!exam && !desktop) ...[const SizedBox(height: 16), members()],
+    ];
+    final controls = <Widget>[
       if (data['pace'] == 'host' &&
           reveal &&
           round.host &&
@@ -646,6 +652,11 @@ class _RoundState extends State<RoundScreen> {
                 ),
         ),
     ];
+    if (sidebar != null) {
+      sidebar.addAll(controls);
+      return question;
+    }
+    return [...question, ...controls];
   }
 
   @override
@@ -654,98 +665,126 @@ class _RoundState extends State<RoundScreen> {
     if (round.result != null) return ResultScreen(round);
     final playing =
         data?['phase'] == 'exam' && !round.submitted && examRound != null;
+    final desktop = socialDesktop(context);
+    final toolbar = playing
+        ? [
+            IconButton(
+              tooltip: examRound!.current.marked
+                  ? 'Retirar marca de revisão'
+                  : 'Marcar para revisar',
+              onPressed: () => setState(() {
+                final entry = examRound!.current;
+                entry.marked = !entry.marked;
+              }),
+              icon: Icon(
+                examRound!.current.marked ? Icons.flag : Icons.flag_outlined,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Mapa de questões',
+              onPressed: grid,
+              icon: const Icon(Icons.grid_view),
+            ),
+            IconButton(
+              tooltip: 'Entregar prova',
+              onPressed: round.busy || round.offline || round.pending.isNotEmpty
+                  ? null
+                  : submit,
+              icon: const Icon(Icons.done_all),
+            ),
+          ]
+        : <Widget>[];
+    final appTitle = playing
+        ? Semantics(
+            label: 'Tempo restante da prova',
+            child: FittedBox(
+              child: Text(
+                formatClock(round.left ?? 0),
+                style: desktop
+                    ? Theme.of(context).textTheme.headlineSmall
+                    : null,
+              ),
+            ),
+          )
+        : Text(data?['name'] ?? 'Sala', overflow: TextOverflow.ellipsis);
+    final footer = playing
+        ? navigation()
+        : round.offline
+        ? SafeArea(
+            child: Semantics(
+              liveRegion: true,
+              child: button(
+                'Sem rede · Reconectando…',
+                () => round.refresh(heartbeat: true),
+              ),
+            ),
+          )
+        : null;
+    final sidebar = <Widget>[];
+    final leaveButton = button(
+      'Sair da sala',
+      round.busy || round.pending.isNotEmpty
+          ? null
+          : () => leave(
+              'leave_room',
+              'Sair da sala',
+              round.host
+                  ? 'Outra pessoa presente poderá assumir a sala.'
+                  : 'Você deixará a rodada.',
+            ),
+    );
+    final content = <Widget>[
+      if (round.error != null && !round.offline) ...[
+        notice(round.error!),
+        button('Tentar novamente', () => round.refresh()),
+      ],
+      if (round.warning != null) notice(round.warning!),
+      if (data == null && round.error == null || data?['phase'] == 'done')
+        const LinearProgressIndicator(semanticsLabel: 'Carregando sala'),
+      if (data != null && data['phase'] != 'done') ...[
+        if (round.needsPlan)
+          panel([
+            notice(
+              'Você é o anfitrião. Escolha as matérias para enviar novas questões.',
+            ),
+            button(
+              'Escolher matérias',
+              round.busy ? null : chooseSubjects,
+              primary: data['phase'] == 'lobby',
+            ),
+          ]),
+        if (data['essay'] case final Map<String, dynamic> e
+            when e['mode'] != 'none')
+          essay(e),
+        if (data['phase'] == 'lobby')
+          ...lobby(data, desktop: desktop)
+        else
+          ...play(data, desktop: desktop, sidebar: desktop ? sidebar : null),
+        if (!desktop) ...[const SizedBox(height: 16), leaveButton],
+      ],
+    ];
     return Scaffold(
-      appBar: AppBar(
-        actions: playing
-            ? [
-                IconButton(
-                  tooltip: examRound!.current.marked
-                      ? 'Retirar marca de revisão'
-                      : 'Marcar para revisar',
-                  onPressed: () => setState(() {
-                    final entry = examRound!.current;
-                    entry.marked = !entry.marked;
-                  }),
-                  icon: Icon(
-                    examRound!.current.marked
-                        ? Icons.flag
-                        : Icons.flag_outlined,
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Mapa de questões',
-                  onPressed: grid,
-                  icon: const Icon(Icons.grid_view),
-                ),
-                IconButton(
-                  tooltip: 'Entregar prova',
-                  onPressed:
-                      round.busy || round.offline || round.pending.isNotEmpty
-                      ? null
-                      : submit,
-                  icon: const Icon(Icons.done_all),
-                ),
-              ]
-            : null,
-        title: playing
-            ? Semantics(
-                label: 'Tempo restante da prova',
-                child: FittedBox(child: Text(formatClock(round.left ?? 0))),
-              )
-            : Text(data?['name'] ?? 'Sala', overflow: TextOverflow.ellipsis),
-      ),
-      bottomNavigationBar: playing
-          ? navigation()
-          : round.offline
-          ? SafeArea(
-              child: Semantics(
-                liveRegion: true,
-                child: button(
-                  'Sem rede · Reconectando…',
-                  () => round.refresh(heartbeat: true),
-                ),
-              ),
+      appBar: desktop ? null : AppBar(actions: toolbar, title: appTitle),
+      bottomNavigationBar: footer,
+      body: desktop
+          ? socialDesktopPage(
+              context,
+              data?['name'] ?? 'Sala',
+              [panel(content)],
+              [
+                if (playing) panel([appTitle, questionMap(visit)]),
+                if (sidebar.isNotEmpty) panel(sidebar),
+                if (data != null && data['phase'] != 'done') members(),
+                if (data != null && data['phase'] != 'done') leaveButton,
+              ],
+              actions: toolbar,
+              independentScroll: true,
+              leadingKey: ValueKey((data?['phase'], data?['position'], index)),
             )
-          : null,
-      body: page(key: ValueKey((data?['phase'], data?['position'], index)), [
-        if (round.error != null && !round.offline) ...[
-          notice(round.error!),
-          button('Tentar novamente', () => round.refresh()),
-        ],
-        if (round.warning != null) notice(round.warning!),
-        if (data == null && round.error == null || data?['phase'] == 'done')
-          const LinearProgressIndicator(semanticsLabel: 'Carregando sala'),
-        if (data != null && data['phase'] != 'done') ...[
-          if (round.needsPlan)
-            panel([
-              notice(
-                'Você é o anfitrião. Escolha as matérias para enviar novas questões.',
-              ),
-              button(
-                'Escolher matérias',
-                round.busy ? null : chooseSubjects,
-                primary: data['phase'] == 'lobby',
-              ),
-            ]),
-          if (data['essay'] case final Map<String, dynamic> e
-              when e['mode'] != 'none')
-            essay(e),
-          if (data['phase'] == 'lobby') ...lobby(data) else ...play(data),
-          const SizedBox(height: 16),
-          button(
-            'Sair da sala',
-            round.busy || round.pending.isNotEmpty
-                ? null
-                : () => leave(
-                    'leave_room',
-                    'Sair da sala',
-                    round.host
-                        ? 'Outra pessoa presente poderá assumir a sala.'
-                        : 'Você deixará a rodada.',
-                  ),
-          ),
-        ],
-      ]),
+          : page(
+              key: ValueKey((data?['phase'], data?['position'], index)),
+              content,
+            ),
     );
   }
 }

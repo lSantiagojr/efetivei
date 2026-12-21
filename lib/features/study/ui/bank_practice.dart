@@ -5,6 +5,7 @@ class BankPracticeScreen extends StatefulWidget {
     super.key,
     this.subjects = const [],
     this.mode = 'practice',
+    this.historyOnly = false,
     this.quick = false,
     this.timed = false,
     this.pickFirst = false,
@@ -16,7 +17,7 @@ class BankPracticeScreen extends StatefulWidget {
 
   final List<String> subjects;
   final String mode;
-  final bool quick, timed, pickFirst, crase, strictTopic;
+  final bool historyOnly, quick, timed, pickFirst, crase, strictTopic;
   final String? initialSubject, initialTopic;
 
   @override
@@ -110,15 +111,20 @@ class _BankPracticeState extends State<BankPracticeScreen> {
     final selected = await context.push<ContentSelection>(
       StatefulBuilder(
         builder: (context, update) => Scaffold(
-          appBar: AppBar(title: const Text('Matérias e assuntos')),
+          appBar: isDesktop(context)
+              ? null
+              : AppBar(title: const Text('Matérias e assuntos')),
           body: SafeArea(
             bottom: false,
-            child: ContentPicker(
-              items: items,
-              available: keys,
-              selection: choice,
-              goalSubjects: q.preferred,
-              onChanged: (value) => update(() => choice = value),
+            child: _pickerPage(
+              context,
+              ContentPicker(
+                items: items,
+                available: keys,
+                selection: choice,
+                goalSubjects: q.preferred,
+                onChanged: (value) => update(() => choice = value),
+              ),
             ),
           ),
           bottomNavigationBar: SafeArea(
@@ -241,42 +247,72 @@ class _BankPracticeState extends State<BankPracticeScreen> {
     await _load();
   }
 
-  void _history(PracticeQueue q) {
+  Widget _pickerPage(BuildContext c, Widget picker) => isDesktop(c)
+      ? DesktopPage(
+          title: 'Matérias e assuntos',
+          actions: _standaloneBack(c),
+          body: picker,
+        )
+      : picker;
+
+  void _history(PracticeQueue q) =>
+      context.push(Builder(builder: (c) => _historyPage(c, q)));
+
+  Widget _historyPage(BuildContext context, PracticeQueue q) {
     final bank = q.snapshot;
-    context.push(
-      Scaffold(
-        appBar: AppBar(title: const Text('Histórico de respostas')),
-        body: SafeArea(
-          child: ListView.builder(
-            padding: const EdgeInsets.all(RitmoTokens.pageInset),
-            itemCount: bank.attempts.length,
-            itemBuilder: (c, i) {
-              final attempt = bank.attempts[i];
-              final question = bank.byId[attempt.questionId];
-              final date = DateTime.fromMillisecondsSinceEpoch(
-                attempt.answeredMillis,
-              );
-              final correct = attempt.expected == attempt.selected;
-              return c.panel([
-                c.hint(
-                  '${MaterialLocalizations.of(c).formatShortDate(date)} · ${TimeOfDay.fromDateTime(date).format(c)}',
-                ),
-                c.label(question?.topic ?? 'Questão arquivada'),
-                if (question != null)
-                  Text(
-                    displayQuestionPrompt(q.details(question)['prompt']),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                gap,
-                Text(
-                  '${correct ? 'Acerto' : 'Erro'} · sua resposta ${attempt.selected} · gabarito ${attempt.expected}',
-                ),
-              ]);
-            },
+    final list = ListView.builder(
+      padding: const EdgeInsets.all(RitmoTokens.pageInset),
+      itemCount: bank.attempts.length,
+      itemBuilder: (c, i) {
+        final attempt = bank.attempts[i];
+        final question = bank.byId[attempt.questionId];
+        final date = DateTime.fromMillisecondsSinceEpoch(
+          attempt.answeredMillis,
+        );
+        final correct = attempt.expected == attempt.selected;
+        return c.panel([
+          c.hint(
+            '${MaterialLocalizations.of(c).formatShortDate(date)} · ${TimeOfDay.fromDateTime(date).format(c)}',
           ),
-        ),
-      ),
+          c.label(question?.topic ?? 'Questão arquivada'),
+          if (question != null)
+            Text(
+              displayQuestionPrompt(q.details(question)['prompt']),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+          gap,
+          Text(
+            '${correct ? 'Acerto' : 'Erro'} · sua resposta ${attempt.selected} · gabarito ${attempt.expected}',
+          ),
+        ]);
+      },
+    );
+    return Scaffold(
+      appBar: isDesktop(context)
+          ? null
+          : AppBar(title: const Text('Histórico de respostas')),
+      body: isDesktop(context)
+          ? DesktopPage(
+              title: 'Histórico de respostas',
+              actions: _standaloneBack(context),
+              body: bank.attempts.isEmpty
+                  ? ListView(
+                      children: [
+                        context.panel([
+                          const Text('Ainda não há respostas.'),
+                          gap,
+                          context.action(
+                            'Abrir banco de questões',
+                            () => context.push(const BankPracticeScreen()),
+                            soft: true,
+                          ),
+                        ]),
+                      ],
+                    )
+                  : list,
+            )
+          : SafeArea(child: list),
     );
   }
 
@@ -287,29 +323,37 @@ class _BankPracticeState extends State<BankPracticeScreen> {
 
   @override
   Widget build(BuildContext c) {
-    final title = switch (widget.mode) {
-      'errors' => 'Caderno de erros',
-      'favorites' => 'Favoritas',
-      _ => 'Treino',
-    };
+    if (widget.historyOnly && _queue != null && !_loading && !_failed) {
+      return _historyPage(c, _queue!);
+    }
+    final title = widget.historyOnly
+        ? 'Histórico de respostas'
+        : switch (widget.mode) {
+            'errors' => 'Caderno de erros',
+            'favorites' => 'Favoritas',
+            _ => 'Treino',
+          };
+    final body = _loading
+        ? const Center(child: CircularProgressIndicator())
+        : _failed
+        ? c.list([
+            const Text('Não foi possível abrir as questões.'),
+            gap,
+            c.action('Tentar novamente', () {
+              setState(() {
+                _failed = false;
+                _loading = true;
+              });
+              _load();
+            }),
+          ])
+        : _setup(c, _queue!);
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: isDesktop(c) ? null : AppBar(title: Text(title)),
       body: SafeArea(
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _failed
-            ? c.list([
-                const Text('Não foi possível abrir as questões.'),
-                gap,
-                c.action('Tentar novamente', () {
-                  setState(() {
-                    _failed = false;
-                    _loading = true;
-                  });
-                  _load();
-                }),
-              ])
-            : _setup(c, _queue!),
+        child: isDesktop(c)
+            ? DesktopPage(title: title, actions: _standaloneBack(c), body: body)
+            : body,
       ),
     );
   }
@@ -331,7 +375,7 @@ class _BankPracticeState extends State<BankPracticeScreen> {
         _correction == CorrectionMode.immediate ||
         _timeInput.isEmpty ||
         _minutes != null;
-    final setup = c.list([
+    final content = <Widget>[
       c.panel([
         Text(
           '${pool.length} ${pool.length == 1 ? 'questão disponível' : 'questões disponíveis'}',
@@ -387,6 +431,8 @@ class _BankPracticeState extends State<BankPracticeScreen> {
         ),
       if (widget.strictTopic && _initialTopic != null) c.hint(_initialTopic!),
       if (pool.isNotEmpty) c.hint('Desafio da rodada · acertar todas'),
+    ];
+    final options = <Widget>[
       c.label('Quantidade'),
       Wrap(
         spacing: 8,
@@ -504,7 +550,36 @@ class _BankPracticeState extends State<BankPracticeScreen> {
         '${attempts.length} respostas · ${attempts.where((a) => a.selected == a.expected).length} acertos',
         tap: attempts.isEmpty ? null : () => _history(q),
       ),
-    ]);
+    ];
+    final start = ActionButton(
+      style: _touch,
+      onPressed: count > 0 && minutesValid && !_playing
+          ? () => _play(pool, count)
+          : null,
+      child: Text(count > 0 ? 'Começar · $count' : 'Começar'),
+    );
+    if (isDesktop(c)) {
+      return ListView(
+        children: [
+          DesktopSplit(
+            leading: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: content,
+            ),
+            trailing: c.panel([
+              ...options,
+              gap,
+              c.hint(
+                '$count questões · ${_correction == CorrectionMode.atEnd && _minutes != null ? "$_minutes min" : "Sem limite de tempo"}',
+              ),
+              gap,
+              start,
+            ]),
+          ),
+        ],
+      );
+    }
+    final setup = c.list([...content, ...options]);
     return Column(
       children: [
         Expanded(child: setup),
@@ -512,16 +587,7 @@ class _BankPracticeState extends State<BankPracticeScreen> {
           padding: const EdgeInsets.symmetric(
             horizontal: RitmoTokens.pageInset,
           ),
-          child: SizedBox(
-            width: double.infinity,
-            child: ActionButton(
-              style: _touch,
-              onPressed: count > 0 && minutesValid && !_playing
-                  ? () => _play(pool, count)
-                  : null,
-              child: Text(count > 0 ? 'Começar · $count' : 'Começar'),
-            ),
-          ),
+          child: SizedBox(width: double.infinity, child: start),
         ),
       ],
     );

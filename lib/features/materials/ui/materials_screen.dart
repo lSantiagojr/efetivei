@@ -1,3 +1,6 @@
+import '../../../app/layout/desktop_navigation.dart';
+import '../../../app/layout/breakpoints.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,14 +29,21 @@ class MaterialsScreen extends ConsumerWidget {
       );
     }
     final theme = Theme.of(context);
-    void open(Widget screen) =>
+    void open(Widget screen) {
+      if (isDesktop(context)) {
+        DesktopNavigation.push<void>(context, screen);
+      } else {
         Navigator.of(context)
             .push<void>(MaterialPageRoute(builder: (_) => screen));
+      }
+    }
+
     return StreamBuilder<List<StudyMaterial>>(
       key: ValueKey(actions.ownerId),
       stream: actions.watch(),
       builder: (context, snapshot) => MaterialLayout(
         title: 'Materiais',
+        desktopLibrary: true,
         children: [
           AppPanel(
             margin: EdgeInsets.zero,
@@ -100,29 +110,60 @@ class MaterialsScreen extends ConsumerWidget {
             const Text('Nenhum PDF adicionado.')
           else
             for (final item in snapshot.data!)
-              OptionTile(
-                leading: const Icon(Icons.picture_as_pdf_outlined),
-                onTap: () => open(
-                  MaterialDetailScreen(
-                    actions: actions,
-                    initial: item,
-                    friends: friends,
+              if (isDesktop(context))
+                AppPanel(
+                  margin: EdgeInsets.zero,
+                  onTap: () => open(
+                    MaterialDetailScreen(
+                      actions: actions,
+                      initial: item,
+                      friends: friends,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      IconBadge(
+                        Icons.picture_as_pdf_outlined,
+                        color: theme.colorScheme.primary,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(item.title, style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 4),
+                      Text(
+                        item.driveId != null
+                            ? 'Meu Drive'
+                            : item.pendingId != null
+                            ? 'Só neste dispositivo · envio pendente'
+                            : 'Só neste dispositivo',
+                      ),
+                    ],
+                  ),
+                )
+              else
+                OptionTile(
+                  leading: const Icon(Icons.picture_as_pdf_outlined),
+                  onTap: () => open(
+                    MaterialDetailScreen(
+                      actions: actions,
+                      initial: item,
+                      friends: friends,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.title, style: theme.textTheme.titleMedium),
+                      Text(
+                        item.driveId != null
+                            ? 'Meu Drive'
+                            : item.pendingId != null
+                            ? 'Só neste celular · envio pendente'
+                            : 'Só neste celular',
+                      ),
+                    ],
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(item.title, style: theme.textTheme.titleMedium),
-                    Text(
-                      item.driveId != null
-                          ? 'Meu Drive'
-                          : item.pendingId != null
-                          ? 'Só neste celular · envio pendente'
-                          : 'Só neste celular',
-                    ),
-                  ],
-                ),
-              ),
         ],
       ),
     );
