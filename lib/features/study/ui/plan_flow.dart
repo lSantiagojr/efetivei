@@ -606,7 +606,8 @@ Future<void> _openMock(
   final root = Navigator.of(c, rootNavigator: true).context;
   MockSession? done;
   Future<bool>? completing;
-  await root.push<void>(
+  await DesktopNavigation.push<void>(
+    c,
     MockHubScreen(
       planBlock: block == null ? null : _mockBlockKey(block),
       minutes: block?.minutes,

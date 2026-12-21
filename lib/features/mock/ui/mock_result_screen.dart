@@ -331,12 +331,14 @@ class _ReviewScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final desktop = isDesktop(context);
     final list = ListView.separated(
-      padding: const EdgeInsets.fromLTRB(
-        RitmoTokens.pageInset,
-        12,
-        RitmoTokens.pageInset,
-        24,
-      ),
+      padding: desktop
+          ? EdgeInsets.zero
+          : const EdgeInsets.fromLTRB(
+              RitmoTokens.pageInset,
+              12,
+              RitmoTokens.pageInset,
+              24,
+            ),
       itemCount: entries.length,
       separatorBuilder: (_, _) => const Divider(height: 32),
       itemBuilder: (c, i) {

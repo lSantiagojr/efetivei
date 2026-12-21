@@ -81,6 +81,63 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('temas mant?m identidade ao redimensionar sem cruzar 960 dp', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1366, 900);
+    addTearDown(tester.view.reset);
+    await openApp(tester);
+    MaterialApp app() => tester.widget<MaterialApp>(find.byType(MaterialApp));
+    final desktop = app();
+    tester.view.physicalSize = const Size(1400, 900);
+    await tester.pumpAndSettle();
+    expect(app().theme, same(desktop.theme));
+    expect(app().darkTheme, same(desktop.darkTheme));
+
+    tester.view.physicalSize = const Size(900, 900);
+    await tester.pumpAndSettle();
+    final mobile = app();
+    expect(mobile.theme, isNot(same(desktop.theme)));
+    expect(mobile.darkTheme, isNot(same(desktop.darkTheme)));
+    tester.view.physicalSize = const Size(800, 900);
+    await tester.pumpAndSettle();
+    expect(app().theme, same(mobile.theme));
+    expect(app().darkTheme, same(mobile.darkTheme));
+  });
+
+  testWidgets(
+    'perfil desktop restaura Nome mesmo quando o nome salvo ? igual',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1366, 900);
+      addTearDown(tester.view.reset);
+      await tester.runAsync(
+        () => store.saveSetting('study', '{"name":"Nome Google"}'),
+      );
+      await openApp(tester, account: _GoogleAccount());
+      await tester.tap(find.text('Minha conta'));
+      await tester.pumpAndSettle();
+      final nameField = find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField && widget.decoration?.labelText == 'Nome',
+      );
+      expect(
+        tester.widget<TextField>(nameField).controller!.text,
+        'Nome Google',
+      );
+      await tester.enterText(nameField, 'Rascunho');
+      await tester.tap(find.text('Usar nome e foto do Google'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirmar'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(nameField).controller!.text,
+        'Nome Google',
+      );
+    },
+  );
+
   testWidgets('BUG-034 confirma antes de substituir o perfil', (tester) async {
     await tester.runAsync(
       () => store.saveSetting('study', '{"name":"Meu nome"}'),

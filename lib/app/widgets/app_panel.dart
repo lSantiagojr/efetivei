@@ -42,59 +42,62 @@ class _AppPanelState extends State<AppPanel> {
   @override
   Widget build(BuildContext context) {
     final desktopTap = isDesktop(context) && widget.onTap != null;
-    final raised = desktopTap && hovered;
+    if (!desktopTap) hovered = false;
     final colors = Theme.of(context).colorScheme;
     final border =
         widget.borderColor ??
         (widget.color == null ? colors.outlineVariant : null);
-    return Padding(
-      padding: widget.margin,
-      child: MouseRegion(
-        cursor: desktopTap ? SystemMouseCursors.click : MouseCursor.defer,
-        onEnter: desktopTap ? (_) => setState(() => hovered = true) : null,
-        onExit: (_) {
-          if (hovered) setState(() => hovered = false);
-        },
-        child: AnimatedContainer(
-          duration: Motion.of(context),
-          curve: Motion.curve,
-          transform: Matrix4.translationValues(0, raised ? -2 : 0, 0),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(widget.radius),
-            boxShadow: raised
-                ? [
-                    BoxShadow(
-                      color: colors.primary.withValues(alpha: .25),
-                      blurRadius: 28,
-                      spreadRadius: -10,
-                      offset: const Offset(0, 14),
-                    ),
-                  ]
-                : null,
-          ),
-          child: PressFeedback(
-            onPressed: widget.onTap,
-            builder: (press) => Material(
-              color: widget.color ?? colors.surfaceContainerLow,
-              clipBehavior: Clip.antiAlias,
-              animationDuration: Motion.of(context),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(widget.radius),
-                side: border == null
-                    ? BorderSide.none
-                    : BorderSide(color: border, width: widget.borderWidth),
-              ),
-              child: InkWell(
-                onTap: press,
-                child: Padding(
-                  padding: widget.padding,
-                  child: SizedBox(width: double.infinity, child: widget.child),
-                ),
-              ),
-            ),
+    final surface = PressFeedback(
+      onPressed: widget.onTap,
+      builder: (press) => Material(
+        color: widget.color ?? colors.surfaceContainerLow,
+        clipBehavior: Clip.antiAlias,
+        animationDuration: Motion.of(context),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(widget.radius),
+          side: border == null
+              ? BorderSide.none
+              : BorderSide(color: border, width: widget.borderWidth),
+        ),
+        child: InkWell(
+          onTap: press,
+          child: Padding(
+            padding: widget.padding,
+            child: SizedBox(width: double.infinity, child: widget.child),
           ),
         ),
       ),
+    );
+    return Padding(
+      padding: widget.margin,
+      child: desktopTap
+          ? MouseRegion(
+              cursor: SystemMouseCursors.click,
+              onEnter: (_) => setState(() => hovered = true),
+              onExit: (_) {
+                if (hovered) setState(() => hovered = false);
+              },
+              child: AnimatedContainer(
+                duration: Motion.of(context),
+                curve: Motion.curve,
+                transform: Matrix4.translationValues(0, hovered ? -2 : 0, 0),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(widget.radius),
+                  boxShadow: hovered
+                      ? [
+                          BoxShadow(
+                            color: colors.primary.withValues(alpha: .25),
+                            blurRadius: 28,
+                            spreadRadius: -10,
+                            offset: const Offset(0, 14),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: surface,
+              ),
+            )
+          : surface,
     );
   }
 }

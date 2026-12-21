@@ -356,6 +356,7 @@ class DesktopProfilePanel extends StatefulWidget {
 
 class _DesktopProfilePanelState extends State<DesktopProfilePanel> {
   String? name;
+  int nameReset = 0;
   late var image = context.s.avatar;
 
   @override
@@ -373,7 +374,7 @@ class _DesktopProfilePanelState extends State<DesktopProfilePanel> {
               gapX,
               Expanded(
                 child: TextFormField(
-                  key: ValueKey(s.name),
+                  key: ValueKey((s.name, nameReset)),
                   initialValue: s.name,
                   maxLength: 30,
                   decoration: const InputDecoration(labelText: 'Nome'),
@@ -418,6 +419,7 @@ class _DesktopProfilePanelState extends State<DesktopProfilePanel> {
                 if (mounted) {
                   setState(() {
                     name = null;
+                    nameReset++;
                     image = s.avatar;
                   });
                 }

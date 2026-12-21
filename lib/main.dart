@@ -13,6 +13,7 @@ import 'package:http/http.dart' as http;
 import 'app/theme/app_system_bars.dart';
 import 'app/layout/breakpoints.dart';
 import 'app/theme/app_theme.dart';
+import 'app/theme/appearance.dart';
 import 'app/theme/motion.dart';
 import 'core/drive/drive_client.dart';
 import 'core/providers.dart';
@@ -119,6 +120,9 @@ class _AppState extends ConsumerState<Efetivei> {
     goalRegistry(goalRepository),
     goalRepository,
   );
+  (Appearance, bool, bool)? _themeKey;
+  late ThemeData _lightTheme;
+  late ThemeData _darkTheme;
   bool ready = false;
   bool preferencesRestored = false;
   SyncController? sync;
@@ -366,11 +370,18 @@ class _AppState extends ConsumerState<Efetivei> {
               final a = session.appearance;
               final desktop = isDesktop(context);
               final reduceMotion = MediaQuery.disableAnimationsOf(context);
-              ThemeData routedTheme(bool dark) {
-                final theme = a.buildTheme(dark);
-                return desktop
-                    ? AppTheme.desktop(theme, reduceMotion: reduceMotion)
-                    : theme;
+              final themeKey = (a, desktop, reduceMotion);
+              if (_themeKey != themeKey) {
+                ThemeData routedTheme(bool dark) {
+                  final theme = a.buildTheme(dark);
+                  return desktop
+                      ? AppTheme.desktop(theme, reduceMotion: reduceMotion)
+                      : theme;
+                }
+
+                _lightTheme = routedTheme(false);
+                _darkTheme = routedTheme(true);
+                _themeKey = themeKey;
               }
 
               return MaterialApp.router(
@@ -380,8 +391,8 @@ class _AppState extends ConsumerState<Efetivei> {
                 title: 'Efetivei',
                 debugShowCheckedModeBanner: false,
                 scaffoldMessengerKey: notices,
-                theme: routedTheme(false),
-                darkTheme: routedTheme(true),
+                theme: _lightTheme,
+                darkTheme: _darkTheme,
                 themeAnimationDuration: reduceMotion
                     ? Duration.zero
                     : desktop

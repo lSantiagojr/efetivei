@@ -570,6 +570,7 @@ class _MockHubScreenState extends State<MockHubScreen> {
       const SizedBox(height: 4),
       if (desktop) ...[
         DropdownButtonFormField<int>(
+          key: ValueKey(_paperYear),
           initialValue: _paperYear,
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Ano'),
@@ -588,6 +589,7 @@ class _MockHubScreenState extends State<MockHubScreen> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+          key: ValueKey(_paperBoard),
           initialValue: _paperBoard,
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Banca'),

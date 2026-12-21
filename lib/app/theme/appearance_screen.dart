@@ -30,7 +30,10 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
     if (isDesktop(context)) {
       return AnimatedTheme(
         duration: Motion.of(context, Motion.theme),
-        data: appearance.buildTheme(dark),
+        data: AppTheme.desktop(
+          appearance.buildTheme(dark),
+          reduceMotion: MediaQuery.disableAnimationsOf(context),
+        ),
         child: Builder(builder: _desktop),
       );
     }
