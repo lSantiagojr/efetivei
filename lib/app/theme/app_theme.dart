@@ -6,6 +6,85 @@ import 'ritmo_tokens.dart';
 export 'ritmo_tokens.dart';
 
 abstract final class AppTheme {
+  // Aplicado aos navegadores da janela larga, incluindo páginas abertas pela raiz.
+  static ThemeData desktop(ThemeData theme, {required bool reduceMotion}) {
+    final colors = theme.colorScheme;
+    final duration = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
+    ButtonStyle polish(ButtonStyle? original, {bool primary = false}) {
+      final style = original ?? const ButtonStyle();
+      return style.copyWith(
+        animationDuration: duration,
+        backgroundColor: primary
+            ? style.backgroundColor
+            : WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.disabled)) {
+                  return style.backgroundColor?.resolve(states);
+                }
+                if (states.contains(WidgetState.hovered)) {
+                  return Color.alphaBlend(
+                    colors.primary.withValues(alpha: .16),
+                    colors.surfaceContainerLow,
+                  );
+                }
+                return style.backgroundColor?.resolve(states);
+              }),
+        overlayColor: primary
+            ? WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.hovered) &&
+                    !states.contains(WidgetState.pressed) &&
+                    !states.contains(WidgetState.disabled)) {
+                  return colors.onPrimary.withValues(alpha: .07);
+                }
+                return style.overlayColor?.resolve(states);
+              })
+            : style.overlayColor,
+        side: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.focused)) {
+            return BorderSide(
+              color: primary ? colors.onPrimary : colors.primary,
+              width: 3,
+            );
+          }
+          if (!primary &&
+              states.contains(WidgetState.hovered) &&
+              !states.contains(WidgetState.disabled)) {
+            return BorderSide(color: colors.primary.withValues(alpha: .4));
+          }
+          return style.side?.resolve(states);
+        }),
+        elevation: primary
+            ? WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.hovered) &&
+                    !states.contains(WidgetState.disabled)) {
+                  return 4;
+                }
+                return style.elevation?.resolve(states);
+              })
+            : style.elevation,
+        shadowColor: primary
+            ? WidgetStatePropertyAll(colors.primary.withValues(alpha: .45))
+            : style.shadowColor,
+      );
+    }
+
+    return theme.copyWith(
+      splashFactory: reduceMotion
+          ? NoSplash.splashFactory
+          : theme.splashFactory,
+      filledButtonTheme: FilledButtonThemeData(
+        style: polish(theme.filledButtonTheme.style, primary: true),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: polish(theme.outlinedButtonTheme.style),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: polish(theme.textButtonTheme.style),
+      ),
+    );
+  }
+
   /// Texto corrido: desenhada para não confundir letras parecidas (I, l, 1).
   static const bodyFont = 'Atkinson Hyperlegible Next';
 

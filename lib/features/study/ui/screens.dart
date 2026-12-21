@@ -39,6 +39,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:go_router/go_router.dart' hide GoRouterHelper;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/layout/breakpoints.dart';
+import '../../../app/layout/desktop_shell.dart';
 import '../../../app/theme/adaptive_layout.dart';
 import '../../../app/theme/appearance.dart';
 import '../../../app/theme/appearance_screen.dart';
@@ -260,9 +262,14 @@ class _StudyShellState extends State<StudyShell>
   void didUpdateWidget(StudyShell old) {
     super.didUpdateWidget(old);
     if (old.shell.currentIndex != widget.shell.currentIndex) {
-      fade
-        ..duration = Motion.of(context)
-        ..forward(from: .3);
+      final duration = Motion.of(context);
+      if (duration == Duration.zero) {
+        fade.value = 1;
+      } else {
+        fade
+          ..duration = duration
+          ..forward(from: .3);
+      }
     }
   }
 
@@ -273,24 +280,70 @@ class _StudyShellState extends State<StudyShell>
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    drawer: const _Menu(),
-    body: SafeArea(
-      child: FadeTransition(opacity: fade, child: widget.shell),
-    ),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: widget.shell.currentIndex,
-      onDestinationSelected: (i) => widget.shell.goBranch(i),
-      destinations: [
-        for (final t in StudyTab.values)
-          NavigationDestination(
-            icon: Icon(t.icon),
-            selectedIcon: Icon(t.activeIcon),
-            label: t.label,
-          ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final desktop = isDesktop(context);
+    final content = FadeTransition(opacity: fade, child: widget.shell);
+    return Scaffold(
+      drawer: const _Menu(),
+      body: SafeArea(
+        child: desktop
+            ? Builder(
+                builder: (c) {
+                  final session = c.s;
+                  return DesktopShell(
+                    selectedIndex: widget.shell.currentIndex,
+                    destinations: [
+                      for (final tab in StudyTab.values)
+                        (
+                          label: tab.label,
+                          icon: tab.icon,
+                          activeIcon: tab.activeIcon,
+                          onTap: () => widget.shell.goBranch(tab.index),
+                        ),
+                      (
+                        label: 'Estatísticas',
+                        icon: Icons.bar_chart,
+                        activeIcon: Icons.bar_chart,
+                        onTap: () => _stats(c),
+                      ),
+                      (
+                        label: 'Materiais',
+                        icon: Icons.folder_outlined,
+                        activeIcon: Icons.folder,
+                        onTap: () => _library(c),
+                      ),
+                    ],
+                    avatar: _avatar(session.avatar, 44),
+                    name: session.name,
+                    onAccount: () => c.push<void>(const AccountScreen()),
+                    onMenu: Scaffold.of(c).openDrawer,
+                    onTheme: () => session.style(
+                      session.appearance.copyWith(
+                        dark: !session.appearance.dark,
+                      ),
+                    ),
+                    child: content,
+                  );
+                },
+              )
+            : content,
+      ),
+      bottomNavigationBar: desktop
+          ? null
+          : NavigationBar(
+              selectedIndex: widget.shell.currentIndex,
+              onDestinationSelected: (i) => widget.shell.goBranch(i),
+              destinations: [
+                for (final t in StudyTab.values)
+                  NavigationDestination(
+                    icon: Icon(t.icon),
+                    selectedIcon: Icon(t.activeIcon),
+                    label: t.label,
+                  ),
+              ],
+            ),
+    );
+  }
 }
 
 extension on BuildContext {

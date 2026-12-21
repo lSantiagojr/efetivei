@@ -11,6 +11,9 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 
 import 'app/theme/app_system_bars.dart';
+import 'app/layout/breakpoints.dart';
+import 'app/theme/app_theme.dart';
+import 'app/theme/motion.dart';
 import 'core/drive/drive_client.dart';
 import 'core/providers.dart';
 import 'core/actions/actions.dart';
@@ -361,6 +364,15 @@ class _AppState extends ConsumerState<Efetivei> {
             listenable: session,
             builder: (context, child) {
               final a = session.appearance;
+              final desktop = isDesktop(context);
+              final reduceMotion = MediaQuery.disableAnimationsOf(context);
+              ThemeData routedTheme(bool dark) {
+                final theme = a.buildTheme(dark);
+                return desktop
+                    ? AppTheme.desktop(theme, reduceMotion: reduceMotion)
+                    : theme;
+              }
+
               return MaterialApp.router(
                 locale: const Locale('pt', 'BR'),
                 supportedLocales: const [Locale('pt', 'BR')],
@@ -368,8 +380,14 @@ class _AppState extends ConsumerState<Efetivei> {
                 title: 'Efetivei',
                 debugShowCheckedModeBanner: false,
                 scaffoldMessengerKey: notices,
-                theme: a.buildTheme(false),
-                darkTheme: a.buildTheme(true),
+                theme: routedTheme(false),
+                darkTheme: routedTheme(true),
+                themeAnimationDuration: reduceMotion
+                    ? Duration.zero
+                    : desktop
+                    ? Motion.theme
+                    : kThemeAnimationDuration,
+                themeAnimationCurve: desktop ? Motion.curve : Curves.linear,
                 themeMode: a.dark ? ThemeMode.dark : ThemeMode.light,
                 routerConfig: router,
                 builder: (context, child) => AppSystemBars(
