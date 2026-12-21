@@ -1,3 +1,5 @@
+import '../../../../app/widgets/app_dialog.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/availability.dart';
@@ -29,7 +31,7 @@ Future<bool> confirmStudyAvailability(
       if (minutes >= highDailyAvailabilityMinutes) availabilityWeekdays[day],
   ];
   if (longDays.isEmpty) return true;
-  return await showDialog<bool>(
+  return await showAppDialog<bool>(
         context: context,
         animationStyle: MediaQuery.disableAnimationsOf(context)
             ? AnimationStyle.noAnimation
@@ -118,7 +120,7 @@ class _StudyAvailabilityEditorState extends State<StudyAvailabilityEditor> {
     }
     final suggested = detailed.where(studyDurationOptions.contains).firstOrNull;
     final minutes = suggested ?? 45;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,

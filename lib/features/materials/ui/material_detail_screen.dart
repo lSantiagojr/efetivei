@@ -1,3 +1,5 @@
+import '../../../app/widgets/app_dialog.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/widgets/app_panel.dart';
@@ -104,7 +106,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
 
   Future<void> _rename() async {
     renameText.text = item.title;
-    final title = await showDialog<String>(
+    final title = await showAppDialog<String>(
       context: context,
       builder: (dialog) => AlertDialog(
         scrollable: true,
@@ -135,7 +137,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
 
   Future<void> _delete() async {
     final remote = item.driveId != null || item.pendingId != null;
-    final fromDrive = await showDialog<bool>(
+    final fromDrive = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
         scrollable: true,
@@ -170,7 +172,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
   }
 
   Future<void> _stop({MaterialFriend? friend}) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
         scrollable: true,

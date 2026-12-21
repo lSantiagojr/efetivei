@@ -1,3 +1,5 @@
+import '../../../app/widgets/app_dialog.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -14,7 +16,7 @@ class SyncPanel extends StatelessWidget {
     final owner = controller.owner;
     if (owner == null) return;
     final changed = controller.accountChanged;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,

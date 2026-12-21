@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:efetivei/app/theme/app_theme.dart';
 import 'package:efetivei/app/layout/desktop_shell.dart';
+import 'package:efetivei/app/layout/desktop_navigation.dart';
 import 'package:efetivei/features/study/domain/session.dart';
 import 'package:efetivei/features/study/ui/screens.dart';
 
@@ -45,8 +46,25 @@ void main() {
                   routes: [
                     GoRoute(
                       path: '/${tab.name}',
-                      builder: (_, _) =>
-                          Center(child: Text('Conteúdo ${tab.label}')),
+                      builder: (_, _) => Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text('Conteúdo ${tab.label}'),
+                            Builder(
+                              builder: (context) => TextButton(
+                                onPressed: () => DesktopNavigation.push<void>(
+                                  context,
+                                  const Scaffold(
+                                    body: Center(child: Text('Detalhes')),
+                                  ),
+                                ),
+                                child: const Text('Abrir detalhes'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -97,13 +115,30 @@ void main() {
           menuWidth == 80 ? findsNothing : findsOneWidget,
         );
       }
+      await tester.tap(find.text('Abrir detalhes'));
+      await tester.pumpAndSettle();
+      expect(find.text('Detalhes'), findsOneWidget);
+      if (menuWidth == 0) {
+        expect(menu, findsNothing);
+        expect(find.text('Voltar'), findsNothing);
+        router.routerDelegate.navigatorKey.currentState!.pop();
+        await tester.pumpAndSettle();
+      } else {
+        expect(menu, findsOneWidget);
+        await tester.tap(find.text('Voltar'));
+        await tester.pumpAndSettle();
+        expect(find.text('Detalhes'), findsNothing);
+        await tester.tap(find.text('Abrir detalhes'));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(
         menuWidth == 80
-            ? find.bySemanticsLabel('Plano').first
+            ? find.byIcon(StudyTab.plano.icon).last
             : find.text('Plano'),
       );
       await tester.pumpAndSettle();
       expect(find.text('Conteúdo Plano'), findsOneWidget);
+      expect(find.text('Detalhes'), findsNothing);
       dark.value = true;
       await tester.pumpAndSettle();
       expect(

@@ -1,3 +1,5 @@
+import '../../../../app/widgets/app_dialog.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -99,7 +101,7 @@ Future<bool> confirm(
   String body,
   String action,
 ) async =>
-    await showDialog<bool>(
+    await showAppDialog<bool>(
       context: c,
       builder: (d) => AlertDialog(
         scrollable: true,

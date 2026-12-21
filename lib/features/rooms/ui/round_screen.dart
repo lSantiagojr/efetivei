@@ -1,3 +1,5 @@
+import '../../../app/widgets/app_dialog.dart';
+
 import 'dart:async';
 
 import '../../../app/widgets/rise_in.dart';
@@ -214,7 +216,7 @@ class _RoundState extends State<RoundScreen> {
       final selected = <String>{};
       final exam = round.exam;
       int? count;
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showAppDialog<bool>(
         context: context,
         builder: (dialog) => StatefulBuilder(
           builder: (c, update) => AlertDialog(
@@ -327,7 +329,7 @@ class _RoundState extends State<RoundScreen> {
   }
 
   Future<void> grid() async {
-    final selected = await showModalBottomSheet<int>(
+    final selected = await showAppBottomSheet<int>(
       context: context,
       isScrollControlled: true,
       builder: (c) => QuestionMap(
@@ -350,7 +352,7 @@ class _RoundState extends State<RoundScreen> {
 
   Future<void> submit() async {
     final open = examRound!.open;
-    final send = await showDialog<bool>(
+    final send = await showAppDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         scrollable: true,

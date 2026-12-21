@@ -41,6 +41,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/layout/breakpoints.dart';
 import '../../../app/layout/desktop_shell.dart';
+import '../../../app/layout/desktop_navigation.dart';
+import '../../../app/widgets/app_dialog.dart';
 import '../../../app/theme/adaptive_layout.dart';
 import '../../../app/theme/appearance.dart';
 import '../../../app/theme/appearance_screen.dart';
@@ -107,10 +109,21 @@ extension _Look on BuildContext {
   void message(String text) => ScaffoldMessenger.of(this)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text)));
-  Future<T?> push<T>(Widget screen) => Navigator.of(
-    this,
-    rootNavigator: true,
-  ).push<T>(MaterialPageRoute(builder: (_) => screen));
+  Future<T?> push<T>(Widget screen) => screen is QuestionPlayerScreen
+      ? Navigator.of(
+          this,
+          rootNavigator: true,
+        ).push<T>(MaterialPageRoute(builder: (_) => screen))
+      : DesktopNavigation.push<T>(
+          this,
+          screen,
+          destination: switch (screen) {
+            _Stats() => 4,
+            MaterialsScreen() => 5,
+            AccountScreen() => 6,
+            _ => null,
+          },
+        );
   void page(String title, WidgetBuilder builder) => push(
     Scaffold(
       appBar: AppBar(title: Text(title)),
@@ -204,13 +217,19 @@ extension _Look on BuildContext {
   Widget list(List<Widget> children, {ScrollController? scroll}) => Align(
     alignment: Alignment.topCenter,
     child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 620),
+      constraints: BoxConstraints(
+        maxWidth: !isDesktop(this)
+            ? 620
+            : MediaQuery.sizeOf(this).width >= wideDesktopBreakpoint
+            ? 1600
+            : 1296,
+      ),
       child: ListView(
         controller: scroll,
-        padding: const EdgeInsets.fromLTRB(
-          RitmoTokens.pageInset,
+        padding: EdgeInsets.fromLTRB(
+          isDesktop(this) ? desktopPageInset(this) : RitmoTokens.pageInset,
           12,
-          RitmoTokens.pageInset,
+          isDesktop(this) ? desktopPageInset(this) : RitmoTokens.pageInset,
           28,
         ),
         children: children,
@@ -257,6 +276,20 @@ class StudyShell extends StatefulWidget {
 class _StudyShellState extends State<StudyShell>
     with SingleTickerProviderStateMixin {
   late final fade = AnimationController(vsync: this, value: 1);
+  final desktopNavigator = GlobalKey<NavigatorState>();
+  int? desktopDestination;
+  late final desktopObserver = DesktopNavigationObserver((value) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && desktopDestination != value) {
+        setState(() => desktopDestination = value);
+      }
+    });
+  });
+
+  void clearDesktopPages() {
+    desktopNavigator.currentState?.popUntil((route) => route.isFirst);
+    setState(() => desktopDestination = null);
+  }
 
   @override
   void didUpdateWidget(StudyShell old) {
@@ -283,65 +316,101 @@ class _StudyShellState extends State<StudyShell>
   Widget build(BuildContext context) {
     final desktop = isDesktop(context);
     final content = FadeTransition(opacity: fade, child: widget.shell);
-    return Scaffold(
-      drawer: const _Menu(),
-      body: SafeArea(
-        child: desktop
-            ? Builder(
-                builder: (c) {
-                  final session = c.s;
-                  return DesktopShell(
-                    selectedIndex: widget.shell.currentIndex,
-                    destinations: [
-                      for (final tab in StudyTab.values)
+    return DesktopNavigation(
+      navigatorKey: desktopNavigator,
+      child: Scaffold(
+        drawer: const _Menu(),
+        body: SafeArea(
+          child: desktop
+              ? Builder(
+                  builder: (c) {
+                    final session = c.s;
+                    return DesktopShell(
+                      selectedIndex:
+                          desktopDestination ?? widget.shell.currentIndex,
+                      destinations: [
+                        for (final tab in StudyTab.values)
+                          (
+                            label: tab.label,
+                            icon: tab.icon,
+                            activeIcon: tab.activeIcon,
+                            onTap: () {
+                              clearDesktopPages();
+                              widget.shell.goBranch(tab.index);
+                            },
+                          ),
                         (
-                          label: tab.label,
-                          icon: tab.icon,
-                          activeIcon: tab.activeIcon,
-                          onTap: () => widget.shell.goBranch(tab.index),
+                          label: 'Estatísticas',
+                          icon: Icons.bar_chart,
+                          activeIcon: Icons.bar_chart,
+                          onTap: () {
+                            clearDesktopPages();
+                            _stats(c);
+                          },
                         ),
-                      (
-                        label: 'Estatísticas',
-                        icon: Icons.bar_chart,
-                        activeIcon: Icons.bar_chart,
-                        onTap: () => _stats(c),
+                        (
+                          label: 'Materiais',
+                          icon: Icons.folder_outlined,
+                          activeIcon: Icons.folder,
+                          onTap: () {
+                            clearDesktopPages();
+                            _library(c);
+                          },
+                        ),
+                      ],
+                      avatar: _avatar(session.avatar, 44),
+                      name: session.name,
+                      onAccount: () {
+                        clearDesktopPages();
+                        c.push<void>(const AccountScreen());
+                      },
+                      onMenu: Scaffold.of(c).openDrawer,
+                      onTheme: () => session.style(
+                        session.appearance.copyWith(
+                          dark: !session.appearance.dark,
+                        ),
                       ),
-                      (
-                        label: 'Materiais',
-                        icon: Icons.folder_outlined,
-                        activeIcon: Icons.folder,
-                        onTap: () => _library(c),
+                      child: NavigatorPopHandler<Object?>(
+                        onPopWithResult: (result) {
+                          final navigator = desktopNavigator.currentState;
+                          if (navigator != null && navigator.canPop()) {
+                            navigator.pop(result);
+                          }
+                        },
+                        child: HeroControllerScope.none(
+                          child: Navigator(
+                            key: desktopNavigator,
+                            observers: [desktopObserver],
+                            pages: [
+                              MaterialPage<void>(
+                                key: const ValueKey('desktop-content'),
+                                child: content,
+                              ),
+                            ],
+                            onDidRemovePage: (_) {},
+                          ),
+                        ),
                       ),
-                    ],
-                    avatar: _avatar(session.avatar, 44),
-                    name: session.name,
-                    onAccount: () => c.push<void>(const AccountScreen()),
-                    onMenu: Scaffold.of(c).openDrawer,
-                    onTheme: () => session.style(
-                      session.appearance.copyWith(
-                        dark: !session.appearance.dark,
-                      ),
+                    );
+                  },
+                )
+              : content,
+        ),
+        bottomNavigationBar: desktop
+            ? null
+            : NavigationBar(
+                selectedIndex: widget.shell.currentIndex,
+                onDestinationSelected: (i) => widget.shell.goBranch(i),
+                destinations: [
+                  for (final t in StudyTab.values)
+                    NavigationDestination(
+                      icon: Icon(t.icon),
+                      selectedIcon: Icon(t.activeIcon),
+                      label: t.label,
                     ),
-                    child: content,
-                  );
-                },
-              )
-            : content,
+                ],
+              ),
       ),
-      bottomNavigationBar: desktop
-          ? null
-          : NavigationBar(
-              selectedIndex: widget.shell.currentIndex,
-              onDestinationSelected: (i) => widget.shell.goBranch(i),
-              destinations: [
-                for (final t in StudyTab.values)
-                  NavigationDestination(
-                    icon: Icon(t.icon),
-                    selectedIcon: Icon(t.activeIcon),
-                    label: t.label,
-                  ),
-              ],
-            ),
     );
   }
 }

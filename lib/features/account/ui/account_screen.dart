@@ -1,3 +1,5 @@
+import '../../../app/widgets/app_dialog.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/ritmo_tokens.dart';
@@ -125,7 +127,7 @@ class _AccountScreenState extends State<_AccountForm> {
     final user = account.socialUserId;
     final materials = widget.materials;
     if (user == null || materials == null) return;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
         scrollable: true,
@@ -158,7 +160,7 @@ class _AccountScreenState extends State<_AccountForm> {
           error: RuleError(code: MaterialActions.publicLinks),
         )
         when mounted) {
-      final proceed = await showDialog<bool>(
+      final proceed = await showAppDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
           scrollable: true,

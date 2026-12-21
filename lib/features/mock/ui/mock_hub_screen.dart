@@ -1,3 +1,5 @@
+import '../../../app/widgets/app_dialog.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/ritmo_tokens.dart';
@@ -265,7 +267,7 @@ class _MockHubScreenState extends State<MockHubScreen> {
   }
 
   Future<void> _discard(MockSession session) async {
-    final yes = await showDialog<bool>(
+    final yes = await showAppDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Descartar o simulado?'),

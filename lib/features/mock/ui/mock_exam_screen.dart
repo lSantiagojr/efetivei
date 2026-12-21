@@ -1,3 +1,5 @@
+import '../../../app/widgets/app_dialog.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -224,7 +226,7 @@ class _MockExamScreenState extends State<MockExamScreen>
     ];
     final guesses = _answers.where((a) => a.guessed).length;
     final answered = _answers.where((a) => a.selected != null).length;
-    final go = await showDialog<bool>(
+    final go = await showAppDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Finalizar a prova?'),
@@ -307,7 +309,7 @@ class _MockExamScreenState extends State<MockExamScreen>
 
   Future<void> _showGrid() async {
     _sync();
-    final picked = await showModalBottomSheet<int>(
+    final picked = await showAppBottomSheet<int>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,

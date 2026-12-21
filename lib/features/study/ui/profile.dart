@@ -1,7 +1,7 @@
 part of 'screens.dart';
 
 Future<bool> _confirm(BuildContext c, String title, String body) async =>
-    await showDialog<bool>(
+    await showAppDialog<bool>(
       context: c,
       builder: (c) => AlertDialog(
         title: Text(title),
@@ -31,7 +31,7 @@ Future<void> _profile(BuildContext c) async {
   final s = c.s;
   var name = s.name;
   var image = s.avatar;
-  await showModalBottomSheet<void>(
+  await showAppBottomSheet<void>(
     context: c,
     useSafeArea: true,
     isScrollControlled: true,

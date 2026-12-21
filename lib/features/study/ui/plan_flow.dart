@@ -661,7 +661,7 @@ Future<void> _offerReplan(BuildContext c) async {
           !planDay(now).isBefore(planDay(goal.examDate!)))) {
     return;
   }
-  final yes = await showDialog<bool>(
+  final yes = await showAppDialog<bool>(
     context: c,
     builder: (ctx) => AlertDialog(
       title: const Text('Ajustar os próximos dias?'),
@@ -711,7 +711,7 @@ Future<void> _blockActions(BuildContext c, StudyCalendarBlock b) async {
       plan.blocks.contains(b) && b.state != CalendarBlockState.completed;
   final fixed = b.state == CalendarBlockState.fixed;
   final last = plan.startDate.add(const Duration(days: 6));
-  final choice = await showModalBottomSheet<String>(
+  final choice = await showAppBottomSheet<String>(
     context: c,
     useRootNavigator: true,
     isScrollControlled: true,
@@ -774,7 +774,7 @@ Future<void> _blockActions(BuildContext c, StudyCalendarBlock b) async {
       )
         if (!d.isBefore(today)) d,
     ];
-    final destination = await showModalBottomSheet<DateTime>(
+    final destination = await showAppBottomSheet<DateTime>(
       context: c,
       useRootNavigator: true,
       builder: (ctx) => SafeArea(

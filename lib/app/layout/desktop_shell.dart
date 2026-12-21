@@ -106,6 +106,7 @@ class DesktopShell extends StatelessWidget {
                             icon: avatar,
                             compact: compact,
                             onTap: onAccount,
+                            selected: selectedIndex == destinations.length,
                           ),
                         ),
                       ),

@@ -142,47 +142,48 @@ class _HomeState extends State<_Home> {
       ),
     );
     return c.list([
-      Row(
-        children: [
-          IconButton(
-            tooltip: 'Abrir menu',
-            onPressed: Scaffold.of(c).openDrawer,
-            icon: const Icon(Icons.menu),
-          ),
-          Expanded(
-            child: InkWell(
-              onTap: () => _profile(c),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: RitmoTokens.minimumTapSize,
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Hoje',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: c.tt.titleMedium,
-                    ),
-                    c.hint(
-                      '${weekdays[now.weekday - 1]}, ${now.day} de ${months[now.month - 1]}',
-                    ),
-                  ],
+      if (!isDesktop(c))
+        Row(
+          children: [
+            IconButton(
+              tooltip: 'Abrir menu',
+              onPressed: Scaffold.of(c).openDrawer,
+              icon: const Icon(Icons.menu),
+            ),
+            Expanded(
+              child: InkWell(
+                onTap: () => _profile(c),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: RitmoTokens.minimumTapSize,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Hoje',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: c.tt.titleMedium,
+                      ),
+                      c.hint(
+                        '${weekdays[now.weekday - 1]}, ${now.day} de ${months[now.month - 1]}',
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          IconButton(
-            tooltip: 'Abrir perfil',
-            onPressed: () => _profile(c),
-            padding: const EdgeInsets.all(4),
-            icon: _avatar(s.avatar),
-          ),
-        ],
-      ),
-      gap,
+            IconButton(
+              tooltip: 'Abrir perfil',
+              onPressed: () => _profile(c),
+              padding: const EdgeInsets.all(4),
+              icon: _avatar(s.avatar),
+            ),
+          ],
+        ),
+      if (!isDesktop(c)) gap,
       c.panel(
         [
           Stack(

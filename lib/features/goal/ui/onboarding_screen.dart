@@ -1,3 +1,5 @@
+import '../../../app/widgets/app_dialog.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -538,7 +540,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
 
   Future<void> _addSubject() async {
     newSubject.clear();
-    final typed = await showDialog<String>(
+    final typed = await showAppDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Nova matéria'),

@@ -13,3 +13,11 @@ double desktopMenuWidth(BuildContext context) {
   if (width >= expandedDesktopBreakpoint) return 232;
   return 80;
 }
+
+/// Margem lateral das páginas no desktop.
+double desktopPageInset(BuildContext context) {
+  final width = MediaQuery.sizeOf(context).width;
+  if (width >= wideDesktopBreakpoint) return 48;
+  if (width >= expandedDesktopBreakpoint) return 32;
+  return 20;
+}

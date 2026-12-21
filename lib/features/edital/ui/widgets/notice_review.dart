@@ -1,3 +1,5 @@
+import '../../../../app/widgets/app_dialog.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/widgets/app_panel.dart';
@@ -20,7 +22,7 @@ class _ReviewState extends State<NoticeReview> {
     final actions = GoalScope.of(context).registry;
     final fields = <String>{};
     var comment = '';
-    final submit = await showDialog<bool>(
+    final submit = await showAppDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, refresh) => AlertDialog(

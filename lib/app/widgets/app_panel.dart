@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/motion.dart';
+import '../layout/breakpoints.dart';
 import 'press_feedback.dart';
 import '../theme/ritmo_tokens.dart';
 
 /// Superfície padrão do app. Com [onTap], responde ao toque com a tinta do
 /// Material e encolhe de leve.
-class AppPanel extends StatelessWidget {
+class AppPanel extends StatefulWidget {
   const AppPanel({
     super.key,
     required this.child,
@@ -32,29 +33,64 @@ class AppPanel extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
+  State<AppPanel> createState() => _AppPanelState();
+}
+
+class _AppPanelState extends State<AppPanel> {
+  bool hovered = false;
+
+  @override
   Widget build(BuildContext context) {
+    final desktopTap = isDesktop(context) && widget.onTap != null;
+    final raised = desktopTap && hovered;
     final colors = Theme.of(context).colorScheme;
     final border =
-        borderColor ?? (color == null ? colors.outlineVariant : null);
+        widget.borderColor ??
+        (widget.color == null ? colors.outlineVariant : null);
     return Padding(
-      padding: margin,
-      child: PressFeedback(
-        onPressed: onTap,
-        builder: (press) => Material(
-          color: color ?? colors.surfaceContainerLow,
-          clipBehavior: Clip.antiAlias,
-          animationDuration: Motion.of(context),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radius),
-            side: border == null
-                ? BorderSide.none
-                : BorderSide(color: border, width: borderWidth),
+      padding: widget.margin,
+      child: MouseRegion(
+        cursor: desktopTap ? SystemMouseCursors.click : MouseCursor.defer,
+        onEnter: desktopTap ? (_) => setState(() => hovered = true) : null,
+        onExit: (_) {
+          if (hovered) setState(() => hovered = false);
+        },
+        child: AnimatedContainer(
+          duration: Motion.of(context),
+          curve: Motion.curve,
+          transform: Matrix4.translationValues(0, raised ? -2 : 0, 0),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(widget.radius),
+            boxShadow: raised
+                ? [
+                    BoxShadow(
+                      color: colors.primary.withValues(alpha: .25),
+                      blurRadius: 28,
+                      spreadRadius: -10,
+                      offset: const Offset(0, 14),
+                    ),
+                  ]
+                : null,
           ),
-          child: InkWell(
-            onTap: press,
-            child: Padding(
-              padding: padding,
-              child: SizedBox(width: double.infinity, child: child),
+          child: PressFeedback(
+            onPressed: widget.onTap,
+            builder: (press) => Material(
+              color: widget.color ?? colors.surfaceContainerLow,
+              clipBehavior: Clip.antiAlias,
+              animationDuration: Motion.of(context),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(widget.radius),
+                side: border == null
+                    ? BorderSide.none
+                    : BorderSide(color: border, width: widget.borderWidth),
+              ),
+              child: InkWell(
+                onTap: press,
+                child: Padding(
+                  padding: widget.padding,
+                  child: SizedBox(width: double.infinity, child: widget.child),
+                ),
+              ),
             ),
           ),
         ),

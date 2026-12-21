@@ -1,3 +1,5 @@
+import '../../../app/widgets/app_dialog.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/goal.dart';
@@ -34,7 +36,7 @@ Future<bool> ensureGoal(
   final list = names.length == 1
       ? names.first
       : '${names.sublist(0, names.length - 1).join(', ')} e ${names.last}';
-  final fill = await showModalBottomSheet<bool>(
+  final fill = await showAppBottomSheet<bool>(
     context: context,
     showDragHandle: true,
     builder: (c) => SafeArea(

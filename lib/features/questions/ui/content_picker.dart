@@ -1,3 +1,5 @@
+import '../../../app/widgets/app_dialog.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/ritmo_tokens.dart';
@@ -323,7 +325,7 @@ class _ContentPickerState extends State<ContentPicker> {
                       minHeight: 48,
                     ),
                     tooltip: 'Ver seleção',
-                    onPressed: () => showDialog<void>(
+                    onPressed: () => showAppDialog<void>(
                       context: context,
                       animationStyle: animation,
                       builder: (context) => AlertDialog(
