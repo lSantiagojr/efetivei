@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/actions/actions.dart';
+import '../../../app/widgets/rise_in.dart';
 import '../../materials/ui/material_providers.dart';
+import '../../rooms/ui/avatar.dart';
 import '../domain/social.dart';
 import 'widgets/social_controls.dart';
 
@@ -101,7 +103,18 @@ class _FriendsState extends ConsumerState<FriendsScreen> {
         name = p['name'] ?? 'Estudante',
         accepted = p['status'] == 'accepted';
     return panel([
-      Text(name, style: Theme.of(context).textTheme.titleMedium),
+      if (socialDesktop(context))
+        Row(
+          children: [
+            RoomAvatar(p, radius: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(name, style: Theme.of(context).textTheme.titleMedium),
+            ),
+          ],
+        )
+      else
+        Text(name, style: Theme.of(context).textTheme.titleMedium),
       if (!accepted)
         Wrap(
           spacing: 8,
@@ -144,77 +157,119 @@ class _FriendsState extends ConsumerState<FriendsScreen> {
           (p) => p['status'] == 'pending' && p['direction'] == 'incoming',
         ),
         friends = people.where((p) => p['status'] == 'accepted');
-    return Scaffold(
-      appBar: AppBar(title: const Text('Amigos')),
-      body: page([
-        if (widget.social == null)
+    final desktop = socialDesktop(context);
+    final leading = <Widget>[
+      if (widget.social == null)
+        panel([
+          heading(context, Icons.person_outline, 'Estude em grupo'),
+          const Text('Entre com o Google pelo perfil para adicionar amigos.'),
+        ])
+      else ...[
+        if (busy)
+          const LinearProgressIndicator(semanticsLabel: 'Atualizando amigos'),
+        if (error != null)
           panel([
-            heading(context, Icons.person_outline, 'Estude em grupo'),
-            const Text('Entre com o Google pelo perfil para adicionar amigos.'),
-          ])
-        else ...[
-          if (busy)
-            const LinearProgressIndicator(semanticsLabel: 'Atualizando amigos'),
-          if (error != null)
-            panel([
-              notice(error!),
-              button('Tentar novamente', busy ? null : refresh),
-            ]),
-          if (code != null) ...[
-            panel([
-              heading(context, Icons.people_outline, 'Meu código'),
-              SelectableText(
-                code!,
-                style: Theme.of(context).textTheme.headlineSmall,
+            notice(error!),
+            button('Tentar novamente', busy ? null : refresh),
+          ]),
+        if (code != null) ...[
+          panel([
+            heading(context, Icons.people_outline, 'Meu código'),
+            SelectableText(
+              code!,
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                button('Copiar código', () => copyCode(context, code!)),
+                button('Enviar por e-mail', share),
+              ],
+            ),
+          ], color: Theme.of(context).colorScheme.primaryContainer),
+          panel([
+            section(context, 'Adicionar amigo'),
+            const Text('Código de 8 caracteres'),
+            TextField(
+              controller: input,
+              maxLength: 8,
+              textCapitalization: TextCapitalization.characters,
+              decoration: const InputDecoration(
+                labelText: 'Código',
+                border: OutlineInputBorder(),
               ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  button('Copiar código', () => copyCode(context, code!)),
-                  button('Enviar por e-mail', share),
-                ],
-              ),
-            ], color: Theme.of(context).colorScheme.primaryContainer),
-            panel([
-              section(context, 'Adicionar amigo'),
-              const Text('Código de 8 caracteres'),
-              TextField(
-                controller: input,
-                maxLength: 8,
-                textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(
-                  labelText: 'Código',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              button(
-                'Enviar pedido',
-                busy
-                    ? null
-                    : () {
-                        final value = input.text.trim().toUpperCase();
-                        if (!RegExp(r'^[A-Z0-9]{8}$').hasMatch(value) ||
-                            value == code) {
-                          inform(context, 'Confira o código do seu amigo.');
-                          return;
-                        }
-                        refresh('request_friend', {'code': value});
-                      },
-                primary: true,
-              ),
-            ]),
-            section(context, 'Pedidos recebidos'),
-            if (pending.isEmpty) const Text('Nenhum pedido recebido.'),
-            ...pending.map(person),
-            const SizedBox(height: 20),
-            section(context, 'Meus amigos'),
-            if (friends.isEmpty) const Text('Você ainda não adicionou amigos.'),
-            ...friends.map(person),
-            button('Atualizar', busy ? null : refresh),
-          ],
+            ),
+            button(
+              'Enviar pedido',
+              busy
+                  ? null
+                  : () {
+                      final value = input.text.trim().toUpperCase();
+                      if (!RegExp(r'^[A-Z0-9]{8}$').hasMatch(value) ||
+                          value == code) {
+                        inform(context, 'Confira o código do seu amigo.');
+                        return;
+                      }
+                      refresh('request_friend', {'code': value});
+                    },
+              primary: true,
+            ),
+          ]),
         ],
-      ]),
+      ],
+    ];
+    final trailing = <Widget>[
+      if (widget.social != null && code != null) ...[
+        section(context, 'Pedidos recebidos'),
+        if (pending.isEmpty) const Text('Nenhum pedido recebido.'),
+        for (final (i, p) in pending.indexed)
+          if (desktop)
+            RiseIn(key: ValueKey(p['id']), order: i, child: person(p))
+          else
+            person(p),
+        const SizedBox(height: 20),
+        section(context, 'Meus amigos'),
+        if (friends.isEmpty) const Text('Você ainda não adicionou amigos.'),
+        for (final (i, p) in friends.indexed)
+          if (desktop)
+            RiseIn(key: ValueKey(p['id']), order: i, child: person(p))
+          else
+            person(p),
+        button('Atualizar', busy ? null : refresh),
+      ],
+    ];
+    final desktopTrailing = widget.social == null
+        ? [
+            panel([
+              heading(context, Icons.people_outline, 'Convide a turma'),
+              const Text(
+                'Com amigos, você pode participar de salas e compartilhar materiais.',
+              ),
+            ]),
+          ]
+        : code == null
+        ? <Widget>[]
+        : <Widget>[
+            panel([
+              section(context, 'Pedidos recebidos'),
+              if (pending.isEmpty) const Text('Nenhum pedido recebido.'),
+              for (final (i, p) in pending.indexed)
+                RiseIn(key: ValueKey(p['id']), order: i, child: person(p)),
+            ]),
+            panel([
+              section(context, 'Meus amigos'),
+              if (friends.isEmpty) const Text('Adicione alguém pelo código.'),
+              for (final (i, p) in friends.indexed)
+                RiseIn(key: ValueKey(p['id']), order: i, child: person(p)),
+              button('Atualizar', busy ? null : refresh),
+            ]),
+          ];
+    return Scaffold(
+      appBar: desktop ? null : AppBar(title: const Text('Amigos')),
+      body: desktop
+          ? socialDesktopPage(context, 'Amigos', leading, desktopTrailing)
+          : page([...leading, ...trailing]),
     );
   }
 }

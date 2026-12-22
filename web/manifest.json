@@ -1,12 +1,11 @@
 {
-    "name": "Efetivei",
+    "name": "Efetivei – Estudos para concursos",
     "short_name": "Efetivei",
-    "start_url": ".",
+    "start_url": "./",
     "display": "standalone",
     "background_color": "#261d81",
     "theme_color": "#261d81",
-    "description": "Estudos para concursos",
-    "orientation": "portrait-primary",
+    "description": "Planeje seus estudos, pratique questões e acompanhe seu progresso, mesmo offline.",
     "prefer_related_applications": false,
     "icons": [
         {
@@ -31,5 +30,6 @@
             "type": "image/png",
             "purpose": "maskable"
         }
-    ]
+    ],
+    "scope": "./"
 }

@@ -15,11 +15,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _Source implements GoalSource {
+  _Source(this.withGoal);
+  final bool withGoal;
   @override
-  Future<Goal?> activeGoal() async => const Goal(
-    exam: 'Concurso para analista da administração pública',
-    levels: {'catalog:pt': SubjectLevel.medium},
-  );
+  Future<Goal?> activeGoal() async => withGoal
+      ? const Goal(
+          exam: 'Concurso para analista da administração pública',
+          levels: {'catalog:pt': SubjectLevel.medium},
+        )
+      : null;
   @override
   Future<List<SubjectOption>> subjects() async => const [
     SubjectOption('catalog:pt', 'Português e interpretação de textos'),
@@ -33,12 +37,13 @@ Future<void> showStats(
   required int count,
   required Brightness brightness,
   required double scale,
+  bool withGoal = true,
 }) async {
   // Lido antes da tela: o asset grande não termina no relógio falso.
   await tester.runAsync(loadExamCatalog);
   final date = DateTime(2026, 12, 15);
   final registry = ActionRegistry();
-  final goals = GoalController(registry, _Source());
+  final goals = GoalController(registry, _Source(withGoal));
   await goals.load();
   final session = Session(
     registry,

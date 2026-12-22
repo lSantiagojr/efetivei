@@ -1,4 +1,9 @@
+import '../../../app/widgets/app_dialog.dart';
+
 import 'package:material_ui/material_ui.dart';
+
+import '../../../app/layout/desktop_navigation.dart';
+import '../../../app/layout/breakpoints.dart';
 
 import '../../../app/widgets/app_panel.dart';
 import '../../../app/widgets/option_tile.dart';
@@ -104,7 +109,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
 
   Future<void> _rename() async {
     renameText.text = item.title;
-    final title = await showDialog<String>(
+    final title = await showAppDialog<String>(
       context: context,
       builder: (dialog) => AlertDialog(
         scrollable: true,
@@ -135,7 +140,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
 
   Future<void> _delete() async {
     final remote = item.driveId != null || item.pendingId != null;
-    final fromDrive = await showDialog<bool>(
+    final fromDrive = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
         scrollable: true,
@@ -170,7 +175,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
   }
 
   Future<void> _stop({MaterialFriend? friend}) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
         scrollable: true,
@@ -246,6 +251,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
       canPop: !busy,
       child: MaterialLayout(
         title: 'Material',
+        desktopSplitAt: 2,
         status: status,
         children: [
           AppPanel(
@@ -273,15 +279,20 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                   ? null
                   : () => _run(
                       () => widget.actions.open.run(item.id),
-                      success: (bytes) => Navigator.of(context).push<void>(
-                        MaterialPageRoute(
-                          builder: (_) => MaterialReaderScreen(
-                            title: item.title,
-                            id: item.id,
-                            bytes: bytes,
-                          ),
-                        ),
-                      ),
+                      success: (bytes) {
+                        final reader = MaterialReaderScreen(
+                          title: item.title,
+                          id: item.id,
+                          bytes: bytes,
+                        );
+                        if (isDesktop(context)) {
+                          DesktopNavigation.push<void>(context, reader);
+                          return;
+                        }
+                        Navigator.of(
+                          context,
+                        ).push<void>(MaterialPageRoute(builder: (_) => reader));
+                      },
                     ),
               icon: const Icon(Icons.menu_book_outlined),
               label: const Text('Abrir PDF'),

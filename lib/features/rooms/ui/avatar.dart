@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/layout/breakpoints.dart';
 import '../../friends/domain/social.dart';
 
 String displayName(Json p) {
@@ -22,7 +23,15 @@ class RoomAvatar extends StatelessWidget {
         radius: radius,
         foregroundImage: photo,
         onForegroundImageError: photo == null ? null : (_, _) {},
-        child: Text(displayName(person).characters.first.toUpperCase()),
+        child: Text(
+          isDesktop(context)
+              ? displayName(person)
+                    .split(RegExp(r'\s+'))
+                    .take(2)
+                    .map((word) => word.characters.first.toUpperCase())
+                    .join()
+              : displayName(person).characters.first.toUpperCase(),
+        ),
       ),
     );
   }

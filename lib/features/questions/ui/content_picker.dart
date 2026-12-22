@@ -1,10 +1,16 @@
+import '../../../app/widgets/app_dialog.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/ritmo_tokens.dart';
+import '../../../app/layout/breakpoints.dart';
+import '../../../app/widgets/app_panel.dart';
 import '../domain/content_selection.dart';
 import '../domain/question_display.dart';
 
 export '../domain/content_selection.dart';
+export '../../../app/layout/desktop_page.dart' show DesktopPage;
+export '../../../app/layout/desktop_split.dart' show DesktopSplit;
 
 typedef ContentItem = ({String subject, String label, String topic});
 
@@ -135,7 +141,9 @@ class _ContentPickerState extends State<ContentPicker> {
     );
     return ExpansionTile(
       key: PageStorageKey((ids.first, query)),
-      initiallyExpanded: query.isNotEmpty,
+      initiallyExpanded:
+          query.isNotEmpty ||
+          (isDesktop(context) && widget.goalSubjects.isEmpty),
       expansionAnimationStyle: animation,
       minTileHeight: 48,
       title: Text(label),
@@ -211,146 +219,218 @@ class _ContentPickerState extends State<ContentPicker> {
     final animation = MediaQuery.disableAnimationsOf(context)
         ? AnimationStyle.noAnimation
         : null;
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            RitmoTokens.pageInset,
-            RitmoTokens.pageInset,
-            RitmoTokens.pageInset,
-            0,
-          ),
-          child: TextField(
-            controller: search,
-            decoration: const InputDecoration(
-              labelText: 'Buscar conteúdo',
-              prefixIcon: Icon(Icons.search),
-              constraints: BoxConstraints(minHeight: 48),
-            ),
-            onChanged: (value) => setState(() => query = _fold(value.trim())),
-          ),
-        ),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(RitmoTokens.pageInset),
-            children: [
-              Wrap(
-                spacing: 8,
-                children: [
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                    ),
-                    onPressed: goal.isEmpty
-                        ? null
-                        : () => widget.onChanged(
-                            ContentSelection.all([
-                              for (final id in goal) ...groups[id]!,
-                            ]),
-                          ),
-                    child: const Text('Do meu objetivo'),
-                  ),
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                    ),
-                    onPressed: () =>
-                        widget.onChanged(ContentSelection.all(labels.keys)),
-                    child: const Text('Tudo'),
-                  ),
-                ],
-              ),
-              if (subjects.isEmpty) ...[
-                const Text('Ainda não há matérias disponíveis.'),
-                TextButton(
-                  onPressed: () => Navigator.maybePop(context),
-                  child: const Text('Voltar à seleção'),
-                ),
-              ],
-              if (subjects.isNotEmpty &&
-                  visibleTopics.values.every((topics) => topics.isEmpty)) ...[
-                const Text('Nenhuma matéria ou assunto com essa busca.'),
-                TextButton(
+    final controls = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        RitmoTokens.pageInset,
+        RitmoTokens.pageInset,
+        RitmoTokens.pageInset,
+        0,
+      ),
+      child: TextField(
+        controller: search,
+        decoration: InputDecoration(
+          labelText: 'Buscar conteúdo',
+          prefixIcon: const Icon(Icons.search),
+          constraints: const BoxConstraints(minHeight: 48),
+          suffixIcon: isDesktop(context) && query.isNotEmpty
+              ? IconButton(
+                  tooltip: 'Limpar busca',
                   onPressed: () {
                     search.clear();
                     setState(() => query = '');
                   },
-                  child: const Text('Limpar busca'),
-                ),
-              ],
-              if (visibleGoal.isNotEmpty) ...[
-                Text(
-                  'Do seu objetivo',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                for (final id in visibleGoal)
-                  _subject(groups[id]!, visibleTopics[id]!, animation),
-              ],
-              if (other.isNotEmpty)
-                ExpansionTile(
-                  key: PageStorageKey(('other', query)),
-                  initiallyExpanded: query.isNotEmpty,
-                  expansionAnimationStyle: animation,
-                  minTileHeight: 48,
-                  title: const Text('Outras matérias'),
-                  children: [
-                    for (final id in other)
-                      _subject(groups[id]!, visibleTopics[id]!, animation),
-                  ],
-                ),
+                  icon: const Icon(Icons.clear),
+                )
+              : null,
+        ),
+        onChanged: (value) => setState(() => query = _fold(value.trim())),
+      ),
+    );
+    final choices = ListView(
+      padding: const EdgeInsets.all(RitmoTokens.pageInset),
+      children: [
+        Wrap(
+          spacing: 8,
+          children: [
+            TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: goal.isEmpty
+                  ? null
+                  : () => widget.onChanged(
+                      ContentSelection.all([
+                        for (final id in goal) ...groups[id]!,
+                      ]),
+                    ),
+              child: const Text('Do meu objetivo'),
+            ),
+            TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: () =>
+                  widget.onChanged(ContentSelection.all(labels.keys)),
+              child: const Text('Tudo'),
+            ),
+          ],
+        ),
+        if (subjects.isEmpty) ...[
+          const Text('Ainda não há matérias disponíveis.'),
+          TextButton(
+            onPressed: () => Navigator.maybePop(context),
+            child: const Text('Voltar à seleção'),
+          ),
+        ],
+        if (subjects.isNotEmpty &&
+            visibleTopics.values.every((topics) => topics.isEmpty)) ...[
+          const Text('Nenhuma matéria ou assunto com essa busca.'),
+          TextButton(
+            onPressed: () {
+              search.clear();
+              setState(() => query = '');
+            },
+            child: const Text('Limpar busca'),
+          ),
+        ],
+        if (visibleGoal.isNotEmpty) ...[
+          Text(
+            'Do seu objetivo',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          for (final id in visibleGoal)
+            _subject(groups[id]!, visibleTopics[id]!, animation),
+        ],
+        if (other.isNotEmpty)
+          ExpansionTile(
+            key: PageStorageKey(('other', query)),
+            initiallyExpanded:
+                query.isNotEmpty ||
+                (isDesktop(context) && widget.goalSubjects.isEmpty),
+            expansionAnimationStyle: animation,
+            minTileHeight: 48,
+            title: const Text('Outras matérias'),
+            children: [
+              for (final id in other)
+                _subject(groups[id]!, visibleTopics[id]!, animation),
             ],
           ),
-        ),
-        Material(
-          color: Theme.of(context).colorScheme.surfaceContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(RitmoTokens.pageInset),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      'Seleção · ${summary.length} ${summary.length == 1 ? 'matéria' : 'matérias'}'
-                      ' · ${_count(selectedCount)}',
+      ],
+    );
+    final footer = Material(
+      color: Theme.of(context).colorScheme.surfaceContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(RitmoTokens.pageInset),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  'Seleção · ${summary.length} ${summary.length == 1 ? 'matéria' : 'matérias'}'
+                  ' · ${_count(selectedCount)}',
+                ),
+              ),
+            ),
+            if (summary.isNotEmpty)
+              IconButton(
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                tooltip: 'Ver seleção',
+                onPressed: () => showAppDialog<void>(
+                  context: context,
+                  animationStyle: animation,
+                  builder: (context) => AlertDialog(
+                    scrollable: true,
+                    title: const Text('Conteúdo selecionado'),
+                    content: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [for (final line in summary) Text(line)],
                     ),
+                    actions: [
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                        ),
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Fechar'),
+                      ),
+                    ],
                   ),
                 ),
-                if (summary.isNotEmpty)
-                  IconButton(
-                    constraints: const BoxConstraints(
-                      minWidth: 48,
-                      minHeight: 48,
-                    ),
-                    tooltip: 'Ver seleção',
-                    onPressed: () => showDialog<void>(
-                      context: context,
-                      animationStyle: animation,
-                      builder: (context) => AlertDialog(
-                        scrollable: true,
-                        title: const Text('Conteúdo selecionado'),
-                        content: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [for (final line in summary) Text(line)],
-                        ),
-                        actions: [
-                          TextButton(
-                            style: TextButton.styleFrom(
-                              minimumSize: const Size(48, 48),
+                icon: const Icon(Icons.list_alt),
+              ),
+          ],
+        ),
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (isDesktop(context) && constraints.maxWidth >= 680) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                flex: 11,
+                child: Column(
+                  children: [
+                    controls,
+                    Expanded(child: choices),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 10,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    footer,
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.all(RitmoTokens.pageInset),
+                        children: [
+                          AppPanel(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Conteúdo selecionado',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
+                                const SizedBox(height: 12),
+                                if (summary.isEmpty)
+                                  const Text('Escolha matérias ou assuntos.'),
+                                for (final line in summary)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Text(line),
+                                  ),
+                                TextButton(
+                                  onPressed: summary.isEmpty
+                                      ? null
+                                      : () => widget.onChanged(
+                                          ContentSelection.all(const []),
+                                        ),
+                                  child: const Text('Limpar seleção'),
+                                ),
+                              ],
                             ),
-                            onPressed: () => Navigator.pop(context),
-                            child: const Text('Fechar'),
                           ),
                         ],
                       ),
                     ),
-                    icon: const Icon(Icons.list_alt),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ],
+                  ],
+                ),
+              ),
+            ],
+          );
+        }
+        return Column(
+          children: [
+            controls,
+            Expanded(child: choices),
+            footer,
+          ],
+        );
+      },
     );
   }
 

@@ -11,6 +11,10 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 
 import 'app/theme/app_system_bars.dart';
+import 'app/layout/breakpoints.dart';
+import 'app/theme/app_theme.dart';
+import 'app/theme/appearance.dart';
+import 'app/theme/motion.dart';
 import 'core/drive/drive_client.dart';
 import 'core/providers.dart';
 import 'core/actions/actions.dart';
@@ -47,6 +51,8 @@ import 'features/goal/ui/onboarding_screen.dart';
 import 'features/account/ui/account_screen.dart';
 import 'features/sync/data/app_data_drive.dart';
 import 'features/sync/data/local_sync_store.dart';
+import 'features/sync/data/platform/page_hide.dart';
+import 'features/study/data/essay_drafts.dart';
 import 'features/sync/domain/sync_controller.dart';
 import 'features/sync/domain/sync_engine.dart';
 
@@ -107,6 +113,7 @@ class _AppState extends ConsumerState<Efetivei> {
     widget.now,
     Random(),
     notify,
+    essayProfile: () => ref.read(accountProvider)?.email ?? 'local',
   );
   late final goalRepository = GoalRepository(
     ref.read(storageProvider),
@@ -116,6 +123,9 @@ class _AppState extends ConsumerState<Efetivei> {
     goalRegistry(goalRepository),
     goalRepository,
   );
+  (Appearance, bool, bool)? _themeKey;
+  late ThemeData _lightTheme;
+  late ThemeData _darkTheme;
   bool ready = false;
   bool preferencesRestored = false;
   SyncController? sync;
@@ -132,6 +142,7 @@ class _AppState extends ConsumerState<Efetivei> {
   void initState() {
     super.initState();
     PlanStore(ref.read(storageProvider)).register(session.registry);
+    registerEssayDrafts(session.registry, ref.read(storageProvider));
     goals.addListener(_loadPlan);
     PracticeStore(
       ref.read(storageProvider),
@@ -157,6 +168,9 @@ class _AppState extends ConsumerState<Efetivei> {
         return AppExitResponse.exit;
       },
     );
+    stopPageHide = listenPageHide(
+      () => unawaited(sync?.automatic(afterPending: true)),
+    );
     flush();
     load();
   }
@@ -164,6 +178,7 @@ class _AppState extends ConsumerState<Efetivei> {
   late final NoticeActions noticeActions;
   void _loadPlan() => unawaited(session.planner.load(goals.goal));
   late final AppLifecycleListener retry;
+  late final void Function() stopPageHide;
   void flush() {
     unawaited(goals.registry.run('edital.flush', true));
   }
@@ -342,6 +357,7 @@ class _AppState extends ConsumerState<Efetivei> {
     goals.removeListener(_loadPlan);
     accountChanges?.cancel();
     retry.dispose();
+    stopPageHide();
     sync?.dispose();
     syncHttp?.close();
     noticeActions.dispose();
@@ -361,6 +377,22 @@ class _AppState extends ConsumerState<Efetivei> {
             listenable: session,
             builder: (context, child) {
               final a = session.appearance;
+              final desktop = isDesktop(context);
+              final reduceMotion = MediaQuery.disableAnimationsOf(context);
+              final themeKey = (a, desktop, reduceMotion);
+              if (_themeKey != themeKey) {
+                ThemeData routedTheme(bool dark) {
+                  final theme = a.buildTheme(dark);
+                  return desktop
+                      ? AppTheme.desktop(theme, reduceMotion: reduceMotion)
+                      : theme;
+                }
+
+                _lightTheme = routedTheme(false);
+                _darkTheme = routedTheme(true);
+                _themeKey = themeKey;
+              }
+
               return MaterialApp.router(
                 locale: const Locale('pt', 'BR'),
                 supportedLocales: const [Locale('pt', 'BR')],
@@ -368,8 +400,14 @@ class _AppState extends ConsumerState<Efetivei> {
                 title: 'Efetivei',
                 debugShowCheckedModeBanner: false,
                 scaffoldMessengerKey: notices,
-                theme: a.buildTheme(false),
-                darkTheme: a.buildTheme(true),
+                theme: _lightTheme,
+                darkTheme: _darkTheme,
+                themeAnimationDuration: reduceMotion
+                    ? Duration.zero
+                    : desktop
+                    ? Motion.theme
+                    : kThemeAnimationDuration,
+                themeAnimationCurve: desktop ? Motion.curve : Curves.linear,
                 themeMode: a.dark ? ThemeMode.dark : ThemeMode.light,
                 routerConfig: router,
                 builder: (context, child) => AppSystemBars(

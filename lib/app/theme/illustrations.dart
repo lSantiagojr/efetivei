@@ -15,6 +15,12 @@ abstract final class Illustration {
       ? colors.onSurfaceVariant
       : colors.onPrimaryContainer;
 
+  static const podiumMetals = [
+    (Color(0xffffe08a), Color(0xffe6a91c), Color(0xff4d3300)),
+    (Color(0xfff4f5fb), Color(0xffaeb4c9), Color(0xff262a3b)),
+    (Color(0xfff7c49b), Color(0xffc47a43), Color(0xff43200b)),
+  ];
+
   static const white = Color(0xffffffff);
   static const tones = [
     Color(0xff5243d9),

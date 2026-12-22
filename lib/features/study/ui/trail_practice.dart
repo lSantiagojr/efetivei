@@ -128,7 +128,7 @@ Future<void> _playTrailSession(
     c.message('Ainda não há questões para esta sessão. Veja o cronograma.');
     return;
   }
-  final start = await showDialog<bool>(
+  final start = await showAppDialog<bool>(
     context: c,
     animationStyle: MediaQuery.disableAnimationsOf(c)
         ? AnimationStyle.noAnimation

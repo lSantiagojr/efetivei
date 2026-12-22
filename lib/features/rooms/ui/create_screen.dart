@@ -71,18 +71,14 @@ class _CreateState extends State<CreateScreen> {
     final result = await showScreen<ContentSelection>(
       context,
       StatefulBuilder(
-        builder: (c, update) => Scaffold(
-          appBar: AppBar(
-            title: const Text('Conteúdo'),
-            actions: [
-              IconButton(
-                tooltip: 'Limpar seleção',
-                onPressed: () => update(() => current = ContentSelection()),
-                icon: const Icon(Icons.deselect),
-              ),
-            ],
-          ),
-          body: SafeArea(
+        builder: (c, update) {
+          final desktop = socialDesktop(c);
+          final clear = IconButton(
+            tooltip: 'Limpar seleção',
+            onPressed: () => update(() => current = ContentSelection()),
+            icon: const Icon(Icons.deselect),
+          );
+          final picker = SafeArea(
             bottom: false,
             child: ContentPicker(
               items: items,
@@ -90,15 +86,27 @@ class _CreateState extends State<CreateScreen> {
               goalSubjects: goalSubjects,
               onChanged: (v) => update(() => current = v),
             ),
-          ),
-          bottomNavigationBar: SafeArea(
-            child: button(
-              'Usar seleção',
-              () => Navigator.pop(c, current),
-              primary: true,
+          );
+          return Scaffold(
+            appBar: desktop
+                ? null
+                : AppBar(title: const Text('Conteúdo'), actions: [clear]),
+            body: desktop
+                ? DesktopPage(
+                    title: 'Conteúdo',
+                    actions: socialDesktopActions(c, [clear]),
+                    body: picker,
+                  )
+                : picker,
+            bottomNavigationBar: SafeArea(
+              child: button(
+                'Usar seleção',
+                () => Navigator.pop(c, current),
+                primary: true,
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
     if (mounted && result != null) setState(() => redraw(result));
@@ -285,9 +293,9 @@ class _CreateState extends State<CreateScreen> {
     ],
   );
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Criar sala')),
-    bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+  Widget build(BuildContext context) {
+    final desktop = socialDesktop(context);
+    final footer = MediaQuery.viewInsetsOf(context).bottom > 0 && !desktop
         ? null
         : SafeArea(
             child: Padding(
@@ -339,8 +347,18 @@ class _CreateState extends State<CreateScreen> {
                 ],
               ),
             ),
-          ),
-    body: page([
+          );
+    final nameField = TextFormField(
+      initialValue: name,
+      maxLength: 32,
+      onChanged: (v) => setState(() => name = v),
+      decoration: const InputDecoration(
+        labelText: 'Nome da sala',
+        border: OutlineInputBorder(),
+      ),
+    );
+    final leading = <Widget>[
+      if (desktop) nameField,
       section(context, 'O que vai cair na prova?'),
       if (catalog != null) ...[
         button('Escolher matérias e assuntos', choose),
@@ -387,16 +405,9 @@ class _CreateState extends State<CreateScreen> {
           ),
       ],
       const SizedBox(height: 16),
-
-      TextFormField(
-        initialValue: name,
-        maxLength: 32,
-        onChanged: (v) => setState(() => name = v),
-        decoration: const InputDecoration(
-          labelText: 'Nome da sala',
-          border: OutlineInputBorder(),
-        ),
-      ),
+    ];
+    final visibility = <Widget>[
+      if (!desktop) nameField,
       section(context, 'Visibilidade'),
       pick(
         'Anônima',
@@ -410,6 +421,8 @@ class _CreateState extends State<CreateScreen> {
         () => setState(() => anonymous = false),
         hint: 'Na correção, todos veem quem marcou cada opção.',
       ),
+    ];
+    final trailing = <Widget>[
       panel([
         section(context, 'Redação'),
         for (final item in const {
@@ -463,6 +476,21 @@ class _CreateState extends State<CreateScreen> {
         ] else if (contacts == null)
           const LinearProgressIndicator(semanticsLabel: 'Carregando amigos'),
       ]),
-    ]),
-  );
+    ];
+    return Scaffold(
+      appBar: desktop ? null : AppBar(title: const Text('Criar sala')),
+      bottomNavigationBar: desktop ? null : footer,
+      body: desktop
+          ? socialDesktopPage(
+              context,
+              'Criar sala',
+              [panel(leading), panel(visibility)],
+              [
+                ...trailing,
+                if (footer != null) panel([footer]),
+              ],
+            )
+          : page([...leading, ...visibility, ...trailing]),
+    );
+  }
 }

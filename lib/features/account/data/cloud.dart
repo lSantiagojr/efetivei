@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -6,6 +8,8 @@ import '../domain/account.dart';
 import '../domain/managed_account.dart';
 import '../domain/sync_account.dart';
 import 'google_drive_authorization.dart';
+import 'platform/google_sdk.dart';
+import 'web_google_initialization.dart';
 
 Future<Account?> connectAccount() async {
   const url = String.fromEnvironment('SUPABASE_URL');
@@ -17,7 +21,16 @@ Future<Account?> connectAccount() async {
       publishableKey: key,
       debug: false,
     );
-    return _Cloud(service.client);
+    final account = _Cloud(service.client);
+    if (kIsWeb && _webClientId.isNotEmpty) {
+      account._webInitialization.warmUp(
+        hasSession: account.auth.currentSession != null,
+      );
+      account.auth.onAuthStateChange.listen((event) {
+        account._webInitialization.warmUp(hasSession: event.session != null);
+      });
+    }
+    return account;
   } on Exception {
     return null;
   }
@@ -38,6 +51,11 @@ class _Cloud implements Account, ManagedAccount, SyncAccount {
   final SupabaseClient client;
   GoTrueClient get auth => client.auth;
   bool _googleReady = false;
+  late final _webInitialization = WebGoogleInitialization(() async {
+    await loadGoogleSdk();
+    await GoogleSignIn.instance.initialize(clientId: _webClientId);
+    _googleReady = true;
+  });
   bool _nativeUnavailable = false;
   GoogleSignInAccount? _nativeAccount;
 
@@ -63,6 +81,8 @@ class _Cloud implements Account, ManagedAccount, SyncAccount {
       GoogleDriveAuthorization(
         identity: _identity,
         nativeAvailable: () => _nativeGoogle && !_nativeUnavailable,
+        webClientId: kIsWeb ? _webClientId : null,
+        webReady: () => _webInitialization.ready,
         initialize: _initializeGoogle,
         rememberedAccount: () => _nativeAccount,
       );
@@ -72,6 +92,8 @@ class _Cloud implements Account, ManagedAccount, SyncAccount {
       GoogleDriveAuthorization(
         identity: _identity,
         nativeAvailable: () => _nativeGoogle && !_nativeUnavailable,
+        webClientId: kIsWeb ? _webClientId : null,
+        webReady: () => _webInitialization.ready,
         initialize: _initializeGoogle,
         rememberedAccount: () => _nativeAccount,
         scopes: const ['https://www.googleapis.com/auth/drive.appdata'],
@@ -165,11 +187,17 @@ class _Cloud implements Account, ManagedAccount, SyncAccount {
     try {
       await auth.signOut(scope: SignOutScope.local);
     } finally {
-      if (_nativeGoogle && _googleReady) await GoogleSignIn.instance.signOut();
+      if ((_nativeGoogle || kIsWeb) && _googleReady) {
+        await GoogleSignIn.instance.signOut();
+      }
     }
   }
 
   Future<void> _initializeGoogle() async {
+    if (kIsWeb) {
+      await _webInitialization.initialize();
+      return;
+    }
     if (!_googleReady) {
       await GoogleSignIn.instance.initialize(serverClientId: _webClientId);
       _googleReady = true;

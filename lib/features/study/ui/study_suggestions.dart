@@ -126,6 +126,19 @@ class _StudySuggestionsState extends State<StudySuggestions> {
         ],
         if (loading)
           const LinearProgressIndicator()
+        else if (!failed && suggestions.isEmpty && isDesktop(c))
+          c.panel([
+            c.label('Seu próximo treino'),
+            c.hint(
+              'As sugestões aparecem após pelo menos 15 tentativas em 3 dias no mesmo assunto e ferramenta.',
+            ),
+            gap,
+            c.action(
+              'Escolher um treino',
+              () => _tool(c, 0, pick: true),
+              soft: true,
+            ),
+          ])
         else if (!failed && suggestions.isEmpty) ...[
           c.hint(
             'Para sugerir um ajuste, buscamos pelo menos 15 tentativas em 3 dias no mesmo assunto e ferramenta.',
@@ -136,7 +149,27 @@ class _StudySuggestionsState extends State<StudySuggestions> {
             soft: true,
           ),
         ],
-        for (final item in suggestions.take(limit)) _suggestion(c, item),
+        if (isDesktop(c) && suggestions.isNotEmpty)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = constraints.maxWidth >= 900
+                  ? 3
+                  : constraints.maxWidth >= 560
+                  ? 2
+                  : 1;
+              final width =
+                  (constraints.maxWidth - (columns - 1) * 12) / columns;
+              return Wrap(
+                spacing: 12,
+                children: [
+                  for (final item in suggestions.take(limit))
+                    SizedBox(width: width, child: _suggestion(c, item)),
+                ],
+              );
+            },
+          )
+        else
+          for (final item in suggestions.take(limit)) _suggestion(c, item),
         if (suggestions.length > limit)
           TextButton(
             onPressed: () => setState(() => limit += 3),

@@ -11,7 +11,15 @@ import '../../planner/domain/plan_controller.dart';
 import 'catalog.dart';
 
 class Session extends ChangeNotifier {
-  Session(this.registry, this.now, this.random, this.onFailure);
+  Session(
+    this.registry,
+    this.now,
+    this.random,
+    this.onFailure, {
+    this.essayProfile = _localProfile,
+  });
+  static String _localProfile() => 'local';
+  final String Function() essayProfile;
   final ActionRegistry registry;
   late final planner = PlanController(registry, notifyListeners);
   @override
@@ -230,7 +238,9 @@ class Essay {
 }
 
 class Room {
-  Room({required this.minutes, this.deadline});
+  Room({required this.minutes, this.deadline, this.id = '', this.profile});
+  final String id;
+  final String? profile;
   final int minutes;
   final DateTime? deadline;
   Essay? essay;

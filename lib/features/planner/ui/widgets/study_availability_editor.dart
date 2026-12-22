@@ -1,3 +1,6 @@
+import '../../../../app/layout/breakpoints.dart';
+import '../../../../app/widgets/app_dialog.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/availability.dart';
@@ -29,7 +32,7 @@ Future<bool> confirmStudyAvailability(
       if (minutes >= highDailyAvailabilityMinutes) availabilityWeekdays[day],
   ];
   if (longDays.isEmpty) return true;
-  return await showDialog<bool>(
+  return await showAppDialog<bool>(
         context: context,
         animationStyle: MediaQuery.disableAnimationsOf(context)
             ? AnimationStyle.noAnimation
@@ -118,7 +121,7 @@ class _StudyAvailabilityEditorState extends State<StudyAvailabilityEditor> {
     }
     final suggested = detailed.where(studyDurationOptions.contains).firstOrNull;
     final minutes = suggested ?? 45;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
@@ -153,6 +156,28 @@ class _StudyAvailabilityEditorState extends State<StudyAvailabilityEditor> {
   Widget build(BuildContext context) {
     final simple = _simple;
     final detailed = simple == null ? _detailed : null;
+    Widget dailyField(int day, TextEditingController field) => Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextField(
+        controller: field,
+        keyboardType: TextInputType.number,
+        textInputAction: day == DateTime.daysPerWeek - 1
+            ? TextInputAction.done
+            : TextInputAction.next,
+        decoration: InputDecoration(
+          labelText: availabilityWeekdays[day],
+          suffixText: 'min',
+          errorText: widget.showErrors && detailed![day] == null
+              ? 'Digite um número inteiro de 0 a $maximumDailyAvailabilityMinutes.'
+              : null,
+          errorMaxLines: 3,
+        ),
+        onChanged: (_) {
+          setState(() {});
+          widget.onChanged(_detailed);
+        },
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -233,29 +258,24 @@ class _StudyAvailabilityEditorState extends State<StudyAvailabilityEditor> {
             },
           ),
           if (!_paused)
-            for (final (day, field) in _fields.indexed)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: TextField(
-                  controller: field,
-                  keyboardType: TextInputType.number,
-                  textInputAction: day == DateTime.daysPerWeek - 1
-                      ? TextInputAction.done
-                      : TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: availabilityWeekdays[day],
-                    suffixText: 'min',
-                    errorText: widget.showErrors && detailed![day] == null
-                        ? 'Digite um número inteiro de 0 a $maximumDailyAvailabilityMinutes.'
-                        : null,
-                    errorMaxLines: 3,
-                  ),
-                  onChanged: (_) {
-                    setState(() {});
-                    widget.onChanged(_detailed);
-                  },
-                ),
-              ),
+            if (isDesktop(context))
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final width = constraints.maxWidth >= 360
+                      ? (constraints.maxWidth - 12) / 2
+                      : constraints.maxWidth;
+                  return Wrap(
+                    spacing: 12,
+                    children: [
+                      for (final (day, field) in _fields.indexed)
+                        SizedBox(width: width, child: dailyField(day, field)),
+                    ],
+                  );
+                },
+              )
+            else
+              for (final (day, field) in _fields.indexed)
+                dailyField(day, field),
         ],
       ],
     );

@@ -1,38 +1,62 @@
 part of 'screens.dart';
 
-void _workshop(BuildContext c) => c.page('Oficina de redação', (c) {
-  final s = c.s;
-  return c.list([
-    c.panel([
-      c.panelHint('Prática individual'),
-      c.label('Escreva do zero'),
-      const Text('Leia os textos de apoio antes de iniciar o relógio.'),
-      gap,
-      c.action(
-        s.solo == null ? 'Sortear tema' : 'Retomar redação',
-        () => c.push(_EssayView(s.startEssay())),
-        icon: Icons.arrow_forward,
-      ),
-    ], color: c.colors.primaryContainer),
-    c.line(
-      Icons.edit_outlined,
-      'Complete o texto',
-      'Desenvolva um argumento · 1 parágrafo',
-      tap: () => c.push(const _Complete()),
-    ),
-    rule,
-    c.label('Em grupo'),
-    c.action('Abrir Salas para acessar ou agendar', () {
-      final router = GoRouter.of(c);
-      Navigator.pop(c);
-      router.go('/salas');
-    }, soft: true),
-    gap,
-    c.hint(
-      'Temas reais trazem a prova de origem; os outros foram escritos para treino. O tempo e a foto da redação somem ao fechar o app.',
-    ),
-  ]);
-});
+void _workshop(BuildContext c) => c.push(
+  Builder(
+    builder: (c) {
+      final s = c.s;
+      return _practicePage(
+        c,
+        'Oficina de redação',
+        [
+          c.panel([
+            c.panelHint('Prática individual'),
+            c.label('Escreva do zero'),
+            const Text('Leia os textos de apoio antes de iniciar o relógio.'),
+            gap,
+            if (isDesktop(c))
+              const _DesktopWorkshopAction()
+            else
+              c.action(
+                s.solo == null ? 'Sortear tema' : 'Retomar redação',
+                () => c.push(_EssayView(s.startEssay())),
+                icon: Icons.arrow_forward,
+              ),
+          ], color: c.colors.primaryContainer),
+          c.line(
+            Icons.edit_outlined,
+            'Complete o texto',
+            'Desenvolva um argumento · 1 parágrafo',
+            tap: () => c.push(const _Complete()),
+          ),
+        ],
+        [
+          if (isDesktop(c)) ...[
+            Icon(Icons.edit_note_outlined, size: 48, color: c.colors.primary),
+            c.label('Da tese ao argumento'),
+            const Text(
+              'Mostre uma consequência, dê um exemplo e conecte os dois à sua tese.',
+            ),
+            gap,
+          ] else
+            rule,
+          c.label('Em grupo'),
+          c.action('Abrir Salas para acessar ou agendar', () {
+            final router = GoRouter.of(c);
+            Navigator.pop(c);
+            router.go('/salas');
+          }, soft: true),
+          gap,
+          c.hint(
+            isDesktop(c)
+                ? 'Temas reais trazem a prova de origem; os outros foram escritos para treino. O rascunho e o arquivo ficam somente neste dispositivo.'
+                : 'Temas reais trazem a prova de origem; os outros foram escritos para treino. O tempo e a foto da redação somem ao fechar o app.',
+          ),
+        ],
+        safeArea: true,
+      );
+    },
+  ),
+);
 
 class _Complete extends StatefulWidget {
   const _Complete();
@@ -47,9 +71,10 @@ class _CompleteState extends State<_Complete> {
   Widget build(BuildContext context) {
     final c = context;
     draft ??= c.s.text('draft');
-    return Scaffold(
-      appBar: AppBar(title: const Text('Complete o texto')),
-      body: c.list([
+    return _practicePage(
+      c,
+      'Complete o texto',
+      [
         c.hint('Desenvolvimento · inclusão digital'),
         c.heading('Da tese ao argumento'),
         c.panel([
@@ -77,6 +102,8 @@ class _CompleteState extends State<_Complete> {
           c.s.update({'draft': draft});
           c.message('Rascunho salvo neste aparelho.');
         }),
+      ],
+      [
         c.label('Revise seu argumento'),
         for (final (i, t) in [
           'Expliquei uma consequência',
@@ -103,7 +130,7 @@ class _CompleteState extends State<_Complete> {
             ),
           ],
         ),
-      ]),
+      ],
     );
   }
 }
@@ -135,6 +162,13 @@ class _EssayViewState extends State<_EssayView> {
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktop(context)) {
+      return _DesktopEssay(
+        essay: e,
+        room: widget.room,
+        onRedraw: (next) => setState(() => e = next),
+      );
+    }
     final c = context,
         s = c.s,
         now = s.now(),
@@ -156,120 +190,119 @@ class _EssayViewState extends State<_EssayView> {
       }
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(solo ? 'Redação individual' : 'Redação em sala'),
+    final timer = c.panel([
+      c.hint(
+        e.saved
+            ? 'Foto guardada'
+            : latePhoto && !solo
+            ? 'Entrega da foto'
+            : 'Tempo de escrita',
       ),
-      body: c.list([
-        c.panel([
-          c.hint(
-            e.saved
-                ? 'Foto guardada'
-                : latePhoto && !solo
-                ? 'Entrega da foto'
-                : 'Tempo de escrita',
-          ),
-          c.heading(
-            e.saved
-                ? 'Privada'
-                : closed || solo && latePhoto
-                ? 'Encerrado'
-                : _clock(left),
-          ),
-          if (solo && e.end == null)
-            c.action(
-              'Iniciar tempo',
-              () => setState(() => e.start(s.now())),
-              icon: Icons.timer_outlined,
-            ),
-        ], color: c.colors.primaryContainer),
-        c.hint(solo ? 'Tema sorteado' : 'Tema da turma'),
-        c.label(topic['t']),
-        if (topic['prova'] case final String exam)
-          c.hint('Tema real · ${topic['banca']} · $exam'),
-        const Text(
-          'Produza no papel um texto dissertativo-argumentativo de 20 a 30 linhas.',
-        ),
-        if (topic['comando'] case final String command) ...[
-          gap,
-          Text(command, style: c.tt.bodyLarge),
-        ],
-        gap,
-        for (final text in texts)
-          c.panel([
-            Text(text['h'], style: c.tt.titleMedium),
-            gap,
-            Text(text['p']),
-          ]),
-        const SizedBox(height: 12),
-        c.label('Foto da folha'),
-        if (e.image != null) Image.memory(e.image!, height: 240),
-        if (!e.saved && !closed) ...[
-          c.line(
-            Icons.photo_camera_outlined,
-            'Fotografar',
-            'Usar câmera',
-            tap: () => attach(ImageSource.camera),
-          ),
-          c.line(
-            Icons.photo_library_outlined,
-            'Anexar foto',
-            'Escolher da galeria',
-            tap: () => attach(ImageSource.gallery),
-          ),
-          if (!solo) ...[
-            c.hint(
-              'Até 5 minutos após a escrita, respeitando o prazo da sala. A foto não é enviada.',
-            ),
-            gap,
-            c.action(
-              'Guardar para a sala',
-              e.image == null
-                  ? null
-                  : () {
-                      if (!e.expired(s.now())) s.change(() => e.saved = true);
-                    },
-            ),
-          ],
-        ],
-        gap,
-        c.hint(
-          'A foto é descartada ao encerrar o aplicativo. Para revisão externa, copie o texto e anexe a imagem manualmente, sem dados pessoais.',
-        ),
-        gap,
+      c.heading(
+        e.saved
+            ? 'Privada'
+            : closed || solo && latePhoto
+            ? 'Encerrado'
+            : _clock(left),
+      ),
+      if (solo && e.end == null)
         c.action(
-          'Copiar prompt de correção',
-          () async {
-            await Clipboard.setData(ClipboardData(text: prompt));
-            if (c.mounted) c.message('Prompt copiado.');
-          },
-          soft: true,
-          icon: Icons.copy,
+          'Iniciar tempo',
+          () => setState(() => e.start(s.now())),
+          icon: Icons.timer_outlined,
         ),
-        if (solo)
-          TextButton(
-            onPressed: () async {
-              if (!await _confirm(
-                c,
-                'Sortear outro tema?',
-                'O tempo e a foto desta proposta serão descartados.',
-              )) {
-                return;
-              }
-              if (!mounted) return;
-              final next = Essay(
-                (e.topic + 1 + s.random.nextInt(entries('TEMAS').length - 1)) %
-                    entries('TEMAS').length,
-                60,
-              );
-              s.change(() {
-                e = next;
-                s.solo = next;
-              });
-            },
-            child: const Text('Sortear outro tema'),
+    ], color: c.colors.primaryContainer);
+    final reading = <Widget>[
+      c.hint(solo ? 'Tema sorteado' : 'Tema da turma'),
+      c.label(topic['t']),
+      if (topic['prova'] case final String exam)
+        c.hint('Tema real · ${topic['banca']} · $exam'),
+      const Text(
+        'Produza no papel um texto dissertativo-argumentativo de 20 a 30 linhas.',
+      ),
+      if (topic['comando'] case final String command) ...[
+        gap,
+        Text(command, style: c.tt.bodyLarge),
+      ],
+      gap,
+      for (final text in texts)
+        c.panel([
+          Text(text['h'], style: c.tt.titleMedium),
+          gap,
+          Text(text['p']),
+        ]),
+    ];
+    final photo = <Widget>[
+      const SizedBox(height: 12),
+      c.label('Foto da folha'),
+      if (e.image != null) Image.memory(e.image!, height: 240),
+      if (!e.saved && !closed) ...[
+        c.line(
+          Icons.photo_camera_outlined,
+          'Fotografar',
+          'Usar câmera',
+          tap: () => attach(ImageSource.camera),
+        ),
+        c.line(
+          Icons.photo_library_outlined,
+          'Anexar foto',
+          'Escolher da galeria',
+          tap: () => attach(ImageSource.gallery),
+        ),
+        if (!solo) ...[
+          c.hint(
+            'Até 5 minutos após a escrita, respeitando o prazo da sala. A foto não é enviada.',
           ),
-      ]),
-    );
+          gap,
+          c.action(
+            'Guardar para a sala',
+            e.image == null
+                ? null
+                : () {
+                    if (!e.expired(s.now())) s.change(() => e.saved = true);
+                  },
+          ),
+        ],
+      ],
+      gap,
+      c.hint(
+        'A foto é descartada ao encerrar o aplicativo. Para revisão externa, copie o texto e anexe a imagem manualmente, sem dados pessoais.',
+      ),
+      gap,
+      c.action(
+        'Copiar prompt de correção',
+        () async {
+          await Clipboard.setData(ClipboardData(text: prompt));
+          if (c.mounted) c.message('Prompt copiado.');
+        },
+        soft: true,
+        icon: Icons.copy,
+      ),
+      if (solo)
+        TextButton(
+          onPressed: () async {
+            if (!await _confirm(
+              c,
+              'Sortear outro tema?',
+              'O tempo e a foto desta proposta serão descartados.',
+            )) {
+              return;
+            }
+            if (!mounted) return;
+            final next = Essay(
+              (e.topic + 1 + s.random.nextInt(entries('TEMAS').length - 1)) %
+                  entries('TEMAS').length,
+              60,
+            );
+            s.change(() {
+              e = next;
+              s.solo = next;
+            });
+          },
+          child: const Text('Sortear outro tema'),
+        ),
+    ];
+    final title = solo ? 'Redação individual' : 'Redação em sala';
+    return _practicePage(c, title, [timer, ...reading], photo);
   }
 }

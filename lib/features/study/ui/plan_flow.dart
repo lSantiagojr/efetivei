@@ -91,6 +91,18 @@ Future<void> _startNextBlock(BuildContext c, StudyCalendarBlock block) async {
   }
 }
 
+int _completedMinutes(BuildContext c, List<StudyCalendarBlock> items) =>
+    items.fold<int>(
+      0,
+      (n, b) =>
+          n +
+          (b.state == CalendarBlockState.completed
+              ? b.minutes
+              : trailSessions(b)
+                    .take(_finishedSessions(c, b))
+                    .fold(0, (sum, min) => sum + min)),
+    );
+
 class _TodayPlan extends StatelessWidget {
   const _TodayPlan(this.dayStudy, {required this.next, required this.onReturn});
   final DayStudy dayStudy;
@@ -109,23 +121,32 @@ class _TodayPlan extends StatelessWidget {
         : 0;
     final next = this.next;
     final total = items.fold<int>(0, (n, b) => n + b.minutes);
-    final done = items.fold<int>(
-      0,
-      (n, b) =>
-          n +
-          (b.state == CalendarBlockState.completed
-              ? b.minutes
-              : trailSessions(b)
-                    .take(_finishedSessions(c, b))
-                    .fold(0, (sum, min) => sum + min)),
-    );
+    final done = _completedMinutes(c, items);
     final active = planner.hasWindow(today);
     final showAvailability = availability >= highDailyAvailabilityMinutes;
     final summary = [
       if (showAvailability) '${_span(availability)} disponíveis',
       if (total > 0) '${_span(done)} de ${_span(total)} concluídos',
     ].join(' · ');
-    return Column(
+    final desktop = isDesktop(c);
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text('Seu dia', style: c.tt.titleLarge)),
+            TextButton(
+              onPressed: () => GoRouter.of(c).go('/plano'),
+              child: const Text('Ver plano'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        _HomeWeek(today: today),
+        gap,
+      ],
+    );
+    final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!active || planner.failed) ...[
@@ -138,7 +159,16 @@ class _TodayPlan extends StatelessWidget {
           gap,
           if (planner.failed)
             const Text('Não consegui abrir seu plano. Vamos tentar de novo?'),
-          const _PlanControl(),
+          if (isDesktop(c) && plan == null && !planner.failed) ...[
+            c.hint('Escolha os dias de estudo e quanto tempo tem em cada um.'),
+            gap,
+            c.action(
+              'Montar minha semana',
+              () => GoRouter.of(c).go('/plano'),
+              icon: Icons.calendar_month_outlined,
+            ),
+          ] else
+            const _PlanControl(),
         ] else ...[
           c.hint(
             next != null
@@ -160,25 +190,46 @@ class _TodayPlan extends StatelessWidget {
           ],
           if (dayStudy.missingReview) ...[gap, c.hint(_nothingToReview)],
           if (summary.isNotEmpty) ...[gap, c.hint(summary)],
+          if (isDesktop(c) && items.isNotEmpty)
+            c.hint(
+              '${items.where((b) => b.state == CalendarBlockState.completed).length} de ${items.length} blocos',
+            ),
           if (total > 0) ...[
             const SizedBox(height: 8),
             SmoothProgress(done / total, label: 'Plano de hoje'),
             const SizedBox(height: 8),
             _Trail(items, next: next, onReturn: onReturn),
           ],
-          TextButton(
-            onPressed: () => GoRouter.of(c).go('/plano'),
-            child: const Text('Abrir cronograma'),
-          ),
+          if (!desktop)
+            TextButton(
+              onPressed: () => GoRouter.of(c).go('/plano'),
+              child: const Text('Abrir cronograma'),
+            ),
         ],
       ],
+    );
+    if (!desktop) return body;
+    // No desktop o cartão estica até o fim do cartão ao lado: a semana fica
+    // no topo e a ação desce para a base.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [header, body],
     );
   }
 }
 
 class _PlanControl extends StatelessWidget {
-  const _PlanControl({this.onSaved});
+  const _PlanControl({
+    this.onSaved,
+    this.initialMinutes,
+    this.label,
+    this.enabled = true,
+  });
   final VoidCallback? onSaved;
+  final List<int>? initialMinutes;
+  final String? label;
+  final bool enabled;
   @override
   Widget build(BuildContext c) {
     final goal = GoalScope.of(c).goal, planner = c.s.planner;
@@ -199,60 +250,64 @@ class _PlanControl extends StatelessWidget {
     }
     final active = old != null && covers(old, today);
     return c.action(
-      active
-          ? 'Ajustar semana'
-          : old == null
-          ? 'Criar cronograma'
-          : 'Planejar próxima semana',
-      () async {
-        final revision = planner.revision;
-        final previous = old?.routine;
-        PlanRoutine? draft = previous == null
-            ? null
-            : (
-                profile: previous.profile,
-                fixedWeekdays: previous.fixedWeekdays,
-                reviewOnly: active && previous.reviewOnly,
-              );
-        while (c.mounted && revision == planner.revision) {
-          final routine = await c.push<PlanRoutine>(
-            PlanSetupScreen(
-              subjects: {
-                for (final id in goal.levels.keys)
-                  id: GoalScope.of(c).subjectName(id),
-              },
-              initial: draft,
-            ),
-          );
-          if (!c.mounted || routine == null) return;
-          final inventory = await planner.inventory(goal);
-          if (!c.mounted) return;
-          if (inventory == null) {
-            c.message('Não foi possível ler o acervo. Tente novamente.');
-            return;
-          }
-          final proposal = buildPlan(
-            goal: goal,
-            routine: routine,
-            now: c.s.now(),
-            inventory: inventory,
-            previous: old,
-            history: planner.allBlocks,
-          );
-          if (await _preview(
-                c,
-                goal,
-                proposal.plan,
-                revision,
-                issues: proposal.issues,
-              ) &&
-              c.mounted) {
-            onSaved?.call();
-            return;
-          }
-          draft = routine;
-        }
-      },
+      label ??
+          (active
+              ? 'Ajustar semana'
+              : old == null
+              ? 'Criar cronograma'
+              : 'Planejar próxima semana'),
+      !enabled
+          ? null
+          : () async {
+              final revision = planner.revision;
+              final previous = old?.routine;
+              PlanRoutine? draft = previous == null
+                  ? null
+                  : (
+                      profile: previous.profile,
+                      fixedWeekdays: previous.fixedWeekdays,
+                      reviewOnly: active && previous.reviewOnly,
+                    );
+              while (c.mounted && revision == planner.revision) {
+                final routine = await c.push<PlanRoutine>(
+                  PlanSetupScreen(
+                    subjects: {
+                      for (final id in goal.levels.keys)
+                        id: GoalScope.of(c).subjectName(id),
+                    },
+                    initial: draft,
+                    initialMinutes: draft == null ? initialMinutes : null,
+                  ),
+                );
+                if (!c.mounted || routine == null) return;
+                final inventory = await planner.inventory(goal);
+                if (!c.mounted) return;
+                if (inventory == null) {
+                  c.message('Não foi possível ler o acervo. Tente novamente.');
+                  return;
+                }
+                final proposal = buildPlan(
+                  goal: goal,
+                  routine: routine,
+                  now: c.s.now(),
+                  inventory: inventory,
+                  previous: old,
+                  history: planner.allBlocks,
+                );
+                if (await _preview(
+                      c,
+                      goal,
+                      proposal.plan,
+                      revision,
+                      issues: proposal.issues,
+                    ) &&
+                    c.mounted) {
+                  onSaved?.call();
+                  return;
+                }
+                draft = routine;
+              }
+            },
       icon: Icons.calendar_month_outlined,
       soft: active,
     );
@@ -288,77 +343,83 @@ Future<bool> _preview(
         i.kind == CalendarIssueKind.overlappingReservations,
   );
   final ok = await c.push<bool>(
-    Scaffold(
-      appBar: AppBar(title: const Text('Prévia da semana')),
-      body: SafeArea(
-        child: Builder(
-          builder: (ctx) => ctx.list([
-            ctx.label('${_date(days.first)} a ${_date(days.last)}'),
-            if (notice != null) ctx.label(notice),
-            if (issues.any((i) => i.kind == CalendarIssueKind.emergency))
-              ctx.hint(emergencyMessage),
-            for (final issue in issues.where(
-              (i) => i.kind == CalendarIssueKind.contentDeficit,
-            ))
-              ctx.hint(feasibilityMessage(issue.minutes!, issue.available!)),
-            for (final warning in {
-              for (final issue in issues)
-                if (issue.kind == CalendarIssueKind.unmetGoal) ?issue.topic,
-            })
-              ctx.hint(warning),
-            if (missing.isNotEmpty)
-              ctx.hint('Sem questões no acervo para ${missing.join(", ")}.'),
-            if (uncovered.isNotEmpty)
-              ctx.hint(
-                'Podem não caber antes da reta final: ${uncovered.join(", ")}.',
-              ),
-            if (issues.any((i) => i.kind == CalendarIssueKind.dailyCap))
-              ctx.hint(dailyCapMessage),
-            if (issues.any((i) => i.kind == CalendarIssueKind.fewEssayThemes))
-              ctx.hint(
-                'Há poucos temas de redação: alguns vão se repetir antes da prova.',
-              ),
-            if (conflict)
-              ctx.hint(
-                'Há reservas que ultrapassam o tempo disponível. Blocos fixados e concluídos serão preservados.',
-              ),
-            if (plan.routine.reviewOnly)
-              ctx.hint(
-                'Só revisão nesta semana. Sem material para revisar, o tempo fica livre.',
-              ),
-            if (plan.blocks.isEmpty)
-              ctx.hint('A semana ficará sem atividades.'),
-            gap,
-            for (final date in days)
-              ctx.panel([
-                Text(
-                  '${weekdays[date.weekday - 1]} · ${_date(date)}',
-                  style: ctx.tt.titleMedium,
-                ),
-                if (!plan.blocks.any((b) => b.date == date))
-                  ctx.hint('Sem blocos'),
-                for (final block in plan.blocks.where(
-                  (b) => b.date == date,
-                )) ...[
-                  gap,
-                  Text(_blockTitle(ctx, block)),
-                  ctx.hint(_summary(block)),
-                ],
-              ]),
-          ]),
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Builder(
-            builder: (ctx) => ctx.action(
-              'Aplicar cronograma',
-              () => Navigator.pop(ctx, true),
+    PlanPreviewScreen(
+      content: (ctx) {
+        final warnings = <Widget>[
+          ctx.label('${_date(days.first)} a ${_date(days.last)}'),
+          if (notice != null) ctx.label(notice),
+          if (issues.any((i) => i.kind == CalendarIssueKind.emergency))
+            ctx.hint(emergencyMessage),
+          for (final issue in issues.where(
+            (i) => i.kind == CalendarIssueKind.contentDeficit,
+          ))
+            ctx.hint(feasibilityMessage(issue.minutes!, issue.available!)),
+          for (final warning in {
+            for (final issue in issues)
+              if (issue.kind == CalendarIssueKind.unmetGoal) ?issue.topic,
+          })
+            ctx.hint(warning),
+          if (missing.isNotEmpty)
+            ctx.hint('Sem questões no acervo para ${missing.join(", ")}.'),
+          if (uncovered.isNotEmpty)
+            ctx.hint(
+              'Podem não caber antes da reta final: ${uncovered.join(", ")}.',
             ),
-          ),
-        ),
-      ),
+          if (issues.any((i) => i.kind == CalendarIssueKind.dailyCap))
+            ctx.hint(dailyCapMessage),
+          if (issues.any((i) => i.kind == CalendarIssueKind.fewEssayThemes))
+            ctx.hint(
+              'Há poucos temas de redação: alguns vão se repetir antes da prova.',
+            ),
+          if (conflict)
+            ctx.hint(
+              'Há reservas que ultrapassam o tempo disponível. Blocos fixados e concluídos serão preservados.',
+            ),
+          if (plan.routine.reviewOnly)
+            ctx.hint(
+              'Só revisão nesta semana. Sem material para revisar, o tempo fica livre.',
+            ),
+          if (plan.blocks.isEmpty) ctx.hint('A semana ficará sem atividades.'),
+          gap,
+        ];
+        final cards = <Widget>[
+          for (final date in days)
+            ctx.panel([
+              Text(
+                '${weekdays[date.weekday - 1]} · ${_date(date)}',
+                style: ctx.tt.titleMedium,
+              ),
+              if (!plan.blocks.any((b) => b.date == date))
+                ctx.hint('Sem blocos'),
+              for (final block in plan.blocks.where((b) => b.date == date)) ...[
+                gap,
+                Text(_blockTitle(ctx, block)),
+                ctx.hint(_summary(block)),
+              ],
+            ]),
+        ];
+        if (!isDesktop(ctx)) return ctx.list([...warnings, ...cards]);
+        return ListView(
+          children: [
+            ...warnings,
+            for (var i = 0; i < cards.length; i += 2)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: cards[i]),
+                  const SizedBox(width: RitmoTokens.sectionGap),
+                  Expanded(
+                    child: i + 1 < cards.length
+                        ? cards[i + 1]
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+          ],
+        );
+      },
+      footer: (ctx) =>
+          ctx.action('Aplicar cronograma', () => Navigator.pop(ctx, true)),
     ),
   );
   if (ok != true || !c.mounted) return false;
@@ -579,7 +640,8 @@ Future<void> _openMock(
   final root = Navigator.of(c, rootNavigator: true).context;
   MockSession? done;
   Future<bool>? completing;
-  await root.push<void>(
+  await DesktopNavigation.push<void>(
+    c,
     MockHubScreen(
       planBlock: block == null ? null : _mockBlockKey(block),
       minutes: block?.minutes,
@@ -661,7 +723,7 @@ Future<void> _offerReplan(BuildContext c) async {
           !planDay(now).isBefore(planDay(goal.examDate!)))) {
     return;
   }
-  final yes = await showDialog<bool>(
+  final yes = await showAppDialog<bool>(
     context: c,
     builder: (ctx) => AlertDialog(
       title: const Text('Ajustar os próximos dias?'),
@@ -711,7 +773,7 @@ Future<void> _blockActions(BuildContext c, StudyCalendarBlock b) async {
       plan.blocks.contains(b) && b.state != CalendarBlockState.completed;
   final fixed = b.state == CalendarBlockState.fixed;
   final last = plan.startDate.add(const Duration(days: 6));
-  final choice = await showModalBottomSheet<String>(
+  final choice = await showAppBottomSheet<String>(
     context: c,
     useRootNavigator: true,
     isScrollControlled: true,
@@ -774,7 +836,7 @@ Future<void> _blockActions(BuildContext c, StudyCalendarBlock b) async {
       )
         if (!d.isBefore(today)) d,
     ];
-    final destination = await showModalBottomSheet<DateTime>(
+    final destination = await showAppBottomSheet<DateTime>(
       context: c,
       useRootNavigator: true,
       builder: (ctx) => SafeArea(
@@ -951,4 +1013,68 @@ Future<bool> _exchangePlan(BuildContext c) async {
     }
   }
   return false;
+}
+
+class _HomeWeek extends StatelessWidget {
+  const _HomeWeek({required this.today});
+  final DateTime today;
+  @override
+  Widget build(BuildContext c) {
+    final monday = today.subtract(Duration(days: today.weekday - 1));
+    return Row(
+      children: [
+        for (final (index, name) in [
+          'Seg',
+          'Ter',
+          'Qua',
+          'Qui',
+          'Sex',
+          'Sáb',
+          'Dom',
+        ].indexed)
+          Expanded(
+            child: Builder(
+              builder: (context) {
+                final date = monday.add(Duration(days: index));
+                final selected = DateUtils.isSameDay(date, today);
+                final planned = c.s.planner.onDay(date).isNotEmpty;
+                return Semantics(
+                  label: MaterialLocalizations.of(c).formatFullDate(date),
+                  selected: selected,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: selected ? c.colors.primaryContainer : null,
+                      borderRadius: BorderRadius.circular(
+                        RitmoTokens.actionRadius,
+                      ),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Column(
+                      children: [
+                        Text(
+                          name,
+                          style: c.tt.bodySmall,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text('${date.day}', style: c.tt.titleSmall),
+                        const SizedBox(height: 4),
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: planned ? c.colors.primary : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
 }

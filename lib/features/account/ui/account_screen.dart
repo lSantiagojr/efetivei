@@ -1,3 +1,11 @@
+import '../../../app/layout/breakpoints.dart';
+import '../../../app/layout/desktop_page.dart';
+import '../../../app/layout/desktop_split.dart';
+import '../../study/ui/screens.dart'
+    show DesktopProfilePanel, DesktopStudyShortcuts, StudyScope;
+import '../../goal/ui/goal_scope.dart';
+import '../../../app/widgets/app_dialog.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/ritmo_tokens.dart';
@@ -125,7 +133,7 @@ class _AccountScreenState extends State<_AccountForm> {
     final user = account.socialUserId;
     final materials = widget.materials;
     if (user == null || materials == null) return;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
         scrollable: true,
@@ -158,7 +166,7 @@ class _AccountScreenState extends State<_AccountForm> {
           error: RuleError(code: MaterialActions.publicLinks),
         )
         when mounted) {
-      final proceed = await showDialog<bool>(
+      final proceed = await showAppDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
           scrollable: true,
@@ -203,11 +211,15 @@ class _AccountScreenState extends State<_AccountForm> {
         ? account as ManagedAccount
         : null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Minha conta')),
+      appBar: isDesktop(context)
+          ? null
+          : AppBar(title: const Text('Minha conta')),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
+            constraints: BoxConstraints(
+              maxWidth: isDesktop(context) ? double.infinity : 480,
+            ),
             child: Builder(
               builder: (context) {
                 Widget button(String title, LoginStep step) => FilledButton(
@@ -216,6 +228,170 @@ class _AccountScreenState extends State<_AccountForm> {
                       : () => submit(account, step),
                   child: Text(title),
                 );
+                final children = <Widget>[
+                  AppPanel(
+                    margin: EdgeInsets.zero,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (widget.currentEmail != null)
+                          _Identity(
+                            name: account?.name,
+                            email: widget.currentEmail!,
+                            photoUrl: account?.photoUrl,
+                          )
+                        else
+                          Text(
+                            'Estude sem conta',
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                        const SizedBox(height: 12),
+                        Text(
+                          widget.sync == null
+                              ? 'Seu progresso fica neste dispositivo.'
+                              : 'Seus estudos ficam neste dispositivo. Você pode ativar a sincronização com seu Drive.',
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: isDesktop(context) ? 10 : 24),
+                  if ((!isDesktop(context) || widget.currentEmail != null) &&
+                      widget.sync != null) ...[
+                    SyncPanel(widget.sync!, disabled: busy),
+                    SizedBox(height: isDesktop(context) ? 10 : 24),
+                  ],
+                  if (account == null)
+                    const Text(
+                      'Esta versão está em modo local. O login ainda não está disponível.',
+                    )
+                  else if (widget.currentEmail != null) ...[
+                    if (managed?.socialUserId != null) ...[
+                      AppPanel(
+                        margin: EdgeInsets.zero,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              'Google Drive',
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              managed!.driveAuthorization.connected
+                                  ? 'Conectado para guardar PDFs.'
+                                  : 'Guarde seus PDFs na pasta Efetivei do seu Drive.',
+                            ),
+                            const SizedBox(height: 12),
+                            FilledButton(
+                              onPressed: busy
+                                  ? null
+                                  : () => _drive(managed.driveAuthorization),
+                              child: Text(
+                                managed.driveAuthorization.connected
+                                    ? 'Desconectar Drive'
+                                    : 'Conectar Drive',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        onPressed: busy
+                            ? null
+                            : () => submit(account, LoginStep.logout),
+                        child: const Text('Sair neste dispositivo'),
+                      ),
+                      TextButton(
+                        onPressed: busy ? null : () => _delete(managed),
+                        child: const Text('Excluir conta'),
+                      ),
+                    ] else
+                      button('Sair neste dispositivo', LoginStep.logout),
+                  ] else ...[
+                    if (!account.googleEnabled && !account.codeEnabled)
+                      const Text(
+                        'O login está em configuração. Você já pode estudar neste dispositivo.',
+                      ),
+                    if (account.googleEnabled)
+                      button('Continuar com Google', LoginStep.google),
+                    if (account.codeEnabled) ...[
+                      if (account.googleEnabled) const SizedBox(height: 24),
+                      TextField(
+                        controller: email,
+                        enabled: !busy && !sent,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: const InputDecoration(labelText: 'E-mail'),
+                      ),
+                      if (sent) ...[
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: code,
+                          enabled: !busy,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Código',
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      if (sent) ...[
+                        button('Confirmar código', LoginStep.verify),
+                        TextButton(
+                          onPressed: busy
+                              ? null
+                              : () => setState(() {
+                                  sent = false;
+                                  code.clear();
+                                  info = null;
+                                }),
+                          child: const Text('Voltar ao e-mail'),
+                        ),
+                      ] else
+                        button('Receber código', LoginStep.send),
+                    ],
+                  ],
+                  if (busy) ...[
+                    const SizedBox(height: 8),
+                    const LinearProgressIndicator(),
+                  ],
+                  if (info != null) ...[
+                    const SizedBox(height: 8),
+                    Semantics(liveRegion: true, child: Text(info!)),
+                  ],
+                ];
+                if (isDesktop(context)) {
+                  final profile =
+                      context
+                              .dependOnInheritedWidgetOfExactType<
+                                StudyScope
+                              >() !=
+                          null &&
+                      context.dependOnInheritedWidgetOfExactType<GoalScope>() !=
+                          null;
+                  return DesktopPage(
+                    title: 'Minha conta',
+                    body: ListView(
+                      children: [
+                        DesktopSplit(
+                          leading: !profile
+                              ? children.first
+                              : const DesktopProfilePanel(),
+                          trailing: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: !profile
+                                ? children.skip(1).toList()
+                                : [
+                                    ...children,
+                                    const SizedBox(height: 10),
+                                    const DesktopStudyShortcuts(),
+                                  ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(
                     RitmoTokens.pageInset,
@@ -223,139 +399,7 @@ class _AccountScreenState extends State<_AccountForm> {
                     RitmoTokens.pageInset,
                     24,
                   ),
-                  children: [
-                    AppPanel(
-                      margin: EdgeInsets.zero,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (widget.currentEmail != null)
-                            _Identity(
-                              name: account?.name,
-                              email: widget.currentEmail!,
-                              photoUrl: account?.photoUrl,
-                            )
-                          else
-                            Text(
-                              'Estude sem conta',
-                              style: Theme.of(context).textTheme.headlineSmall,
-                            ),
-                          const SizedBox(height: 12),
-                          Text(
-                            widget.sync == null
-                                ? 'Seu progresso fica neste dispositivo.'
-                                : 'Seus estudos ficam neste dispositivo. Você pode ativar a sincronização com seu Drive.',
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    if (widget.sync case final sync?) ...[
-                      SyncPanel(sync, disabled: busy),
-                      const SizedBox(height: 24),
-                    ],
-                    if (account == null)
-                      const Text(
-                        'Esta versão está em modo local. O login ainda não está disponível.',
-                      )
-                    else if (widget.currentEmail != null) ...[
-                      if (managed?.socialUserId != null) ...[
-                        AppPanel(
-                          margin: EdgeInsets.zero,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                'Google Drive',
-                                style: Theme.of(context).textTheme.titleLarge,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                managed!.driveAuthorization.connected
-                                    ? 'Conectado para guardar PDFs.'
-                                    : 'Guarde seus PDFs na pasta Efetivei do seu Drive.',
-                              ),
-                              const SizedBox(height: 12),
-                              FilledButton(
-                                onPressed: busy
-                                    ? null
-                                    : () => _drive(managed.driveAuthorization),
-                                child: Text(
-                                  managed.driveAuthorization.connected
-                                      ? 'Desconectar Drive'
-                                      : 'Conectar Drive',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        OutlinedButton(
-                          onPressed: busy
-                              ? null
-                              : () => submit(account, LoginStep.logout),
-                          child: const Text('Sair neste dispositivo'),
-                        ),
-                        TextButton(
-                          onPressed: busy ? null : () => _delete(managed),
-                          child: const Text('Excluir conta'),
-                        ),
-                      ] else
-                        button('Sair neste dispositivo', LoginStep.logout),
-                    ] else ...[
-                      if (!account.googleEnabled && !account.codeEnabled)
-                        const Text(
-                          'O login está em configuração. Você já pode estudar neste dispositivo.',
-                        ),
-                      if (account.googleEnabled)
-                        button('Continuar com Google', LoginStep.google),
-                      if (account.codeEnabled) ...[
-                        if (account.googleEnabled) const SizedBox(height: 24),
-                        TextField(
-                          controller: email,
-                          enabled: !busy && !sent,
-                          keyboardType: TextInputType.emailAddress,
-                          decoration: const InputDecoration(
-                            labelText: 'E-mail',
-                          ),
-                        ),
-                        if (sent) ...[
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: code,
-                            enabled: !busy,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'Código',
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 12),
-                        if (sent) ...[
-                          button('Confirmar código', LoginStep.verify),
-                          TextButton(
-                            onPressed: busy
-                                ? null
-                                : () => setState(() {
-                                    sent = false;
-                                    code.clear();
-                                    info = null;
-                                  }),
-                            child: const Text('Voltar ao e-mail'),
-                          ),
-                        ] else
-                          button('Receber código', LoginStep.send),
-                      ],
-                    ],
-                    if (busy) ...[
-                      const SizedBox(height: 8),
-                      const LinearProgressIndicator(),
-                    ],
-                    if (info != null) ...[
-                      const SizedBox(height: 8),
-                      Semantics(liveRegion: true, child: Text(info!)),
-                    ],
-                  ],
+                  children: children,
                 );
               },
             ),
@@ -395,4 +439,30 @@ class _Identity extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Página dos ajustes acessada pelo perfil no desktop.
+class AccountDesktopPage extends StatelessWidget {
+  const AccountDesktopPage({
+    super.key,
+    required this.title,
+    required this.builder,
+    required this.side,
+  });
+  final String title;
+  final WidgetBuilder builder, side;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: DesktopPage(
+      title: title,
+      body: ListView(
+        children: [
+          DesktopSplit(
+            leading: Builder(builder: builder),
+            trailing: Builder(builder: side),
+          ),
+        ],
+      ),
+    ),
+  );
 }

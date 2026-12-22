@@ -1,3 +1,5 @@
+import '../../../app/widgets/app_dialog.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/goal.dart';
@@ -18,6 +20,14 @@ Future<void> openGoalForm(BuildContext context, {bool startWithPdf = false}) {
   );
 }
 
+/// Reabre o fluxo de boas-vindas a partir dos ajustes.
+Future<void> openFirstAccess(BuildContext context) {
+  final nav = Navigator.of(context, rootNavigator: true);
+  return nav.push<void>(
+    MaterialPageRoute<void>(builder: (_) => OnboardingScreen(onDone: nav.pop)),
+  );
+}
+
 /// Antes de uma ferramenta que depende do objetivo, avisa o que falta.
 ///
 /// O usuário pode preencher agora ou seguir com o modo "Geral". Retorna
@@ -34,7 +44,7 @@ Future<bool> ensureGoal(
   final list = names.length == 1
       ? names.first
       : '${names.sublist(0, names.length - 1).join(', ')} e ${names.last}';
-  final fill = await showModalBottomSheet<bool>(
+  final fill = await showAppBottomSheet<bool>(
     context: context,
     showDragHandle: true,
     builder: (c) => SafeArea(

@@ -1,3 +1,6 @@
+import '../../../app/layout/breakpoints.dart';
+import '../../../app/widgets/app_dialog.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -538,7 +541,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
 
   Future<void> _addSubject() async {
     newSubject.clear();
-    final typed = await showDialog<String>(
+    final typed = await showAppDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Nova matéria'),
@@ -603,10 +606,21 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 620),
+              constraints: BoxConstraints(
+                maxWidth: isDesktop(context) ? 760 : 620,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (isDesktop(context))
+                    Padding(
+                      padding: const EdgeInsets.all(RitmoTokens.sectionGap),
+                      child: Text(
+                        widget.editing ? 'Meu objetivo' : 'Primeiro acesso',
+                        textAlign: TextAlign.center,
+                        style: text.headlineMedium,
+                      ),
+                    ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 4, 8, 0),
                     child: Row(

@@ -17,9 +17,10 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <script src="gis_loader.js"></script>
   <meta name="theme-color" content="#261d81">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Estudos para concursos">
+  <meta name="description" content="Planeje seus estudos, pratique questões e acompanhe seu progresso, mesmo offline.">
 
   <!--
     Uncomment the tag below to lay the app out underneath the parts of the
@@ -42,7 +43,7 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>Efetivei</title>
+  <title>Efetivei – Estudos para concursos</title>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
@@ -54,6 +55,25 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    async function startApp() {
+      const appVersion = {{flutter_service_worker_version}};
+      if ('serviceWorker' in navigator && appVersion !== null) {
+        const service = navigator.serviceWorker;
+        const workerUrl = new URL('sw.js', document.baseURI);
+        try {
+          // O SW em espera assume depois que as abas da versão anterior fecharem.
+          service.register(workerUrl).catch(error => console.warn('Service worker:', error));
+        } catch (error) {
+          console.warn('Service worker:', error);
+        }
+      }
+      const bootstrap = document.createElement('script');
+      bootstrap.src = 'flutter_bootstrap.js';
+      bootstrap.async = true;
+      document.body.appendChild(bootstrap);
+    }
+    startApp();
+  </script>
 </body>
 </html>
