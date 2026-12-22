@@ -24,7 +24,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(DesktopPage), findsOneWidget);
     expect(find.text('Prévia'), findsOneWidget);
-    expect(find.text('Alternativa marcada'), findsOneWidget);
+    expect(find.text('Prévia · Alternativa marcada'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   for (final width in [400.0, 1024.0, 1366.0, 1920.0]) {

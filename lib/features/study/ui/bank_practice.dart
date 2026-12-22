@@ -26,6 +26,7 @@ class BankPracticeScreen extends StatefulWidget {
 
 class _BankPracticeState extends State<BankPracticeScreen> {
   PracticeQueue? _queue;
+  String? historySubject;
   ContentSelection? _selection;
   bool _loading = false, _failed = false, _playing = false;
   PracticeFilter _filter = PracticeFilter.all;
@@ -261,7 +262,6 @@ class _BankPracticeState extends State<BankPracticeScreen> {
 
   Widget _historyPage(BuildContext context, PracticeQueue q) {
     final bank = q.snapshot;
-    String? historySubject;
     Widget historyList(String? subject) {
       final attempts = bank.attempts
           .where(

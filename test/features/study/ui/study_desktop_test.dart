@@ -38,24 +38,40 @@ void main() {
       for (final height in [768.0, 900.0, 1080.0]) Size(width, height),
   ]) {
     final width = size.width;
-    for (final populated in [false, true]) {
+    for (final scenario in [
+      'new',
+      'populated',
+      if (width == 1366 && size.height == 768) ...[
+        'goalOnly',
+        'oldPlan',
+        'cardsOnly',
+        'recentActivity',
+      ],
+    ]) {
+      final populated = scenario == 'populated';
+      final hasGoal =
+          populated || scenario == 'goalOnly' || scenario == 'oldPlan';
+      final hasPlan = populated || scenario == 'oldPlan';
+      final firstRound = scenario == 'new';
       testWidgets(
-        'Hoje e Plano em ${size.width}x${size.height}, com cronograma: $populated',
+        'Hoje e Plano em ${size.width}x${size.height}, cenário: $scenario',
         (tester) async {
           tester.view.devicePixelRatio = 1;
           tester.view.physicalSize = size;
           addTearDown(tester.view.reset);
           final now = DateTime(2026, 12, 21);
-          final goal = populated
+          final goal = hasGoal
               ? const Goal(
                   id: 'g',
                   exam: 'Concurso',
                   levels: {'pt': SubjectLevel.medium},
                 )
               : null;
+          final startDate = planDay(now)
+              .subtract(Duration(days: scenario == 'oldPlan' ? 14 : 0));
           final plan = SavedPlan(
             goalId: 'g',
-            startDate: planDay(now),
+            startDate: startDate,
             routine: (
               profile: StudyProfile(dailyMinutes: List.filled(7, 60)),
               fixedWeekdays: const {},
@@ -63,7 +79,7 @@ void main() {
             ),
             blocks: [
               StudyCalendarBlock(
-                date: planDay(now),
+                date: startDate,
                 startMinute: 0,
                 minutes: 25,
                 subjectKey: 'pt',
@@ -78,7 +94,8 @@ void main() {
               AppAction<Goal, PlanHistory>(
                 name: 'plan.read',
                 validate: (_) => [],
-                execute: (_) => ActionSuccess((windows: [plan], revision: 0)),
+                execute: (_) =>
+                    ActionSuccess((windows: [if (hasPlan) plan], revision: 0)),
               ),
             )
             ..register(
@@ -91,6 +108,16 @@ void main() {
           final goals = GoalController(registry, _Goals(goal));
           await goals.load();
           final session = Session(registry, () => now, Random(1), () {});
+          if (scenario == 'cardsOnly') {
+            session.restore(null, '{"cards": 1}', null);
+          }
+          if (scenario == 'recentActivity') {
+            session.restore(
+              null,
+              '{"activityV1":[{"id":"a","kind":"freeStudy","at":"2026-12-20T10:00:00","subject":"pt","seconds":1800}]}',
+              null,
+            );
+          }
           await session.planner.load(goal);
           Future<void> open(StudyTab tab) async {
             await tester.pumpWidget(
@@ -132,12 +159,15 @@ void main() {
           if (width >= 960) {
             expect(
               find.text('Vamos começar com cinco questões?'),
-              populated ? findsNothing : findsOneWidget,
+              firstRound ? findsOneWidget : findsNothing,
             );
             expect(
               find.text('Montar minha semana'),
-              populated ? findsNothing : findsOneWidget,
+              hasPlan ? findsNothing : findsOneWidget,
             );
+            if (scenario == 'oldPlan') {
+              expect(find.text('Planejar próxima semana'), findsOneWidget);
+            }
             double bottom(String label) => tester
                 .getBottomRight(
                   find
@@ -151,7 +181,7 @@ void main() {
             expect(
               max(bottom('Quero me testar'), bottom('Estudar com a turma')),
               closeTo(
-                bottom(populated ? 'Concurso' : 'Definir meu objetivo'),
+                bottom(hasGoal ? 'Concurso' : 'Definir meu objetivo'),
                 16,
               ),
             );
@@ -167,7 +197,15 @@ void main() {
           await open(StudyTab.plano);
           expect(find.text('Plano'), findsOneWidget);
           expect(find.text('Mensal'), findsOneWidget);
-          if (width >= 960) {
+          if (width >= 960 && !hasPlan) {
+            expect(
+              tester.getBottomLeft(find.text('Mensal')).dy,
+              lessThan(
+                tester.getTopLeft(find.text('Escolha seus dias de estudo')).dy,
+              ),
+            );
+          }
+          if (width >= 960 && scenario != 'oldPlan') {
             expect(
               tester
                   .getTopLeft(
@@ -189,7 +227,7 @@ void main() {
                 );
             expect(horizontal, isEmpty);
           }
-          if (width >= 960 && !populated) {
+          if (width >= 960 && !hasPlan) {
             final confirmation = find.widgetWithText(
               FilledButton,
               'Conferir cronograma',
@@ -199,7 +237,7 @@ void main() {
             await tester.pumpAndSettle();
             expect(
               tester.widget<FilledButton>(confirmation).onPressed,
-              isNotNull,
+              hasGoal ? isNotNull : isNull,
             );
             expect(find.text('30 min · 1 dia de estudo'), findsOneWidget);
           }

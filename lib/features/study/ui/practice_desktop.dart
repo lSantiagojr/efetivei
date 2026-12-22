@@ -144,34 +144,14 @@ class _PracticeDesktopState extends State<_PracticeDesktop> {
             ),
           ),
           SizedBox(height: spacing),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _PracticeDesktopTile(
-                    icon: Icons.history,
-                    tone: 4,
-                    title: 'Histórico de respostas',
-                    subtitle: first
-                        ? 'Suas tentativas ficam aqui'
-                        : 'Consultar tentativas no banco',
-                    onTap: () =>
-                        c.push(const BankPracticeScreen(historyOnly: true)),
-                  ),
-                ),
-                SizedBox(width: spacing),
-                const Expanded(
-                  child: _PracticeDesktopTile(
-                    icon: Icons.content_paste_outlined,
-                    tone: 0,
-                    title: 'Trazer do assistente',
-                    subtitle: 'Importação de flashcards e questões ainda indisponível',
-                    onTap: null,
-                  ),
-                ),
-              ],
-            ),
+          _PracticeDesktopTile(
+            icon: Icons.history,
+            tone: 4,
+            title: 'Histórico de respostas',
+            subtitle: first
+                ? 'Suas tentativas ficam aqui'
+                : 'Consultar tentativas no banco',
+            onTap: () => c.push(const BankPracticeScreen(historyOnly: true)),
           ),
           if (MediaQuery.sizeOf(c).height >= 900) ...[
             SizedBox(height: spacing),

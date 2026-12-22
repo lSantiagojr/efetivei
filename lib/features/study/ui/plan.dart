@@ -294,6 +294,7 @@ class _PlanState extends State<_Plan> {
       return c.list([
         const SizedBox(height: 8),
         Text('Plano', style: c.tt.headlineMedium),
+        modes,
         const SizedBox(height: 24),
         _StudyDesktopSplit(
           equalHeight: true,
@@ -394,7 +395,6 @@ class _PlanState extends State<_Plan> {
                 ]),
               ),
               const _GoalCard(),
-              modes,
             ],
           ),
           trailing: c.panel([
@@ -467,10 +467,7 @@ class _PlanState extends State<_Plan> {
             if (goal == null || goal.levels.isEmpty)
               c.hint('Defina seu objetivo e as matérias para gerar os blocos.'),
             if (goal == null || goal.levels.isEmpty)
-              c.action(
-                'Conferir cronograma',
-                valid ? () => openGoalForm(c) : null,
-              )
+              c.action('Conferir cronograma', null)
             else
               _PlanControl(
                 initialMinutes: minutes,
@@ -488,6 +485,7 @@ class _PlanState extends State<_Plan> {
       return c.list([
         const SizedBox(height: 8),
         Text('Plano', style: c.tt.headlineMedium),
+        modes,
         const SizedBox(height: 24),
         _StudyDesktopSplit(
           equalHeight: true,
@@ -499,8 +497,6 @@ class _PlanState extends State<_Plan> {
                   onPressed: () => setState(() => _showCalendar = false),
                   child: const Text('Montar minha semana'),
                 ),
-              modes,
-              gap,
               Expanded(child: calendar),
               back,
               gap,

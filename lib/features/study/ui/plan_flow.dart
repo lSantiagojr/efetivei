@@ -154,7 +154,7 @@ class _TodayPlan extends StatelessWidget {
           gap,
           if (planner.failed)
             const Text('Não consegui abrir seu plano. Vamos tentar de novo?'),
-          if (isDesktop(c) && !planner.failed) ...[
+          if (isDesktop(c) && plan == null && !planner.failed) ...[
             c.hint('Escolha os dias de estudo e quanto tempo tem em cada um.'),
             gap,
             c.action(

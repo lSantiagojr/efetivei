@@ -161,7 +161,7 @@ void main() {
             ),
             findsOneWidget,
           );
-          expect(find.text('Trazer do assistente'), findsOneWidget);
+          expect(find.text('Trazer do assistente'), findsNothing);
           if (height >= 900) expect(find.text('Treino rápido'), findsOneWidget);
         } else {
           expect(find.text('Seu primeiro treino'), findsNothing);

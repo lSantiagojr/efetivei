@@ -153,6 +153,127 @@ class _StatsScreenState extends State<StatsScreen> {
     Widget retry() =>
         TextButton(onPressed: _load, child: const Text('Tentar novamente'));
     final desktop = isDesktop(context);
+    final data = report;
+    final groups = <({String? title, List<Widget> children})>[
+      if (data != null) ...[
+        (
+          title: data.suggestions.isNotEmpty && data.subjects.isNotEmpty
+              ? 'Próximo treino'
+              : null,
+          children: <Widget>[
+            if (data.subjects.isEmpty) ...[
+              note(
+                'Escolha as matérias do seu objetivo para receber sugestões.',
+              ),
+              ActionButton(
+                onPressed: () => _visit(openGoalForm(context)),
+                child: const Text('Definir objetivo'),
+              ),
+              TextButton(
+                onPressed: _practice,
+                child: const Text('Abrir treino'),
+              ),
+            ] else if (data.suggestions.isNotEmpty) ...[
+              note(
+                'Prioridade pelo nível informado e pelos acertos sem chute.',
+              ),
+              for (final (index, subject) in data.suggestions.indexed)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: OptionTile(
+                    leading: IconBadge(
+                      index == 0
+                          ? Icons.flag_outlined
+                          : Icons.play_arrow_rounded,
+                      color: colors.primary,
+                      solid: index == 0,
+                      size: 36,
+                    ),
+                    onTap: () => _practice(subject.practiceKey),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Treinar ${subject.name}', style: text.titleSmall),
+                        note(
+                          subject.score.total == 0
+                              ? 'Primeiro treino'
+                              : subject.score.accuracy == null
+                              ? 'Complete 10 respostas'
+                              : 'Acertos sem chute: ${subject.score.confidentCorrect} de ${subject.score.total}',
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ] else ...[
+              note('Ainda não há questões para estas matérias.'),
+              TextButton(
+                onPressed: () => _visit(openGoalForm(context)),
+                child: const Text('Ajustar matérias'),
+              ),
+            ],
+          ],
+        ),
+        if (data.subjects.isNotEmpty)
+          (
+            title: 'Matérias do objetivo',
+            children: <Widget>[
+              _Group([
+                for (final s in data.subjects.values)
+                  _Result(
+                    s.name,
+                    s.score,
+                    subject: true,
+                    available: s.available,
+                  ),
+              ]),
+            ],
+          ),
+        if (data.overall.total > 0) ...[
+          (
+            title: 'Evolução semanal',
+            children: <Widget>[
+              _Group([
+                for (final week in data.weeks.entries)
+                  _Result(
+                    week.key == data.weeks.keys.last
+                        ? 'Esta semana'
+                        : 'Semana de ${week.key.day}/${week.key.month}',
+                    week.value,
+                  ),
+              ]),
+            ],
+          ),
+          (
+            title: 'Por modalidade',
+            children: <Widget>[
+              _Group([
+                for (final mode in StudyMode.values)
+                  _Result(switch (mode) {
+                    StudyMode.practice => 'Treino',
+                    StudyMode.mock => 'Simulado',
+                    StudyMode.room => 'Sala',
+                  }, data.modes[mode]!),
+              ]),
+            ],
+          ),
+          (
+            title: 'Tempo médio por resposta',
+            children: <Widget>[
+              if (missingTimes) ...[
+                note('Não foi possível ler os tempos dos simulados.'),
+                retry(),
+              ] else if (data.overall.meanSeconds case final seconds?)
+                Text(
+                  '$seconds s · ${data.overall.timed} com tempo registrado em simulados',
+                )
+              else
+                note('A média aparece após um simulado com tempo registrado.'),
+            ],
+          ),
+        ],
+      ],
+    ];
     final children = <Widget>[
       if (loading && report == null)
         if (Motion.of(context) == Duration.zero)
@@ -170,86 +291,9 @@ class _StatsScreenState extends State<StatsScreen> {
               ? 'Todas as matérias'
               : goal?.title ?? 'Meu objetivo',
         ),
-        if (data.subjects.isEmpty) ...[
-          note('Escolha as matérias do seu objetivo para receber sugestões.'),
-          ActionButton(
-            onPressed: () => _visit(openGoalForm(context)),
-            child: const Text('Definir objetivo'),
-          ),
-          TextButton(onPressed: _practice, child: const Text('Abrir treino')),
-        ] else if (data.suggestions.isNotEmpty) ...[
-          heading('Próximo treino'),
-          note('Prioridade pelo nível informado e pelos acertos sem chute.'),
-          for (final (index, subject) in data.suggestions.indexed)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: OptionTile(
-                leading: IconBadge(
-                  index == 0 ? Icons.flag_outlined : Icons.play_arrow_rounded,
-                  color: colors.primary,
-                  solid: index == 0,
-                  size: 36,
-                ),
-                onTap: () => _practice(subject.practiceKey),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Treinar ${subject.name}', style: text.titleSmall),
-                    note(
-                      subject.score.total == 0
-                          ? 'Primeiro treino'
-                          : subject.score.accuracy == null
-                          ? 'Complete 10 respostas'
-                          : 'Acertos sem chute: ${subject.score.confidentCorrect} de ${subject.score.total}',
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ] else ...[
-          note('Ainda não há questões para estas matérias.'),
-          TextButton(
-            onPressed: () => _visit(openGoalForm(context)),
-            child: const Text('Ajustar matérias'),
-          ),
-        ],
-        if (data.subjects.isNotEmpty) ...[
-          heading('Matérias do objetivo'),
-          _Group([
-            for (final s in data.subjects.values)
-              _Result(s.name, s.score, subject: true, available: s.available),
-          ]),
-        ],
-        if (data.overall.total > 0) ...[
-          heading('Evolução semanal'),
-          _Group([
-            for (final week in data.weeks.entries)
-              _Result(
-                week.key == data.weeks.keys.last
-                    ? 'Esta semana'
-                    : 'Semana de ${week.key.day}/${week.key.month}',
-                week.value,
-              ),
-          ]),
-          heading('Por modalidade'),
-          _Group([
-            for (final mode in StudyMode.values)
-              _Result(switch (mode) {
-                StudyMode.practice => 'Treino',
-                StudyMode.mock => 'Simulado',
-                StudyMode.room => 'Sala',
-              }, data.modes[mode]!),
-          ]),
-          heading('Tempo médio por resposta'),
-          if (missingTimes) ...[
-            note('Não foi possível ler os tempos dos simulados.'),
-            retry(),
-          ] else if (data.overall.meanSeconds case final seconds?)
-            Text(
-              '$seconds s · ${data.overall.timed} com tempo registrado em simulados',
-            )
-          else
-            note('A média aparece após um simulado com tempo registrado.'),
+        for (final group in groups) ...[
+          if (group.title case final title?) heading(title),
+          ...group.children,
         ],
       ],
       ...widget.footer,
@@ -261,7 +305,7 @@ class _StatsScreenState extends State<StatsScreen> {
           title: 'Estatísticas',
           body: data == null || failed
               ? ListView(children: children)
-              : _desktopReport(data, children, heading),
+              : _desktopReport(data, groups, heading),
         ),
       );
     }
@@ -294,20 +338,10 @@ class _StatsScreenState extends State<StatsScreen> {
 
   Widget _desktopReport(
     StudyStats data,
-    List<Widget> children,
+    List<({String? title, List<Widget> children})> groups,
     Widget Function(String) heading,
   ) {
     final empty = data.overall.total == 0;
-    final groups = <List<Widget>>[[]];
-    for (final child
-        in children.skip(2).take(children.length - 2 - widget.footer.length)) {
-      if (child is Padding &&
-          child.child is Semantics &&
-          groups.last.isNotEmpty) {
-        groups.add([]);
-      }
-      groups.last.add(child);
-    }
     final left = <Widget>[
       AppPanel(
         margin: EdgeInsets.zero,
@@ -418,13 +452,10 @@ class _StatsScreenState extends State<StatsScreen> {
         ),
       );
     }
-    right.add(children.first);
+    right.add(_reading(data.reading));
     for (final group in groups) {
-      if (group.isEmpty || (empty && data.subjects.isEmpty)) continue;
-      final first = group.first;
-      final title = first is Padding && first.child is Semantics
-          ? ((first.child as Semantics).child as Text).data
-          : null;
+      if (group.children.isEmpty || (empty && data.subjects.isEmpty)) continue;
+      final title = group.title;
       final destination =
           title == 'Matérias do objetivo' || title == 'Evolução semanal'
           ? left
@@ -434,7 +465,7 @@ class _StatsScreenState extends State<StatsScreen> {
           margin: EdgeInsets.zero,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: group,
+            children: [if (title != null) heading(title), ...group.children],
           ),
         ),
       );

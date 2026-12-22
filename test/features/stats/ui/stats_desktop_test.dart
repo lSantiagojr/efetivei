@@ -40,6 +40,12 @@ void main() {
         scale: 1,
       );
       expect(find.text('Estatísticas'), findsOneWidget);
+      if (width >= 960) {
+        expect(
+          tester.getTopLeft(find.text('Matérias do objetivo')).dx,
+          lessThan(tester.getTopLeft(find.text('Por modalidade')).dx),
+        );
+      }
       expect(
         find.byType(DesktopPage),
         width >= 960 ? findsOneWidget : findsNothing,

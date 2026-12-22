@@ -315,7 +315,9 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                             color: colors.onSecondaryContainer,
                           ),
                           const SizedBox(width: RitmoTokens.columnGap),
-                          const Expanded(child: Text('Alternativa marcada')),
+                          const Expanded(
+                            child: Text('Prévia · Alternativa marcada'),
+                          ),
                         ],
                       ),
                     ),

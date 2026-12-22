@@ -10,8 +10,20 @@ import 'material_layout.dart';
 import 'material_transfer_card.dart';
 
 class AddMaterialScreen extends StatefulWidget {
-  const AddMaterialScreen({super.key, required this.actions});
+  const AddMaterialScreen({super.key, required this.actions, this.initialFile});
+  final XFile? initialFile;
   final MaterialActions actions;
+
+  static Future<XFile?> pickPdf() => openFile(
+    acceptedTypeGroups: const [
+      XTypeGroup(
+        label: 'PDF',
+        extensions: ['pdf'],
+        mimeTypes: ['application/pdf'],
+        uniformTypeIdentifiers: ['com.adobe.pdf'],
+      ),
+    ],
+  );
 
   @override
   State<AddMaterialScreen> createState() => _AddMaterialScreenState();
@@ -31,24 +43,19 @@ class _AddMaterialScreenState extends State<AddMaterialScreen> {
     super.dispose();
   }
 
-  Future<XFile?> _pick() => openFile(
-    acceptedTypeGroups: const [
-      XTypeGroup(
-        label: 'PDF',
-        extensions: ['pdf'],
-        mimeTypes: ['application/pdf'],
-        uniformTypeIdentifiers: ['com.adobe.pdf'],
-      ),
-    ],
-  );
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialFile case final file?) choose(file);
+  }
 
-  Future<void> choose() async {
+  Future<void> choose([XFile? initialFile]) async {
     setState(() {
       busy = true;
       status = null;
     });
     try {
-      final file = await _pick();
+      final file = initialFile ?? await AddMaterialScreen.pickPdf();
       if (file == null || !mounted) return;
       final length = await file.length();
       if (length < 5 ||
@@ -79,7 +86,7 @@ class _AddMaterialScreenState extends State<AddMaterialScreen> {
     });
     try {
       if (id == null) {
-        final file = selectedFile ?? await _pick();
+        final file = selectedFile ?? await AddMaterialScreen.pickPdf();
         if (file == null || !mounted) return;
         if (await file.length() > MaterialActions.maxSize) {
           throw const FormatException();
@@ -163,7 +170,7 @@ class _AddMaterialScreenState extends State<AddMaterialScreen> {
         if (isDesktop(context) && id == null) ...[
           if (selectedFile case final file?) Text(file.name),
           OutlinedButton.icon(
-            onPressed: busy ? null : choose,
+            onPressed: busy ? null : () => choose(),
             icon: const Icon(Icons.upload_file_outlined),
             label: Text(
               selectedFile == null ? 'Escolher PDF' : 'Trocar arquivo',

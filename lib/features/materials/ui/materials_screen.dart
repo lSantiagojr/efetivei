@@ -10,6 +10,7 @@ import '../../../app/widgets/app_panel.dart';
 import '../../../app/widgets/icon_badge.dart';
 import '../../../app/widgets/option_tile.dart';
 import '../domain/material.dart';
+import '../domain/material_actions.dart' show materialMessage;
 import '../../account/ui/account_screen.dart' show AccountScreen;
 import '../../study/ui/screens.dart' show BankPracticeScreen, StudyScope;
 import 'add_material_screen.dart';
@@ -83,9 +84,31 @@ class MaterialsScreen extends ConsumerWidget {
                                     const Text('Escolha um PDF do computador.'),
                                     const SizedBox(height: 12),
                                     FilledButton.icon(
-                                      onPressed: () => open(
-                                        AddMaterialScreen(actions: actions),
-                                      ),
+                                      onPressed: () async {
+                                        try {
+                                          final file =
+                                              await AddMaterialScreen.pickPdf();
+                                          if (file != null && context.mounted) {
+                                            open(
+                                              AddMaterialScreen(
+                                                actions: actions,
+                                                initialFile: file,
+                                              ),
+                                            );
+                                          }
+                                        } on Exception catch (error) {
+                                          if (context.mounted) {
+                                            ScaffoldMessenger.of(context)
+                                                .showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(
+                                                      materialMessage(error),
+                                                    ),
+                                                  ),
+                                                );
+                                          }
+                                        }
+                                      },
                                       icon: const Icon(Icons.add),
                                       label: const Text('Escolher PDF'),
                                     ),

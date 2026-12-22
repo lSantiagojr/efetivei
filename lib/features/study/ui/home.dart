@@ -130,7 +130,16 @@ class _HomeState extends State<_Home> {
     );
     final desktop = isDesktop(c);
     final firstRound =
-        desktop && next == null && bank?.attempts.isEmpty == true;
+        desktop &&
+        bank?.attempts.isEmpty == true &&
+        s.planner.latest == null &&
+        !s.planner.loading &&
+        !s.planner.failed &&
+        GoalScope.of(c).goal == null &&
+        s.minutesToday == 0 &&
+        s.recentActivity.isEmpty &&
+        s.count('cards') == 0 &&
+        s.studyTotals.isEmpty;
     final completed = _completedMinutes(c, dayStudy.blocks);
     final screenSize = MediaQuery.sizeOf(c);
     final desktopCoverHeight = screenSize.height >= 900
@@ -165,7 +174,6 @@ class _HomeState extends State<_Home> {
         'Até cinco questões com tempo total',
         () => _train(timed: true),
       ),
-      rule,
       option(
         Icons.tune,
         'Quero escolher a matéria',
@@ -173,7 +181,6 @@ class _HomeState extends State<_Home> {
         () => _train(pick: true),
         tone: 1,
       ),
-      rule,
       option(
         Icons.assignment_outlined,
         'Quero me testar',
@@ -181,7 +188,6 @@ class _HomeState extends State<_Home> {
         () => _openMock(c),
         tone: 2,
       ),
-      rule,
       option(
         Icons.people_outline,
         'Estudar com a turma',
@@ -339,7 +345,11 @@ class _HomeState extends State<_Home> {
                     ),
                   ),
                 ),
-              if (!desktop && expanded) ...alternatives,
+              if (!desktop && expanded)
+                for (final (index, alternative) in alternatives.indexed) ...[
+                  if (index != 0) rule,
+                  alternative,
+                ],
             ],
           ),
         ),
@@ -369,13 +379,19 @@ class _HomeState extends State<_Home> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    for (var row = 0; row < 2; row++)
+                    for (var start = 0; start < alternatives.length; start += 2)
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(child: alternatives[row * 4]),
-                          const SizedBox(width: 10),
-                          Expanded(child: alternatives[row * 4 + 2]),
+                          for (final (index, tile)
+                              in alternatives.skip(start).take(2).indexed) ...[
+                            if (index != 0) const SizedBox(width: 10),
+                            Expanded(child: tile),
+                          ],
+                          if (start + 1 == alternatives.length) ...[
+                            const SizedBox(width: 10),
+                            const Spacer(),
+                          ],
                         ],
                       ),
                   ],
@@ -385,8 +401,9 @@ class _HomeState extends State<_Home> {
           ),
           trailing: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(child: RiseIn(distance: 12, child: agenda)),
+              RiseIn(distance: 12, child: agenda),
               const _GoalCard(),
             ],
           ),

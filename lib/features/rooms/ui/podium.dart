@@ -100,7 +100,9 @@ class Podium extends StatelessWidget {
                 enabled: desktop,
                 child: DefaultTextStyle(
                   style: theme.textTheme.titleSmall!.copyWith(color: textColor),
+                  textAlign: desktop ? TextAlign.center : null,
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       RiseIn(
                         order: order + 2,
@@ -323,6 +325,7 @@ class _MedalShine extends StatelessWidget {
     final light = RitmoTokens.of(context).onHighlight;
     return ClipRect(
       child: Stack(
+        alignment: Alignment.center,
         children: [
           child,
           Positioned.fill(
@@ -362,14 +365,5 @@ class _MedalShine extends StatelessWidget {
 }
 
 (Color, Color, Color) podiumMetal(BuildContext context, int rank) {
-  final colors = Theme.of(context).colorScheme;
-  final base = switch (rank) {
-    1 => Illustration.tones[6],
-    2 => colors.outline,
-    _ => Illustration.tones[1],
-  };
-  final tint = ColorTween(begin: base, end: Illustration.white);
-  final light = tint.lerp(.72)!;
-  final dark = tint.lerp(.42)!;
-  return (light, dark, Illustration.readableText(base, dark));
+  return Illustration.podiumMetals[rank.clamp(1, 3) - 1];
 }
