@@ -226,7 +226,7 @@ class _ResultState extends State<ResultScreen> {
           ),
         ),
     ]);
-    final details = <Widget>[
+    final actions = <Widget>[
       if (report.weak case final Json weak)
         button(
           "Treinar ${weak['subject_name']}",
@@ -238,36 +238,38 @@ class _ResultState extends State<ResultScreen> {
         ),
       if (widget.round.bank is RoomBank) button('Revanche', rematch),
       button('Rever questões', review),
-      panel([
-        section(context, 'Destaques'),
-        for (final h in report.highlights) Text(h),
-        for (final (key, label) in [
-          ('easiest_subject', 'Mais acertos da turma'),
-          ('hardest_subject', 'Desafio da turma'),
-        ])
-          if (data[key] case final Map s)
-            Text("$label · ${s['subject_name']} (${s['accuracy_pct']}%)"),
-      ]),
-      panel([
-        heading(context, Icons.landscape_outlined, 'Você nesta sala'),
-        CountUp(me['correct'], suffix: ' de $total acertos'),
-        SmoothProgress(
-          total == 0 ? 0 : me['correct'] / total,
-          label: 'Seus acertos',
-        ),
-        Text(detail(me, showGuesses: false)),
-        if (subjects.isNotEmpty) ...[
-          section(context, 'Por matéria'),
-          SubjectReport(subjects.keys.toList(), details: subjects),
-        ],
-        section(context, 'Resumo'),
-        AnswerSummary(
-          wrong: report.mistakes.length,
-          blank: report.review.length - report.mistakes.length,
-          guessed: me['guesses'],
-          guessedCorrect: me['correct_guesses'],
-        ),
-      ]),
+    ];
+    final highlights = panel([
+      section(context, 'Destaques'),
+      for (final h in report.highlights) Text(h),
+      for (final (key, label) in [
+        ('easiest_subject', 'Mais acertos da turma'),
+        ('hardest_subject', 'Desafio da turma'),
+      ])
+        if (data[key] case final Map s)
+          Text("$label · ${s['subject_name']} (${s['accuracy_pct']}%)"),
+    ]);
+    final overview = panel([
+      heading(context, Icons.landscape_outlined, 'Você nesta sala'),
+      CountUp(me['correct'], suffix: ' de $total acertos'),
+      SmoothProgress(
+        total == 0 ? 0 : me['correct'] / total,
+        label: 'Seus acertos',
+      ),
+      Text(detail(me, showGuesses: false)),
+      if (subjects.isNotEmpty) ...[
+        section(context, 'Por matéria'),
+        SubjectReport(subjects.keys.toList(), details: subjects),
+      ],
+      section(context, 'Resumo'),
+      AnswerSummary(
+        wrong: report.mistakes.length,
+        blank: report.review.length - report.mistakes.length,
+        guessed: me['guesses'],
+        guessedCorrect: me['correct_guesses'],
+      ),
+    ]);
+    final reviewPanels = <Widget>[
       panel([
         section(context, 'Para revisar'),
         if (report.review.isEmpty)
@@ -299,11 +301,19 @@ class _ResultState extends State<ResultScreen> {
             socialDesktopPage(
               context,
               'Resultado da sala',
-              [...introduction, ...details],
-              [rankingPanel],
+              [...introduction, highlights, panel(actions)],
+              [rankingPanel, overview],
+              below: reviewPanels,
             )
           else
-            page([...introduction, rankingPanel, ...details]),
+            page([
+              ...introduction,
+              rankingPanel,
+              ...actions,
+              highlights,
+              overview,
+              ...reviewPanels,
+            ]),
           if (report.celebrate) const Positioned.fill(child: Confetti()),
         ],
       ),

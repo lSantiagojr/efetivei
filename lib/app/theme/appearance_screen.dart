@@ -176,7 +176,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              flex: 135,
+              flex: 112,
               child: ListView(
                 children: [
                   _Section(
@@ -281,7 +281,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                 ],
               ),
             ),
-            const SizedBox(width: RitmoTokens.sectionGap),
+            const SizedBox(width: RitmoTokens.columnGap),
             Expanded(
               flex: 100,
               child: SingleChildScrollView(
@@ -304,6 +304,21 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                     ),
                     const SizedBox(height: RitmoTokens.sectionGap),
                     const _Preview(),
+                    const SizedBox(height: RitmoTokens.columnGap),
+                    AppPanel(
+                      margin: EdgeInsets.zero,
+                      color: colors.secondaryContainer,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.check_circle_outline,
+                            color: colors.onSecondaryContainer,
+                          ),
+                          const SizedBox(width: RitmoTokens.columnGap),
+                          const Expanded(child: Text('Alternativa marcada')),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -446,9 +461,10 @@ class _ThemeCard extends StatelessWidget {
       selected: selected,
       button: true,
       child: SizedBox(
-        width: 144,
+        width: 124,
         child: AppPanel(
           margin: EdgeInsets.zero,
+          padding: const EdgeInsets.all(RitmoTokens.columnGap),
           onTap: onTap,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

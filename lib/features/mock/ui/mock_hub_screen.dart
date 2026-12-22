@@ -399,7 +399,24 @@ class _MockHubScreenState extends State<MockHubScreen> {
             children: _setupSummary(theme),
           ),
         ),
-        if (_history.isNotEmpty) ..._historyList(theme),
+        if (_history.isNotEmpty)
+          ..._historyList(theme)
+        else
+          AppPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Histórico de simulados',
+                  style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Seu primeiro simulado concluído aparece aqui com o resultado e a revisão dos erros.',
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

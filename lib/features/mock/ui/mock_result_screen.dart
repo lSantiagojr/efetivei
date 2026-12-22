@@ -226,7 +226,14 @@ class _MockResultScreenState extends State<MockResultScreen> {
                       ),
                       trailing: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: details,
+                        children: [
+                          AppPanel(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: details,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

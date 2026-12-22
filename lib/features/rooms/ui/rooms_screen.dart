@@ -138,10 +138,38 @@ class _HubState extends State<RoomsScreen> {
             ]);
     }
     final desktop = socialDesktop(context);
+    final firstRoom = rooms != null && list.isEmpty && error == null;
+    final friendsLabel = pending == 1
+        ? 'Amigos · 1 pedido'
+        : pending > 1
+        ? 'Amigos · $pending pedidos'
+        : 'Amigos';
+    Future<void> openFriends() async {
+      await showScreen<void>(context, FriendsScreen(widget.api));
+      if (mounted) await reload();
+    }
+
     final introduction = <Widget>[
       panel([
-        heading(context, Icons.landscape_outlined, 'Estudem juntos'),
-        if (desktop) const RoomInviteArt(),
+        heading(
+          context,
+          Icons.landscape_outlined,
+          desktop && firstRoom ? 'Sua primeira sala' : 'Estudem juntos',
+        ),
+        if (desktop && firstRoom)
+          const Text(
+            'Crie uma rodada ou peça a um amigo o código de seis caracteres.',
+          ),
+        if (desktop && !firstRoom)
+          const Row(
+            children: [
+              RoomInviteArt(),
+              SizedBox(width: 12),
+              Expanded(
+                child: Text('Façam a prova no seu ritmo ou avancem juntos.'),
+              ),
+            ],
+          ),
         button('Criar sala', create, primary: true),
         const Text('Já recebeu um código?'),
         TextField(
@@ -151,25 +179,18 @@ class _HubState extends State<RoomsScreen> {
           decoration: InputDecoration(
             labelText: 'Código',
             border: const OutlineInputBorder(),
-            suffixIcon: IconButton(
-              tooltip: 'Entrar na sala',
-              onPressed: () => join(code.text),
-              icon: const Icon(Icons.arrow_forward),
-            ),
+            suffixIcon: desktop
+                ? null
+                : IconButton(
+                    tooltip: 'Entrar na sala',
+                    onPressed: () => join(code.text),
+                    icon: const Icon(Icons.arrow_forward),
+                  ),
           ),
         ),
+        if (desktop) button('Entrar na sala', () => join(code.text)),
       ], color: Theme.of(context).colorScheme.primaryContainer),
-      button(
-        pending == 1
-            ? 'Amigos · 1 pedido'
-            : pending > 1
-            ? 'Amigos · $pending pedidos'
-            : 'Amigos',
-        () async {
-          await showScreen<void>(context, FriendsScreen(widget.api));
-          if (mounted) await reload();
-        },
-      ),
+      if (!desktop || !firstRoom) button(friendsLabel, openFriends),
       if (error != null) ...[
         notice(error!),
         button('Tentar novamente', reload),
@@ -178,9 +199,9 @@ class _HubState extends State<RoomsScreen> {
         const LinearProgressIndicator(semanticsLabel: 'Buscando salas'),
     ];
     List<Widget> groupWidgets(String group) => [
-      const SizedBox(height: 20),
+      if (!desktop) const SizedBox(height: 20),
       section(context, group),
-      const SizedBox(height: 10),
+      if (!desktop) const SizedBox(height: 10),
       if (!list.any((r) => category(r) == group))
         Text(switch (group) {
           'Convites' => 'Nenhum convite pendente.',
@@ -208,6 +229,40 @@ class _HubState extends State<RoomsScreen> {
         ]),
     ];
     final groups = ['Convites', 'Minhas salas', 'Resultados'];
+    if (desktop && firstRoom) {
+      return socialDesktopPage(
+        context,
+        'Salas',
+        [
+          ...introduction,
+          panel([
+            section(context, 'Resultados'),
+            const Text(
+              'Após a primeira rodada, confira o pódio e reveja as questões.',
+            ),
+            button('Atualizar salas', reload),
+          ]),
+        ],
+        [
+          panel([
+            heading(context, Icons.people_outline, 'Convide a turma'),
+            const Text(
+              'Até nove convidados. Adicione seus amigos pelo código.',
+            ),
+            button(friendsLabel, openFriends),
+          ]),
+          panel([
+            section(context, 'Dois jeitos de jogar'),
+            heading(context, Icons.timer_outlined, 'Prova com tempo total'),
+            const Text('Cada pessoa usa o tempo como quiser.'),
+            heading(context, Icons.groups_outlined, 'Anfitrião conduz'),
+            const Text('A turma avança junto, sem relógio.'),
+          ]),
+        ],
+        back: false,
+        subtitle: 'Até 10 pessoas por sala',
+      );
+    }
     if (desktop) {
       return socialDesktopPage(
         context,

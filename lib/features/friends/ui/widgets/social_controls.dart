@@ -3,7 +3,6 @@ import '../../../../app/widgets/press_feedback.dart';
 import '../../../../app/layout/breakpoints.dart';
 import '../../../../app/layout/desktop_navigation.dart';
 import '../../../../app/layout/desktop_page.dart';
-import '../../../../app/layout/desktop_split.dart';
 import '../../../../app/theme/motion.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -24,8 +23,26 @@ Widget section(BuildContext c, String title) => Semantics(
   header: true,
   child: Text(title, style: Theme.of(c).textTheme.titleLarge),
 );
-Widget panel(List<Widget> items, {Color? color}) =>
-    AppPanel(color: color, child: stack(items));
+Widget panel(List<Widget> items, {Color? color}) => Builder(
+  builder: (context) {
+    final desktop = isDesktop(context);
+    final width = MediaQuery.sizeOf(context).width;
+    return AppPanel(
+      color: color,
+      padding: EdgeInsets.all(
+        !desktop
+            ? 16
+            : width >= 1600
+            ? 22
+            : width >= 1200
+            ? 18
+            : 14,
+      ),
+      margin: desktop ? EdgeInsets.zero : const EdgeInsets.only(bottom: 14),
+      child: stack(items),
+    );
+  },
+);
 Widget heading(BuildContext c, IconData icon, String title) => Row(
   children: [
     IconBadge(icon, color: Theme.of(c).colorScheme.primary),
@@ -233,6 +250,7 @@ Widget socialDesktopPage(
   String? subtitle,
   bool independentScroll = false,
   Key? leadingKey,
+  List<Widget> below = const [],
 }) => DesktopPage(
   title: title,
   subtitle: subtitle,
@@ -242,11 +260,11 @@ Widget socialDesktopPage(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              flex: 135,
-              child: ListView(key: leadingKey, children: leading),
+              flex: socialLeadingFlex(context),
+              child: ListView(key: leadingKey, children: [stack(leading)]),
             ),
-            SizedBox(width: desktopPageInset(context) / 2),
-            Expanded(flex: 100, child: ListView(children: trailing)),
+            SizedBox(width: socialColumnGap(context)),
+            Expanded(flex: 100, child: ListView(children: [stack(trailing)])),
           ],
         )
       : ListView(
@@ -254,9 +272,41 @@ Widget socialDesktopPage(
             if (trailing.isEmpty)
               stack(leading)
             else
-              DesktopSplit(leading: stack(leading), trailing: stack(trailing)),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: socialLeadingFlex(context),
+                    child: stack(leading),
+                  ),
+                  SizedBox(width: socialColumnGap(context)),
+                  Expanded(flex: 100, child: stack(trailing)),
+                ],
+              ),
+            if (below.isNotEmpty) ...[
+              SizedBox(height: socialColumnGap(context)),
+              stack(below),
+            ],
           ],
         ),
 );
 
 bool socialDesktop(BuildContext context) => isDesktop(context);
+
+double socialColumnGap(BuildContext context) {
+  final width = MediaQuery.sizeOf(context).width;
+  return width >= 1600
+      ? 16
+      : width >= 1200
+      ? 12
+      : 10;
+}
+
+int socialLeadingFlex(BuildContext context) {
+  final width = MediaQuery.sizeOf(context).width;
+  return width >= 1600
+      ? 116
+      : width >= 1200
+      ? 112
+      : 110;
+}

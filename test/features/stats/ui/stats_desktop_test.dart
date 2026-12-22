@@ -6,6 +6,29 @@ import '../stats_screen_test.dart' show showStats;
 
 void main() {
   for (final width in [400.0, 1024.0, 1366.0, 1920.0]) {
+    testWidgets('Primeiro treino em $width dp', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 768);
+      addTearDown(tester.view.reset);
+      await showStats(
+        tester,
+        count: 0,
+        brightness: Brightness.light,
+        scale: 1,
+        withGoal: false,
+      );
+      expect(
+        find.text('Fazer o primeiro treino'),
+        width >= 960 ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.text('Exemplo de gráfico · sem valores pessoais'),
+        width >= 960 ? findsOneWidget : findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+  for (final width in [400.0, 1024.0, 1366.0, 1920.0]) {
     testWidgets('Estatísticas em $width dp', (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width, 800);

@@ -141,7 +141,9 @@ class _ContentPickerState extends State<ContentPicker> {
     );
     return ExpansionTile(
       key: PageStorageKey((ids.first, query)),
-      initiallyExpanded: query.isNotEmpty,
+      initiallyExpanded:
+          query.isNotEmpty ||
+          (isDesktop(context) && widget.goalSubjects.isEmpty),
       expansionAnimationStyle: animation,
       minTileHeight: 48,
       title: Text(label),
@@ -298,7 +300,9 @@ class _ContentPickerState extends State<ContentPicker> {
         if (other.isNotEmpty)
           ExpansionTile(
             key: PageStorageKey(('other', query)),
-            initiallyExpanded: query.isNotEmpty,
+            initiallyExpanded:
+                query.isNotEmpty ||
+                (isDesktop(context) && widget.goalSubjects.isEmpty),
             expansionAnimationStyle: animation,
             minTileHeight: 48,
             title: const Text('Outras matérias'),
@@ -362,7 +366,7 @@ class _ContentPickerState extends State<ContentPicker> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                flex: 3,
+                flex: 11,
                 child: Column(
                   children: [
                     controls,
@@ -370,9 +374,9 @@ class _ContentPickerState extends State<ContentPicker> {
                   ],
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 12),
               Expanded(
-                flex: 2,
+                flex: 10,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

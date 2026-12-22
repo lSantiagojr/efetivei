@@ -20,6 +20,14 @@ Future<void> openGoalForm(BuildContext context, {bool startWithPdf = false}) {
   );
 }
 
+/// Reabre o fluxo de boas-vindas a partir dos ajustes.
+Future<void> openFirstAccess(BuildContext context) {
+  final nav = Navigator.of(context, rootNavigator: true);
+  return nav.push<void>(
+    MaterialPageRoute<void>(builder: (_) => OnboardingScreen(onDone: nav.pop)),
+  );
+}
+
 /// Antes de uma ferramenta que depende do objetivo, avisa o que falta.
 ///
 /// O usuário pode preencher agora ou seguir com o modo "Geral". Retorna

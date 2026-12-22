@@ -73,6 +73,7 @@ import 'study_scope.dart';
 export 'study_scope.dart';
 part 'home.dart';
 part 'practice.dart';
+part 'practice_desktop.dart';
 part 'bank_practice.dart';
 part 'study_suggestions.dart';
 part 'plan.dart';

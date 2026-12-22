@@ -37,6 +37,16 @@ class _SocialClient extends FakeClient {
   };
 }
 
+class _EmptySocialClient extends _SocialClient {
+  _EmptySocialClient(super.room, super.user);
+
+  @override
+  Future<Object?> request(String rpc, Json args) async => switch (rpc) {
+    'my_rooms' || 'list_friends' => [],
+    _ => super.request(rpc, args),
+  };
+}
+
 void main() {
   for (final width in [400.0, 1024.0, 1366.0, 1920.0]) {
     testWidgets('Salas e amigos em $width dp', (tester) async {
@@ -56,6 +66,7 @@ void main() {
         bool page = true,
         bool shell = false,
       }) async {
+        await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
@@ -89,12 +100,39 @@ void main() {
         find.byKey(const ValueKey('rooms-guest-desktop')),
         desktop ? findsOneWidget : findsNothing,
       );
+      expect(find.byType(Podium), desktop ? findsOneWidget : findsNothing);
+      expect(
+        find.text('Treinar sem conta'),
+        desktop ? findsOneWidget : findsNothing,
+      );
+      if (desktop) {
+        await tester.ensureVisible(find.text('B · à'));
+        await tester.tap(find.text('B · à'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Isso!'), findsOneWidget);
+      }
       await show(
         Scaffold(body: RoomsScreen(api, session, connection)),
         'Salas',
         shell: true,
       );
       expect(find.text('Amigos · 1 pedido'), findsOneWidget);
+      final emptyApi = Social(_EmptySocialClient(room, 'b'), 'b');
+      await tester.pumpWidget(const SizedBox());
+      await show(
+        Scaffold(body: RoomsScreen(emptyApi, session, connection)),
+        'Salas',
+        shell: true,
+      );
+      expect(
+        find.text('Sua primeira sala'),
+        desktop ? findsOneWidget : findsNothing,
+      );
+      expect(find.text('Amigos'), findsOneWidget);
+      await show(FriendsScreen(emptyApi), 'Amigos', shell: true);
+      expect(find.text('Nenhum pedido recebido.'), findsOneWidget);
+      await show(FriendsScreen(null), 'Amigos', shell: true);
+      expect(find.text('Estude em grupo'), findsOneWidget);
       await show(CreateScreen(api, session), 'Criar sala', shell: true);
       await show(FriendsScreen(api), 'Amigos', shell: true);
       expect(find.text('Meu código'), findsOneWidget);
@@ -126,6 +164,32 @@ void main() {
         desktop ? 'Resultado da sala' : 'Resultado',
       );
       await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  for (final width in [1024.0, 1366.0, 1920.0]) {
+    testWidgets('Primeiro uso compacto de salas em $width dp', (tester) async {
+      tester.view.physicalSize = Size(width, 768);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Padding(
+                padding: EdgeInsets.only(left: desktopMenuWidth(context)),
+                child: studyView(StudyTab.salas),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sala de exemplo'), findsOneWidget);
+      expect(find.text('Pódio de exemplo · 10 questões'), findsOneWidget);
+      expect(find.text('Treinar sem conta'), findsOneWidget);
+      expect(find.text('Experimente uma questão da sala'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
   }
 

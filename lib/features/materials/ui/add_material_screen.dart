@@ -2,6 +2,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/widgets/option_tile.dart';
+import '../../../app/layout/breakpoints.dart';
 import '../../../core/actions/actions.dart';
 import '../../../core/drive/drive_client.dart';
 import '../domain/material_actions.dart';
@@ -22,11 +23,53 @@ class _AddMaterialScreenState extends State<AddMaterialScreen> {
   double progress = 0;
   String? status, id, fileName;
   UploadCancellation? cancel;
+  XFile? selectedFile;
 
   @override
   void dispose() {
     cancel?.cancel();
     super.dispose();
+  }
+
+  Future<XFile?> _pick() => openFile(
+    acceptedTypeGroups: const [
+      XTypeGroup(
+        label: 'PDF',
+        extensions: ['pdf'],
+        mimeTypes: ['application/pdf'],
+        uniformTypeIdentifiers: ['com.adobe.pdf'],
+      ),
+    ],
+  );
+
+  Future<void> choose() async {
+    setState(() {
+      busy = true;
+      status = null;
+    });
+    try {
+      final file = await _pick();
+      if (file == null || !mounted) return;
+      final length = await file.length();
+      if (length < 5 ||
+          length > MaterialActions.maxSize ||
+          String.fromCharCodes(
+                await file.openRead(0, 5).expand((bytes) => bytes).toList(),
+              ) !=
+              '%PDF-') {
+        throw const FormatException();
+      }
+      if (mounted) setState(() => selectedFile = file);
+    } on Exception catch (error) {
+      if (mounted) {
+        setState(() {
+          selectedFile = null;
+          status = materialMessage(error);
+        });
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   Future<void> save() async {
@@ -36,16 +79,7 @@ class _AddMaterialScreenState extends State<AddMaterialScreen> {
     });
     try {
       if (id == null) {
-        final file = await openFile(
-          acceptedTypeGroups: const [
-            XTypeGroup(
-              label: 'PDF',
-              extensions: ['pdf'],
-              mimeTypes: ['application/pdf'],
-              uniformTypeIdentifiers: ['com.adobe.pdf'],
-            ),
-          ],
-        );
+        final file = selectedFile ?? await _pick();
         if (file == null || !mounted) return;
         if (await file.length() > MaterialActions.maxSize) {
           throw const FormatException();
@@ -110,7 +144,7 @@ class _AddMaterialScreenState extends State<AddMaterialScreen> {
     canPop: !busy,
     child: MaterialLayout(
       title: 'Adicionar PDF',
-      desktopSplitAt: 3,
+      desktopSplitAt: isDesktop(context) ? 3 : null,
       status: status,
       children: [
         Text('Onde guardar?', style: Theme.of(context).textTheme.titleLarge),
@@ -126,16 +160,26 @@ class _AddMaterialScreenState extends State<AddMaterialScreen> {
           onTap: busy ? null : () => setState(() => drive = false),
           child: const Text('Só neste celular'),
         ),
+        if (isDesktop(context) && id == null) ...[
+          if (selectedFile case final file?) Text(file.name),
+          OutlinedButton.icon(
+            onPressed: busy ? null : choose,
+            icon: const Icon(Icons.upload_file_outlined),
+            label: Text(
+              selectedFile == null ? 'Escolher PDF' : 'Trocar arquivo',
+            ),
+          ),
+        ],
         if (fileName != null) Text(fileName!),
         if (cancel != null)
           MaterialTransferCard(progress: progress, cancel: cancel!.cancel)
-        else
+        else if (!isDesktop(context) || selectedFile != null || id != null)
           FilledButton.icon(
             onPressed: busy ? null : save,
             icon: const Icon(Icons.upload_file_outlined),
             label: Text(
               id == null
-                  ? 'Escolher PDF'
+                  ? (isDesktop(context) ? 'Guardar PDF' : 'Escolher PDF')
                   : drive
                   ? 'Tentar de novo'
                   : 'Guardar neste celular',

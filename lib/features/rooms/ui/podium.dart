@@ -14,13 +14,23 @@ import 'avatar.dart';
 
 class Podium extends StatelessWidget {
   const Podium(this.report, {super.key});
-  final RoomReport report;
+  const Podium.example({super.key}) : report = null;
+  final RoomReport? report;
+
+  static const List<Json> _example = [
+    {'id': 'lia', 'name': 'Lia', 'rank': 1, 'correct': 9},
+    {'id': 'caio', 'name': 'Caio', 'rank': 2, 'correct': 8},
+    {'id': 'bia', 'name': 'Bia', 'rank': 3, 'correct': 7},
+  ];
   @override
   Widget build(BuildContext context) {
     final look = RitmoTokens.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final people = report.podium;
+    final people = report?.podium ?? _example;
+    final ranking = report?.ranking ?? _example;
+    final total = report?.questions.length ?? 10;
+    final ownId = report?.me['id'];
     final desktop = isDesktop(context);
     final highest = people.isEmpty ? 0 : people.last['rank'] as int;
     Widget place(Json p) {
@@ -55,10 +65,10 @@ class Podium extends StatelessWidget {
                   : RoomAvatar(p, radius: rank == 1 ? 32 : 24),
             ),
             Text(
-              '${displayName(p)}${desktop && p['id'] == report.me['id'] ? ' · Você' : ''}',
+              '${displayName(p)}${desktop && p['id'] == ownId ? ' · Você' : ''}',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: desktop && p['id'] == report.me['id']
+                color: desktop && p['id'] == ownId
                     ? podiumMetal(context, 1).$1
                     : look.onHighlight,
                 fontWeight: FontWeight.bold,
@@ -130,7 +140,7 @@ class Podium extends StatelessWidget {
                       CountUp(
                         p['correct'],
                         order: order + 1,
-                        suffix: ' de ${report.questions.length}',
+                        suffix: ' de $total',
                       ),
                     ],
                   ),
@@ -168,7 +178,7 @@ class Podium extends StatelessWidget {
               Semantics(
                 header: true,
                 child: Text(
-                  report.message,
+                  report?.message ?? 'Pódio de exemplo · 10 questões',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleLarge?.copyWith(
                     color: look.onHighlight,
@@ -176,10 +186,10 @@ class Podium extends StatelessWidget {
                 ),
               ),
               if (desktop &&
-                  report.ranking.isNotEmpty &&
-                  report.ranking.where((p) => p['rank'] == 1).length == 1)
+                  ranking.isNotEmpty &&
+                  ranking.where((p) => p['rank'] == 1).length == 1)
                 Text(
-                  '${displayName(report.ranking.first)} venceu esta rodada',
+                  '${displayName(ranking.first)} venceu esta rodada',
                   style: TextStyle(color: look.onHighlight),
                 ),
               const SizedBox(height: 22),

@@ -85,20 +85,10 @@ class _RoomsState extends State<_Rooms> {
     if (desktop) {
       return context.list([
         context.heading('Salas'),
-        Row(
-          key: const ValueKey('rooms-guest-desktop'),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 135,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: invitation,
-              ),
-            ),
-            const SizedBox(width: RitmoTokens.sectionGap),
-            Expanded(flex: 100, child: context.panel(benefits)),
-          ],
+        RoomInvitationDesktop(
+          login: login,
+          practice: () => _tool(context, 0, pick: true),
+          busy: busy,
         ),
       ]);
     }

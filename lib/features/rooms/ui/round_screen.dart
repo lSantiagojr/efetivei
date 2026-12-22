@@ -109,7 +109,13 @@ class _RoundState extends State<RoundScreen> {
     final count = Text('$answered de ${people.length} já responderam');
     if (asking && !round.open) return panel([count]);
     return panel([
-      heading(context, Icons.groups_outlined, 'Participantes'),
+      heading(
+        context,
+        Icons.groups_outlined,
+        socialDesktop(context) && round.state?['phase'] == 'lobby'
+            ? 'Sala de espera'
+            : 'Participantes',
+      ),
       if (asking && round.host) count,
       for (final (i, p) in people.indexed)
         RiseIn(
@@ -770,7 +776,7 @@ class _RoundState extends State<RoundScreen> {
           ? socialDesktopPage(
               context,
               data?['name'] ?? 'Sala',
-              [panel(content)],
+              data?['phase'] == 'lobby' ? content : [panel(content)],
               [
                 if (playing) panel([appTitle, questionMap(visit)]),
                 if (sidebar.isNotEmpty) panel(sidebar),

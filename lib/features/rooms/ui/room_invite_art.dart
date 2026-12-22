@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+export 'room_invitation_desktop.dart';
+
 class RoomInviteArt extends StatelessWidget {
   const RoomInviteArt({super.key});
 

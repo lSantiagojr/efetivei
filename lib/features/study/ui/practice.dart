@@ -52,58 +52,7 @@ class _Practice extends StatelessWidget {
         ),
       ],
     );
-    if (isDesktop(c)) {
-      final groups = [
-        ('Quero praticar', [0, 3, 6]),
-        ('Quero me testar', [1, 4]),
-        ('Quero revisar', [5, 7, 2]),
-      ];
-      return DesktopPage(
-        title: 'Praticar',
-        body: ListView(
-          children: [
-            RiseIn(distance: 12, child: banner),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final (index, group) in groups.indexed) ...[
-                  if (index != 0) SizedBox(width: desktopPageInset(c) / 2),
-                  Expanded(
-                    child: RiseIn(
-                      distance: 12,
-                      order: index,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          c.label(group.$1),
-                          for (final i in group.$2)
-                            _PracticeDesktopTile(
-                              icon: _icons[i],
-                              tone: i,
-                              title: tools[i]['n'],
-                              subtitle: tools[i]['d'],
-                              onTap: () => _tool(c, i),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            rule,
-            gap,
-            c.panel([
-              c.line(
-                Icons.history,
-                'Histórico de respostas',
-                'Consultar tentativas no banco',
-              ),
-            ], tap: () => c.push(const BankPracticeScreen(historyOnly: true))),
-          ],
-        ),
-      );
-    }
+    if (isDesktop(c)) return const _PracticeDesktop();
     return c.list([
       c.heading('Praticar'),
       banner,
@@ -114,70 +63,6 @@ class _Practice extends StatelessWidget {
       c.label('Quero revisar'),
       for (final i in [5, 7, 2]) tile(i),
     ]);
-  }
-}
-
-class _PracticeDesktopTile extends StatefulWidget {
-  const _PracticeDesktopTile({
-    required this.icon,
-    required this.tone,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final int tone;
-  final String title, subtitle;
-  final VoidCallback onTap;
-
-  @override
-  State<_PracticeDesktopTile> createState() => _PracticeDesktopTileState();
-}
-
-class _PracticeDesktopTileState extends State<_PracticeDesktopTile> {
-  bool hovered = false;
-
-  @override
-  Widget build(BuildContext c) {
-    final duration = Motion.of(c, Motion.fast);
-    return MouseRegion(
-      onEnter: (_) => setState(() => hovered = true),
-      onExit: (_) => setState(() => hovered = false),
-      child: AppPanel(
-        onTap: widget.onTap,
-        child: Row(
-          children: [
-            AnimatedRotation(
-              turns: hovered ? -4 / 360 : 0,
-              duration: duration,
-              curve: Motion.curve,
-              child: c.iconBox(widget.icon, widget.tone),
-            ),
-            gapX,
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(widget.title, style: c.tt.titleSmall),
-                  c.hint(widget.subtitle),
-                ],
-              ),
-            ),
-            AnimatedSlide(
-              offset: Offset(hovered ? 3 / 20 : 0, 0),
-              duration: duration,
-              curve: Motion.curve,
-              child: Icon(
-                Icons.chevron_right,
-                size: 20,
-                color: c.colors.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
@@ -206,7 +91,9 @@ Future<void> _tool(BuildContext c, int i, {bool pick = false}) async {
   switch (i) {
     case 0:
       final ids = await _bankSubjects(c);
-      if (c.mounted) c.push(BankPracticeScreen(subjects: ids, pickFirst: pick));
+      if (c.mounted) {
+        await c.push(BankPracticeScreen(subjects: ids, pickFirst: pick));
+      }
     case 1:
       await _openMock(c);
     case 2:
@@ -225,7 +112,7 @@ Future<void> _tool(BuildContext c, int i, {bool pick = false}) async {
       await _openMock(c, initial: MockKind.real);
     case 5:
     case 7:
-      c.push(BankPracticeScreen(mode: i == 5 ? 'errors' : 'favorites'));
+      await c.push(BankPracticeScreen(mode: i == 5 ? 'errors' : 'favorites'));
     case 6:
       c.push(const _Free());
   }
@@ -425,6 +312,7 @@ class _FreeState extends State<_Free> {
           gap,
         ],
         c.panel([
+          if (isDesktop(c)) c.label('Tempo de leitura'),
           gap,
           Text(
             _clock(s.elapsed),
@@ -485,6 +373,8 @@ class _FreeState extends State<_Free> {
         c.hint('A duração fica registrada por matéria nas estatísticas.'),
         if (isDesktop(c)) ...[
           gap,
+          c.label('Material de apoio'),
+          c.hint('Consulte seu PDF durante a leitura.'),
           c.action(
             'Minha biblioteca',
             () => _library(c),
@@ -522,7 +412,14 @@ Widget _practicePage(
       actions: _standaloneBack(c),
       body: ListView(
         children: [
-          DesktopSplit(leading: column(leading), trailing: column(trailing)),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 112, child: column(leading)),
+              const SizedBox(width: 12),
+              Expanded(flex: 100, child: AppPanel(child: column(trailing))),
+            ],
+          ),
         ],
       ),
     ),

@@ -405,7 +405,8 @@ class _CreateState extends State<CreateScreen> {
           ),
       ],
       const SizedBox(height: 16),
-
+    ];
+    final visibility = <Widget>[
       if (!desktop) nameField,
       section(context, 'Visibilidade'),
       pick(
@@ -483,13 +484,13 @@ class _CreateState extends State<CreateScreen> {
           ? socialDesktopPage(
               context,
               'Criar sala',
-              [panel(leading)],
+              [panel(leading), panel(visibility)],
               [
                 ...trailing,
                 if (footer != null) panel([footer]),
               ],
             )
-          : page([...leading, ...trailing]),
+          : page([...leading, ...visibility, ...trailing]),
     );
   }
 }

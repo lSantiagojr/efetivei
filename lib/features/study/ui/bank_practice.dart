@@ -31,6 +31,7 @@ class _BankPracticeState extends State<BankPracticeScreen> {
   PracticeFilter _filter = PracticeFilter.all;
   CorrectionMode _correction = CorrectionMode.immediate;
   int? _quantity = 10, _minutes;
+  int _reviewLimit = 5;
   bool _customQuantity = false;
   String _quantityInput = '';
   final _filters = {
@@ -260,34 +261,45 @@ class _BankPracticeState extends State<BankPracticeScreen> {
 
   Widget _historyPage(BuildContext context, PracticeQueue q) {
     final bank = q.snapshot;
-    final list = ListView.builder(
-      padding: const EdgeInsets.all(RitmoTokens.pageInset),
-      itemCount: bank.attempts.length,
-      itemBuilder: (c, i) {
-        final attempt = bank.attempts[i];
-        final question = bank.byId[attempt.questionId];
-        final date = DateTime.fromMillisecondsSinceEpoch(
-          attempt.answeredMillis,
-        );
-        final correct = attempt.expected == attempt.selected;
-        return c.panel([
-          c.hint(
-            '${MaterialLocalizations.of(c).formatShortDate(date)} · ${TimeOfDay.fromDateTime(date).format(c)}',
-          ),
-          c.label(question?.topic ?? 'Questão arquivada'),
-          if (question != null)
-            Text(
-              displayQuestionPrompt(q.details(question)['prompt']),
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
+    String? historySubject;
+    Widget historyList(String? subject) {
+      final attempts = bank.attempts
+          .where(
+            (a) =>
+                subject == null ||
+                bank.byId[a.questionId]?.subjectKey == subject,
+          )
+          .toList();
+      return ListView.builder(
+        padding: const EdgeInsets.all(RitmoTokens.pageInset),
+        itemCount: attempts.length,
+        itemBuilder: (c, i) {
+          final attempt = attempts[i];
+          final question = bank.byId[attempt.questionId];
+          final date = DateTime.fromMillisecondsSinceEpoch(
+            attempt.answeredMillis,
+          );
+          final correct = attempt.expected == attempt.selected;
+          return c.panel([
+            c.hint(
+              '${MaterialLocalizations.of(c).formatShortDate(date)} · ${TimeOfDay.fromDateTime(date).format(c)}',
             ),
-          gap,
-          Text(
-            '${correct ? 'Acerto' : 'Erro'} · sua resposta ${attempt.selected} · gabarito ${attempt.expected}',
-          ),
-        ]);
-      },
-    );
+            c.label(question?.topic ?? 'Questão arquivada'),
+            if (question != null)
+              Text(
+                displayQuestionPrompt(q.details(question)['prompt']),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
+            gap,
+            Text(
+              '${correct ? 'Acerto' : 'Erro'} · sua resposta ${attempt.selected} · gabarito ${attempt.expected}',
+            ),
+          ]);
+        },
+      );
+    }
+
     return Scaffold(
       appBar: isDesktop(context)
           ? null
@@ -296,23 +308,87 @@ class _BankPracticeState extends State<BankPracticeScreen> {
           ? DesktopPage(
               title: 'Histórico de respostas',
               actions: _standaloneBack(context),
-              body: bank.attempts.isEmpty
-                  ? ListView(
-                      children: [
-                        context.panel([
-                          const Text('Ainda não há respostas.'),
-                          gap,
-                          context.action(
-                            'Abrir banco de questões',
-                            () => context.push(const BankPracticeScreen()),
-                            soft: true,
+              body: StatefulBuilder(
+                builder: (c, update) => Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: bank.attempts.isEmpty
+                          ? c.panel([
+                              c.label('Questões'),
+                              const Text('Ainda não há respostas.'),
+                              gap,
+                              c.hint(
+                                'Seu histórico será preenchido durante os treinos.',
+                              ),
+                            ])
+                          : historyList(historySubject),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 4,
+                      child: c.panel([
+                        c.label('Banco de questões'),
+                        if (bank.attempts.isNotEmpty)
+                          DropdownButtonFormField<String>(
+                            initialValue: historySubject,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Matéria',
+                            ),
+                            items: [
+                              const DropdownMenuItem(
+                                value: null,
+                                child: Text('Todas'),
+                              ),
+                              for (final entry in q.subjects.entries.where(
+                                (e) => bank.attempts.any(
+                                  (a) =>
+                                      bank.byId[a.questionId]?.subjectKey ==
+                                      e.key,
+                                ),
+                              ))
+                                DropdownMenuItem(
+                                  value: entry.key,
+                                  child: Text(entry.value),
+                                ),
+                            ],
+                            onChanged: (value) =>
+                                update(() => historySubject = value),
                           ),
-                        ]),
-                      ],
-                    )
-                  : list,
+                        Text('${bank.attempts.length} respostas registradas'),
+                        if (bank.attempts.isNotEmpty)
+                          c.hint(
+                            '${bank.attempts.where((a) => a.selected == a.expected).length} acertos',
+                          ),
+                        gap,
+                        c.action(
+                          'Abrir banco de questões',
+                          () =>
+                              c.push(const BankPracticeScreen(pickFirst: true)),
+                        ),
+                        gap,
+                        c.action(
+                          'Caderno de erros',
+                          () =>
+                              c.push(const BankPracticeScreen(mode: 'errors')),
+                          soft: true,
+                        ),
+                        c.action(
+                          'Favoritas',
+                          () => c.push(
+                            const BankPracticeScreen(mode: 'favorites'),
+                          ),
+                          soft: true,
+                        ),
+                      ]),
+                    ),
+                  ],
+                ),
+              ),
             )
-          : SafeArea(child: list),
+          : SafeArea(child: historyList(null)),
     );
   }
 
@@ -564,7 +640,32 @@ class _BankPracticeState extends State<BankPracticeScreen> {
           DesktopSplit(
             leading: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: content,
+              children: [
+                c.panel(content),
+                if (widget.mode != 'practice' && pool.isNotEmpty)
+                  c.panel([
+                    c.label('Questões da seleção'),
+                    for (final question in pool.take(_reviewLimit)) ...[
+                      c.line(
+                        widget.mode == 'favorites'
+                            ? Icons.bookmark_border
+                            : Icons.replay,
+                        displayQuestionPrompt(q.details(question)['prompt']),
+                        '${question.subjectLabel} · ${question.topic}',
+                        tap: _playing || !minutesValid
+                            ? null
+                            : () => _play([question], 1),
+                      ),
+                      rule,
+                    ],
+                    if (pool.length > _reviewLimit)
+                      c.action(
+                        'Ver mais questões',
+                        () => setState(() => _reviewLimit += 5),
+                        soft: true,
+                      ),
+                  ]),
+              ],
             ),
             trailing: c.panel([
               ...options,

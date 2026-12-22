@@ -15,9 +15,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _Store implements MaterialStore {
+  _Store({this.empty = false});
+  final bool empty;
   @override
   Stream<List<StudyMaterial>> watch() => Stream.value([
-    for (var i = 1; i <= 3; i++)
+    for (var i = 1; !empty && i <= 3; i++)
       StudyMaterial(id: '$i', title: 'Material $i', size: 20),
   ]);
   @override
@@ -25,6 +27,39 @@ class _Store implements MaterialStore {
 }
 
 void main() {
+  for (final width in [400.0, 1024.0, 1366.0, 1920.0]) {
+    testWidgets('Biblioteca vazia em $width dp', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 768);
+      addTearDown(tester.view.reset);
+      final actions = MaterialActions(
+        _Store(empty: true),
+        RpcMaterialServer(null),
+        DriveClient(
+          MockClient((_) async => throw StateError('sem rede')),
+          const LocalDriveAuthorization(),
+        ),
+        (_) async {},
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [materialActionsProvider.overrideWithValue(actions)],
+          child: const MaterialApp(home: MaterialsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Escolher PDF'),
+        width >= 960 ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.text('Adicionar PDF'),
+        width < 960 ? findsOneWidget : findsNothing,
+      );
+      expect(find.text('Compartilhados comigo'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
   for (final width in [400.0, 1024.0, 1366.0, 1920.0]) {
     testWidgets('Materiais em $width dp', (tester) async {
       tester.view.devicePixelRatio = 1;

@@ -324,15 +324,27 @@ void _edital(BuildContext c) {
     c.push<void>(
       AccountDesktopPage(
         title: 'Meu edital',
-        builder: (c) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [...summary(c), ...subjects(c)],
-        ),
+        builder: (c) => c.panel([
+          ...summary(c),
+          ...subjects(c),
+          gap,
+          c.action(
+            GoalScope.of(c).goal == null
+                ? 'Definir concurso'
+                : 'Trocar concurso',
+            () => openGoalForm(c),
+            soft: true,
+          ),
+        ]),
         side: (c) => c.panel([
           c.heading('Enviar PDF'),
           c.hint('Confira os dados do edital antes de salvar.'),
           gap,
-          upload(c),
+          c.action(
+            'Escolher PDF do edital',
+            () => openGoalForm(c, startWithPdf: true),
+            icon: Icons.upload_file,
+          ),
         ]),
       ),
     );
@@ -427,6 +439,8 @@ class _DesktopProfilePanelState extends State<DesktopProfilePanel> {
               icon: const Icon(Icons.sync),
               label: const Text('Usar nome e foto do Google'),
             ),
+          if (c.account == null)
+            c.hint('Seu nome e sua foto ficam neste dispositivo.'),
           gap,
           c.action('Salvar perfil', () {
             s.profile(name ?? s.name, image);
@@ -453,38 +467,67 @@ class _DesktopProfilePanelState extends State<DesktopProfilePanel> {
           tap: () => _appearance(c),
         ),
         gap,
-        c.panel([
-          c.heading('Seus estudos'),
-          c.hint('Hoje · ${s.minutesToday} min'),
-          c.hint(
-            'Flashcards · ${s.count('remembered')} de ${s.count('cards')} lembrados',
-          ),
-          c.line(
-            Icons.bar_chart,
-            'Estatísticas',
-            'Progresso por matéria',
-            tap: () => _stats(c),
-          ),
-          c.line(
-            Icons.folder_outlined,
-            'Materiais',
-            'Biblioteca em PDF',
-            tap: () => _library(c),
-          ),
-          c.line(
-            Icons.people_outline,
-            'Amigos',
-            'Convites e salas',
-            tap: () => GoRouter.of(c).push('/amigos'),
-          ),
-          c.line(
-            Icons.replay,
-            'Caderno de erros',
-            'Revisar respostas',
-            tap: () => _tool(c, 5),
-          ),
-        ]),
+        TextButton(
+          onPressed: () => openFirstAccess(c),
+          child: const Text('Primeiro acesso'),
+        ),
       ],
     );
+  }
+}
+
+class DesktopStudyShortcuts extends StatelessWidget {
+  const DesktopStudyShortcuts({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context, s = c.s;
+    return c.panel([
+      c.heading('Seus estudos'),
+      if (s.minutesToday > 0) c.hint('Hoje · ${s.minutesToday} min'),
+      if (s.count('cards') > 0)
+        c.hint(
+          'Flashcards · ${s.count('remembered')} de ${s.count('cards')} lembrados',
+        ),
+      if (s.minutesToday == 0 && s.count('cards') == 0)
+        c.hint('Acompanhe seu progresso conforme você estuda.'),
+      gap,
+      for (final row in [
+        [
+          (Icons.bar_chart, 'Estatísticas', () => _stats(c)),
+          (Icons.folder_outlined, 'Materiais', () => _library(c)),
+        ],
+        [
+          (
+            Icons.people_outline,
+            'Amigos',
+            () => GoRouter.of(c).push('/amigos'),
+          ),
+          (Icons.replay, 'Caderno de erros', () => _tool(c, 5)),
+        ],
+      ]) ...[
+        Row(
+          children: [
+            for (final (index, (icon, label, action)) in row.indexed) ...[
+              if (index != 0) gapX,
+              Expanded(
+                child: AppPanel(
+                  margin: EdgeInsets.zero,
+                  padding: const EdgeInsets.all(8),
+                  onTap: action,
+                  child: Column(
+                    children: [
+                      Icon(icon),
+                      Text(label, textAlign: TextAlign.center),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 8),
+      ],
+    ]);
   }
 }

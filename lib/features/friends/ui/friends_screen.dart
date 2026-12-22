@@ -239,10 +239,36 @@ class _FriendsState extends ConsumerState<FriendsScreen> {
         button('Atualizar', busy ? null : refresh),
       ],
     ];
+    final desktopTrailing = widget.social == null
+        ? [
+            panel([
+              heading(context, Icons.people_outline, 'Convide a turma'),
+              const Text(
+                'Com amigos, você pode participar de salas e compartilhar materiais.',
+              ),
+            ]),
+          ]
+        : code == null
+        ? <Widget>[]
+        : <Widget>[
+            panel([
+              section(context, 'Pedidos recebidos'),
+              if (pending.isEmpty) const Text('Nenhum pedido recebido.'),
+              for (final (i, p) in pending.indexed)
+                RiseIn(key: ValueKey(p['id']), order: i, child: person(p)),
+            ]),
+            panel([
+              section(context, 'Meus amigos'),
+              if (friends.isEmpty) const Text('Adicione alguém pelo código.'),
+              for (final (i, p) in friends.indexed)
+                RiseIn(key: ValueKey(p['id']), order: i, child: person(p)),
+              button('Atualizar', busy ? null : refresh),
+            ]),
+          ];
     return Scaffold(
       appBar: desktop ? null : AppBar(title: const Text('Amigos')),
       body: desktop
-          ? socialDesktopPage(context, 'Amigos', leading, trailing)
+          ? socialDesktopPage(context, 'Amigos', leading, desktopTrailing)
           : page([...leading, ...trailing]),
     );
   }

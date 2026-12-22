@@ -126,6 +126,19 @@ class _StudySuggestionsState extends State<StudySuggestions> {
         ],
         if (loading)
           const LinearProgressIndicator()
+        else if (!failed && suggestions.isEmpty && isDesktop(c))
+          c.panel([
+            c.label('Seu próximo treino'),
+            c.hint(
+              'As sugestões aparecem após pelo menos 15 tentativas em 3 dias no mesmo assunto e ferramenta.',
+            ),
+            gap,
+            c.action(
+              'Escolher um treino',
+              () => _tool(c, 0, pick: true),
+              soft: true,
+            ),
+          ])
         else if (!failed && suggestions.isEmpty) ...[
           c.hint(
             'Para sugerir um ajuste, buscamos pelo menos 15 tentativas em 3 dias no mesmo assunto e ferramenta.',

@@ -27,7 +27,15 @@ void _workshop(BuildContext c) => c.push(
           ),
         ],
         [
-          rule,
+          if (isDesktop(c)) ...[
+            Icon(Icons.edit_note_outlined, size: 48, color: c.colors.primary),
+            c.label('Da tese ao argumento'),
+            const Text(
+              'Mostre uma consequência, dê um exemplo e conecte os dois à sua tese.',
+            ),
+            gap,
+          ] else
+            rule,
           c.label('Em grupo'),
           c.action('Abrir Salas para acessar ou agendar', () {
             final router = GoRouter.of(c);

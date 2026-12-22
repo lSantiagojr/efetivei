@@ -1,7 +1,8 @@
 import '../../../app/layout/breakpoints.dart';
 import '../../../app/layout/desktop_page.dart';
 import '../../../app/layout/desktop_split.dart';
-import '../../study/ui/screens.dart' show DesktopProfilePanel, StudyScope;
+import '../../study/ui/screens.dart'
+    show DesktopProfilePanel, DesktopStudyShortcuts, StudyScope;
 import '../../goal/ui/goal_scope.dart';
 import '../../../app/widgets/app_dialog.dart';
 
@@ -253,10 +254,11 @@ class _AccountScreenState extends State<_AccountForm> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  if (widget.sync case final sync?) ...[
-                    SyncPanel(sync, disabled: busy),
-                    const SizedBox(height: 24),
+                  SizedBox(height: isDesktop(context) ? 10 : 24),
+                  if ((!isDesktop(context) || widget.currentEmail != null) &&
+                      widget.sync != null) ...[
+                    SyncPanel(widget.sync!, disabled: busy),
+                    SizedBox(height: isDesktop(context) ? 10 : 24),
                   ],
                   if (account == null)
                     const Text(
@@ -379,7 +381,11 @@ class _AccountScreenState extends State<_AccountForm> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: !profile
                                 ? children.skip(1).toList()
-                                : children,
+                                : [
+                                    ...children,
+                                    const SizedBox(height: 10),
+                                    const DesktopStudyShortcuts(),
+                                  ],
                           ),
                         ),
                       ],
