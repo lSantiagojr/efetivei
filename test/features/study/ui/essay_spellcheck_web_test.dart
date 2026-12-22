@@ -3,7 +3,7 @@ library;
 
 import 'dart:js_interop';
 
-import 'package:efetivei/features/study/ui/essay_spellcheck.dart';
+import 'package:efetivei/features/study/ui/platform/essay_spellcheck.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 @JS('document')

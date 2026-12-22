@@ -6,7 +6,7 @@ import 'package:pdfrx/pdfrx.dart';
 import '../data/essay_drafts.dart';
 import '../domain/essay_draft.dart';
 import '../domain/essay_samples.dart';
-import 'essay_spellcheck.dart';
+import 'platform/essay_spellcheck.dart';
 
 import '../../../app/widgets/action_button.dart';
 import '../../stats/domain/companion.dart';
