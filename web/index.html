@@ -17,6 +17,7 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <script src="gis_loader.js"></script>
   <meta name="theme-color" content="#261d81">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Planeje seus estudos, pratique questões e acompanhe seu progresso, mesmo offline.">
@@ -59,27 +60,10 @@
       const appVersion = {{flutter_service_worker_version}};
       if ('serviceWorker' in navigator && appVersion !== null) {
         const service = navigator.serviceWorker;
-        const workerUrl = new URL('sw.js?v=' + appVersion, document.baseURI);
+        const workerUrl = new URL('sw.js', document.baseURI);
         try {
-          const registration = service.register(workerUrl);
-          // Ao atualizar, evita carregar a casca nova com os assets antigos.
-          if (service.controller && service.controller.scriptURL !== workerUrl.href) {
-            await Promise.race([
-              registration.then(() => new Promise(resolve => {
-                const changed = () => {
-                  if (service.controller?.scriptURL === workerUrl.href) {
-                    service.removeEventListener('controllerchange', changed);
-                    resolve();
-                  }
-                };
-                service.addEventListener('controllerchange', changed);
-                changed();
-              })),
-              new Promise(resolve => setTimeout(resolve, 15000))
-            ]);
-          } else {
-            registration.catch(error => console.warn('Service worker:', error));
-          }
+          // O SW em espera assume depois que as abas da versão anterior fecharem.
+          service.register(workerUrl).catch(error => console.warn('Service worker:', error));
         } catch (error) {
           console.warn('Service worker:', error);
         }

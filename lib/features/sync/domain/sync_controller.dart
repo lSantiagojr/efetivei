@@ -74,12 +74,17 @@ class SyncController extends ChangeNotifier {
     execute: (confirmedOwner) async {
       await _exclusive(() async {
         _check(confirmedOwner);
+        if (kIsWeb) {
+          if (!available) throw const DriveFailure(DriveIssue.unavailable);
+          await engine.drive.authorize(interactive: true);
+          _check(confirmedOwner);
+        }
         await _save((
           owner: confirmedOwner,
           enabled: true,
           lastSuccess: confirmedOwner == _settings.owner ? lastSuccess : null,
         ));
-        await _sync(confirmedOwner, interactive: true);
+        await _sync(confirmedOwner, interactive: !kIsWeb);
       });
       return _result();
     },
@@ -132,10 +137,14 @@ class SyncController extends ChangeNotifier {
   Future<void> _sync(String expected, {required bool interactive}) async {
     _check(expected);
     if (!available) throw const DriveFailure(DriveIssue.unavailable);
+    if (kIsWeb && interactive) {
+      await engine.drive.authorize(interactive: true);
+      _check(expected);
+    }
     await beforeSync();
     await engine.run(
       expected,
-      interactive: interactive,
+      interactive: interactive && !kIsWeb,
       checkAccount: () => _check(expected),
       afterMerge: afterMerge,
     );

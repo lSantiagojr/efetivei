@@ -1,65 +1,48 @@
-const scope = new URL(self.registration.scope);
+﻿const scope = new URL(self.registration.scope);
 const prefix = 'efetivei:' + scope.pathname + ':';
-const version = new URL(self.location.href).searchParams.get('v');
+const version = /* WEB_VERSION_START */ null /* WEB_VERSION_END */;
 const cacheName = prefix + version;
-const assets = new Set([
-  "index.html",
-  "flutter_bootstrap.js",
-  "main.dart.js",
-  "manifest.json",
-  "favicon.png",
-  "sqlite3.wasm",
-  "drift_worker.js",
-  "canvaskit/canvaskit.js",
-  "canvaskit/canvaskit.wasm",
-  "canvaskit/chromium/canvaskit.js",
-  "canvaskit/chromium/canvaskit.wasm",
-  "canvaskit/webparagraph/canvaskit.js",
-  "canvaskit/webparagraph/canvaskit.wasm",
-  "icons/Icon-192.png",
-  "icons/Icon-512.png",
-  "icons/Icon-maskable-192.png",
-  "icons/Icon-maskable-512.png",
-  "assets/AssetManifest.bin",
-  "assets/AssetManifest.bin.json",
-  "assets/FontManifest.json",
-  "assets/NOTICES",
-  "assets/assets/avatar.svg",
-  "assets/assets/catalogo/autorais.json",
-  "assets/assets/catalogo/boa_viagem.json",
-  "assets/assets/catalogo/catalogo.json",
-  "assets/assets/catalogo/estudo.json",
-  "assets/assets/catalogo/figuras/103771-50.png",
-  "assets/assets/catalogo/figuras/103771-52.png",
-  "assets/assets/catalogo/figuras/103771-53.png",
-  "assets/assets/catalogo/figuras/127688-16.png",
-  "assets/assets/catalogo/figuras/127688-34.png",
-  "assets/assets/catalogo/piloto.json",
-  "assets/assets/catalogo/provas.json",
-  "assets/assets/fonts/AtkinsonHyperlegibleNext-400.ttf",
-  "assets/assets/fonts/AtkinsonHyperlegibleNext-500.ttf",
-  "assets/assets/fonts/AtkinsonHyperlegibleNext-600.ttf",
-  "assets/assets/fonts/AtkinsonHyperlegibleNext-700.ttf",
-  "assets/assets/fonts/AtkinsonHyperlegibleNext-OFL.txt",
-  "assets/assets/fonts/BricolageGrotesque-600.ttf",
-  "assets/assets/fonts/BricolageGrotesque-700.ttf",
-  "assets/assets/fonts/BricolageGrotesque-OFL.txt",
-  "assets/assets/ritmo.svg",
-  "assets/fonts/MaterialIcons-Regular.otf",
-  "assets/fonts/fallback/Roboto-Regular.ttf",
-  "assets/packages/material_ui/shaders/ink_sparkle.frag",
-  "assets/packages/pdfrx/assets/pdfium.wasm",
-  "assets/packages/pdfrx/assets/pdfium_client.js",
-  "assets/packages/pdfrx/assets/pdfium_worker.js",
-  "assets/shaders/ink_sparkle.frag",
-  "assets/shaders/stretch_effect.frag"
-].map(path => new URL(path, scope).href));
+const manifest = /* WEB_ASSETS_START */ [] /* WEB_ASSETS_END */;
+const assets = new Map(manifest.map(asset => [new URL(asset.path, scope).href, asset]));
+const shell = new URL('index.html', scope).href;
+
+async function cacheAsset(cache, url, asset) {
+  const response = await fetch(new Request(url, {cache: 'reload'}));
+  const type = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (!response.ok || !asset.types.includes(type)) {
+    throw new Error('Invalid asset response: ' + url);
+  }
+  // Uma resposta redirecionada não pode atender uma navegação offline.
+  const stored = url === shell && response.redirected
+    ? new Response(await response.blob(), {headers: response.headers, status: response.status})
+    : response;
+  await cache.put(url, stored);
+}
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
+    if (!version || !assets.has(shell)) throw new Error('Missing generated asset manifest');
+    // Uma migração de URL do SW pode instalar novamente o mesmo conteúdo.
+    if ((await caches.keys()).includes(cacheName)) {
+      const existing = await caches.open(cacheName);
+      const core = [...assets].filter(([, asset]) => !asset.optional);
+      const complete = await Promise.all(core.map(([url]) => existing.match(url)));
+      if (complete.every(Boolean)) return;
+    }
     const cache = await caches.open(cacheName);
-    await cache.addAll([...assets].map(url => new Request(url, {cache: 'reload'})));
-    await self.skipWaiting();
+    try {
+      const core = [...assets].filter(([, asset]) => !asset.optional);
+      const results = await Promise.allSettled(core.map(([url, asset]) => cacheAsset(cache, url, asset)));
+      if (results.some(result => result.status === 'rejected')) {
+        throw new Error('Incomplete core assets');
+      }
+    } catch (error) {
+      await caches.delete(cacheName);
+      throw error;
+    }
+    await Promise.allSettled([...assets]
+      .filter(([, asset]) => asset.optional)
+      .map(([url, asset]) => cacheAsset(cache, url, asset)));
   })());
 });
 
@@ -68,7 +51,6 @@ self.addEventListener('activate', event => {
     for (const name of await caches.keys()) {
       if (name.startsWith(prefix) && name !== cacheName) await caches.delete(name);
     }
-    await self.clients.claim();
   })());
 });
 
@@ -81,15 +63,24 @@ self.addEventListener('fetch', event => {
 
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
+      const cache = await caches.open(cacheName);
       try {
         const response = await fetch(request);
-        if (response.ok) return response;
+        if (response.ok) {
+          // A aba controlada deve carregar a casca do mesmo build dos assets.
+          const cached = await cache.match(shell);
+          if (cached && response.headers.get('content-type')?.includes('text/html')) {
+            const build = html => html.match(/const appVersion\s*=\s*([^;]+);/)?.[1];
+            const remote = build(await response.clone().text());
+            const local = build(await cached.clone().text());
+            if (remote && local && remote !== local) return cached;
+          }
+          return response;
+        }
         if (response.status < 500) return response;
-        const cache = await caches.open(cacheName);
-        return await cache.match(new URL('index.html', scope).href) || response;
+        return await cache.match(shell) || response;
       } catch (_) {
-        const cache = await caches.open(cacheName);
-        return await cache.match(new URL('index.html', scope).href);
+        return await cache.match(shell) || Response.error();
       }
     })());
     return;

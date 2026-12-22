@@ -12,6 +12,7 @@ class GoogleDriveAuthorization implements AppDataAuthorization {
     required this.initialize,
     required this.rememberedAccount,
     this.webClientId,
+    this.webReady,
     this.webTokenSubject = _tokenSubject,
     List<String> scopes = const ['https://www.googleapis.com/auth/drive.file'],
   }) : _scopes = List.unmodifiable(scopes);
@@ -21,6 +22,7 @@ class GoogleDriveAuthorization implements AppDataAuthorization {
   final GoogleSignInAccount? Function() rememberedAccount;
 
   final String? webClientId;
+  final bool Function()? webReady;
   final Future<String?> Function(String) webTokenSubject;
   bool get _web => webClientId != null;
 
@@ -67,7 +69,9 @@ class GoogleDriveAuthorization implements AppDataAuthorization {
     }
     try {
       if (_web) {
-        await initialize().timeout(const Duration(seconds: 10));
+        if (webReady?.call() != true) {
+          await initialize().timeout(const Duration(seconds: 12));
+        }
         if (identity() != expected) throw const DriveFailure(DriveIssue.denied);
         await _connectWeb(expected, interactive: interactive);
         return;
@@ -128,14 +132,14 @@ class GoogleDriveAuthorization implements AppDataAuthorization {
     // já existe; pedimos apenas autorização e verificamos o titular do token.
     final auth = GoogleSignIn.instance.authorizationClient;
     final scopes = [..._scopes, 'openid'];
-    final grant =
-        await auth.authorizationForScopes(scopes) ??
-        (interactive ? await auth.authorizeScopes(scopes) : null);
+    final grant = interactive
+        ? await auth.authorizeScopes(scopes)
+        : await auth.authorizationForScopes(scopes);
     if (grant == null) throw const DriveFailure(DriveIssue.expired);
     final subject = await webTokenSubject(grant.accessToken);
     if (subject != expected.sub || identity() != expected) {
-      await auth.clearAuthorizationToken(accessToken: grant.accessToken);
       clear();
+      await GoogleSignIn.instance.disconnect();
       throw const DriveFailure(DriveIssue.denied);
     }
     _webSubject = subject;

@@ -12,6 +12,7 @@ class _Google extends GoogleSignInPlatform {
   bool expired = false;
   bool web = false;
   int popups = 0;
+  int silentRequests = 0;
   int lightweightAttempts = 0;
   bool webGrant = false;
 
@@ -34,6 +35,8 @@ class _Google extends GoogleSignInPlatform {
       if (params.request.promptIfUnauthorized) {
         popups++;
         webGrant = true;
+      } else {
+        silentRequests++;
       }
       expect(params.request.scopes, contains('openid'));
       return webGrant ? ClientAuthorizationTokenData(accessToken: sub) : null;
@@ -89,10 +92,12 @@ void main() {
       await drive.connect();
       expect(await drive.token(), 'google-a');
       expect(google.popups, 1);
+      expect(google.silentRequests, 0);
       drive.clear();
       await drive.restore();
       expect(drive.connected, isTrue);
       expect(google.popups, 1);
+      expect(google.silentRequests, 1);
       expect(google.lightweightAttempts, 0);
     });
 
@@ -125,11 +130,31 @@ void main() {
         ),
       );
       expect(drive.connected, isFalse);
+      expect(google.disconnects, 1);
     });
 
     test('without Web client ID authorization is unavailable', () {
       expect(build('').available, isFalse);
     });
+
+    test(
+      'ready GIS requests scopes immediately on the interactive path',
+      () async {
+        final authorization = GoogleDriveAuthorization(
+          identity: () => (id: 'supabase-a', sub: 'google-a'),
+          nativeAvailable: () => false,
+          webClientId: 'web-client',
+          webReady: () => true,
+          initialize: () => throw StateError('GIS already initialized'),
+          rememberedAccount: () => null,
+          webTokenSubject: (token) async => token,
+        );
+        final grant = authorization.connect();
+        expect(google.popups, 1);
+        await grant;
+        expect(authorization.connected, isTrue);
+      },
+    );
   });
 
   test(

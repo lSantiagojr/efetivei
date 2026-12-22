@@ -8,6 +8,8 @@ import '../domain/account.dart';
 import '../domain/managed_account.dart';
 import '../domain/sync_account.dart';
 import 'google_drive_authorization.dart';
+import 'platform/google_sdk.dart';
+import 'web_google_initialization.dart';
 
 Future<Account?> connectAccount() async {
   const url = String.fromEnvironment('SUPABASE_URL');
@@ -21,8 +23,12 @@ Future<Account?> connectAccount() async {
     );
     final account = _Cloud(service.client);
     if (kIsWeb && _webClientId.isNotEmpty) {
-      // Carrega GIS antes do clique, sem solicitar login ou permissões.
-      unawaited(account._initializeGoogle().catchError((Object _) {}));
+      account._webInitialization.warmUp(
+        hasSession: account.auth.currentSession != null,
+      );
+      account.auth.onAuthStateChange.listen((event) {
+        account._webInitialization.warmUp(hasSession: event.session != null);
+      });
     }
     return account;
   } on Exception {
@@ -45,7 +51,11 @@ class _Cloud implements Account, ManagedAccount, SyncAccount {
   final SupabaseClient client;
   GoTrueClient get auth => client.auth;
   bool _googleReady = false;
-  Future<void>? _webInitialization;
+  late final _webInitialization = WebGoogleInitialization(() async {
+    await loadGoogleSdk();
+    await GoogleSignIn.instance.initialize(clientId: _webClientId);
+    _googleReady = true;
+  });
   bool _nativeUnavailable = false;
   GoogleSignInAccount? _nativeAccount;
 
@@ -72,6 +82,7 @@ class _Cloud implements Account, ManagedAccount, SyncAccount {
         identity: _identity,
         nativeAvailable: () => _nativeGoogle && !_nativeUnavailable,
         webClientId: kIsWeb ? _webClientId : null,
+        webReady: () => _webInitialization.ready,
         initialize: _initializeGoogle,
         rememberedAccount: () => _nativeAccount,
       );
@@ -82,6 +93,7 @@ class _Cloud implements Account, ManagedAccount, SyncAccount {
         identity: _identity,
         nativeAvailable: () => _nativeGoogle && !_nativeUnavailable,
         webClientId: kIsWeb ? _webClientId : null,
+        webReady: () => _webInitialization.ready,
         initialize: _initializeGoogle,
         rememberedAccount: () => _nativeAccount,
         scopes: const ['https://www.googleapis.com/auth/drive.appdata'],
@@ -183,10 +195,7 @@ class _Cloud implements Account, ManagedAccount, SyncAccount {
 
   Future<void> _initializeGoogle() async {
     if (kIsWeb) {
-      await (_webInitialization ??= GoogleSignIn.instance.initialize(
-        clientId: _webClientId,
-      ));
-      _googleReady = true;
+      await _webInitialization.initialize();
       return;
     }
     if (!_googleReady) {
