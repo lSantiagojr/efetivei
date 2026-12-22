@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/adaptive_layout.dart';
 import '../../../app/layout/breakpoints.dart';
 import '../../questions/ui/widgets/desktop_question_layout.dart';
+import '../../questions/ui/assistant/explain_with_assistant_button.dart';
+import '../../../app/widgets/app_panel.dart';
 import '../../questions/ui/tools/question_tools_panel.dart';
 import '../../../app/theme/motion.dart';
 import '../../../app/theme/ritmo_tokens.dart';
@@ -68,9 +70,20 @@ class _MockExamScreenState extends State<MockExamScreen>
   DateTime Function()? _now;
   PracticeSnapshot? _bank;
   final _subjects = <String, String>{};
+  late final _visited = <int>{
+    for (final (i, entry) in widget.session.entries.indexed)
+      if (i != _index && entry.seconds > 0) i,
+  };
+  final _pending = <int, String>{};
+  final _marked = <int>{};
   bool _failed = false, _finishing = false, _warned = false;
   bool _expired = false;
   bool _loading = false;
+  MockSession? _completed;
+  bool _reviewing = false;
+  bool _reviewed = false;
+  bool _completionNotified = false;
+  bool _timedOut = false;
   DateTime? _mark;
   Timer? _timer;
   Future<void> _queue = Future.value();
@@ -179,7 +192,7 @@ class _MockExamScreenState extends State<MockExamScreen>
       mockId: widget.session.id,
       position: position,
       selected: a.selected,
-      guessed: a.guessed,
+      guessed: a.selected != null && a.guessed,
       seconds: a.seconds,
       elapsed: _elapsed,
     );
@@ -208,6 +221,22 @@ class _MockExamScreenState extends State<MockExamScreen>
   void _choose(String key, {bool toggle = true}) {
     if (_locked) return;
     final a = _answers[_index];
+    if (isDesktop(context)) {
+      final current = _pending[_index] ?? a.selected;
+      if (!toggle && current == key) return;
+      _sync();
+      setState(() {
+        if (toggle && current == key) {
+          _pending.remove(_index);
+          a.guessed = false;
+        } else {
+          _pending[_index] = key;
+        }
+        a.selected = null;
+      });
+      _save(_index);
+      return;
+    }
     if (!toggle && a.selected == key) return;
     _sync();
     setState(() {
@@ -217,20 +246,39 @@ class _MockExamScreenState extends State<MockExamScreen>
     _save(_index);
   }
 
+  void _confirmChoice() {
+    if (_locked) return;
+    final selected = _pending[_index];
+    if (selected == null) return;
+    _sync();
+    setState(() => _answers[_index].selected = _pending.remove(_index));
+    _save(_index);
+  }
+
   void _toggleGuess() {
     if (_locked) return;
     final a = _answers[_index];
-    if (a.selected == null) return;
+    if (a.selected == null && !_pending.containsKey(_index)) return;
     _sync();
     setState(() => a.guessed = !a.guessed);
     _save(_index);
   }
 
   void _go(int to) {
-    if (_finishing || to < 0 || to >= _answers.length || to == _index) return;
-    _sync();
-    _save(_index);
-    setState(() => _index = to);
+    if ((_finishing && !_reviewing) ||
+        to < 0 ||
+        to >= _answers.length ||
+        to == _index) {
+      return;
+    }
+    if (!_reviewing) {
+      _sync();
+      _save(_index);
+    }
+    setState(() {
+      _visited.add(_index);
+      _index = to;
+    });
     if (_scroll.hasClients) _scroll.jumpTo(0);
     if (isDesktop(context)) _titleFocus.requestFocus();
   }
@@ -281,6 +329,17 @@ class _MockExamScreenState extends State<MockExamScreen>
                     },
                     child: Text('Questão $i · Chute'),
                   ),
+              if (isDesktop(context) && _marked.isNotEmpty) ...[
+                const Text('Marcadas para revisar'),
+                for (final i in _marked)
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pop(c, false);
+                      _go(i);
+                    },
+                    child: Text('Questão ${i + 1} · Revisar'),
+                  ),
+              ],
               const SizedBox(height: 12),
               const Text(
                 'Depois de finalizar, as respostas não mudam. O resultado '
@@ -319,6 +378,15 @@ class _MockExamScreenState extends State<MockExamScreen>
     final result = await _registry!.run('mock.finish', widget.session.id);
     if (!mounted) return;
     if (result case ActionSuccess(:final value)) {
+      if (isDesktop(context)) {
+        setState(() {
+          _completed = value as MockSession;
+          _timedOut = timedOut;
+          _pending.clear();
+          _index = 0;
+        });
+        return;
+      }
       _tools.discardAll();
       await Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
@@ -385,150 +453,297 @@ class _MockExamScreenState extends State<MockExamScreen>
     return _subjects[key] ?? GoalScope.of(context).subjectName(key);
   }
 
+  void _leaveReview() {
+    _tools.discardAll();
+    setState(() {
+      _reviewing = false;
+      _reviewed = true;
+    });
+  }
+
+  Widget _result() {
+    final result = MockResultScreen(
+      session: _completed!,
+      onFinished: (session) {
+        if (_completionNotified) return;
+        _completionNotified = true;
+        widget.onFinished?.call(session);
+      },
+      fresh: !_reviewed,
+      timedOut: _timedOut,
+    );
+    if (!isDesktop(context)) return result;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: Alignment.centerRight,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: RitmoTokens.pageInset,
+            ),
+            child: TextButton.icon(
+              onPressed: () => setState(() {
+                _index = 0;
+                _reviewing = true;
+              }),
+              icon: const Icon(Icons.fact_check_outlined),
+              label: const Text('Rever correção'),
+            ),
+          ),
+        ),
+        Expanded(child: result),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_completed != null && (!_reviewing || !isDesktop(context))) {
+      return Scaffold(body: SafeArea(child: _result()));
+    }
     final theme = Theme.of(context);
     final n = _answers.length;
     final desktop = isDesktop(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: _bank == null
-            ? Text(widget.session.title, overflow: TextOverflow.ellipsis)
-            : desktop
-            ? Text(widget.session.title)
-            : questionTitle(_index + 1, n),
-        actions: [
-          if (desktop && _bank != null)
-            TextButton(
-              onPressed: _finishing
-                  ? null
-                  : _expired
-                  ? () => _finish(timedOut: true)
-                  : _askFinish,
-              child: const Text('Finalizar prova'),
-            ),
-          if (!desktop)
-            IconButton(
-              tooltip: 'Ver todas as questões',
-              onPressed: _bank == null ? null : _showGrid,
-              icon: const Icon(Icons.grid_view_outlined),
-            ),
-        ],
-      ),
-      body: SafeArea(
-        child: _failed
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text('Não foi possível abrir as questões.'),
-                      const SizedBox(height: 12),
-                      ActionButton(
-                        onPressed: () {
-                          setState(() => _failed = false);
-                          _load();
-                        },
-                        child: const Text('Tentar novamente'),
-                      ),
-                    ],
+    if (!desktop && _pending.isNotEmpty) {
+      for (final entry in _pending.entries) {
+        _answers[entry.key].selected = entry.value;
+        _save(entry.key);
+      }
+      _pending.clear();
+    }
+    return PopScope(
+      canPop: !_reviewing,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _reviewing) _leaveReview();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          toolbarHeight: desktop ? 76 : null,
+          leading: _reviewing ? BackButton(onPressed: _leaveReview) : null,
+          title: _bank == null
+              ? Text(widget.session.title, overflow: TextOverflow.ellipsis)
+              : desktop
+              ? DesktopQuestionLayout.header(
+                  title: _reviewing ? 'Correção' : widget.session.title,
+                  time: _reviewing
+                      ? 'Prova encerrada'
+                      : 'Tempo restante · ${formatClock(_remaining)}',
+                  answered: _answers.where((a) => a.selected != null).length,
+                  total: n,
+                )
+              : questionTitle(_index + 1, n),
+          actions: [
+            if (desktop && _bank != null && !_reviewing)
+              TextButton(
+                onPressed: _finishing
+                    ? null
+                    : _expired
+                    ? () => _finish(timedOut: true)
+                    : _askFinish,
+                child: const Text('Finalizar prova'),
+              ),
+            if (!desktop)
+              IconButton(
+                tooltip: 'Ver todas as questões',
+                onPressed: _bank == null ? null : _showGrid,
+                icon: const Icon(Icons.grid_view_outlined),
+              ),
+          ],
+        ),
+        body: SafeArea(
+          child: _failed
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('Não foi possível abrir as questões.'),
+                        const SizedBox(height: 12),
+                        ActionButton(
+                          onPressed: () {
+                            setState(() => _failed = false);
+                            _load();
+                          },
+                          child: const Text('Tentar novamente'),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              )
-            : _bank == null
-            ? const Center(child: CircularProgressIndicator())
-            : desktop
-            ? DesktopQuestionLayout(
-                position: _index,
-                total: n,
-                answered: _answers.where((a) => a.selected != null).length,
-                time: 'Tempo restante · ${formatClock(_remaining)}',
-                question: ListView(
-                  controller: _scroll,
-                  padding: const EdgeInsets.all(16),
-                  children: _content(theme, n),
-                ),
-                footer: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: _navigation(n),
-                ),
-                map: QuestionMap(
-                  desktop: true,
-                  subjects: [
-                    for (final e in widget.session.entries)
-                      _subject(e.item.subjectKey),
-                  ],
-                  states: [
-                    for (final (i, answer) in _answers.indexed)
-                      if (widget.session.entries[i].item.annulled)
-                        QuestionMapState.annulled
-                      else if (answer.selected == null)
-                        QuestionMapState.blank
-                      else if (answer.guessed)
-                        QuestionMapState.guessed
-                      else
-                        QuestionMapState.answered,
-                  ],
-                  legend: const [
-                    QuestionMapState.answered,
-                    QuestionMapState.guessed,
-                    QuestionMapState.blank,
-                    QuestionMapState.annulled,
-                  ],
-                  currentIndex: _index,
-                  onSelect: _go,
-                ),
-                titleFocus: _titleFocus,
-                onChoose: (key) {
-                  final entry = widget.session.entries[_index];
-                  final details = questionDetails(entry, _bank);
-                  if (!entry.item.annulled &&
-                      details?['options'] is Map &&
-                      (details!['options'] as Map).containsKey(key)) {
-                    _choose(key, toggle: false);
-                  }
-                },
-                onConfirm:
-                    !_locked &&
-                        _answers[_index].selected != null &&
-                        _index < n - 1
-                    ? () => _go(_index + 1)
-                    : null,
-                onPrevious: _index > 0 && !_finishing
-                    ? () => _go(_index - 1)
-                    : null,
-                onNext: _index < n - 1 && !_finishing
-                    ? () => _go(_index + 1)
-                    : null,
-                toolsBuilder:
-                    widget.toolsBuilder ??
-                    (position) => Builder(
-                      builder: (toolsContext) => QuestionToolsPanel(
-                        controller: _tools,
-                        position: position,
-                        footnote: 'Some ao entregar a prova.',
-                        onClose: () =>
-                            DesktopQuestionLayout.closeTools(toolsContext),
-                      ),
-                    ),
-              )
-            : Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 620),
-                  child: ListView(
-                    controller: _scroll,
-                    padding: const EdgeInsets.fromLTRB(
-                      RitmoTokens.pageInset,
-                      12,
-                      RitmoTokens.pageInset,
-                      24,
-                    ),
+                )
+              : _bank == null
+              ? const Center(child: CircularProgressIndicator())
+              : desktop
+              ? DesktopQuestionLayout(
+                  position: _index,
+                  total: n,
+                  answered: _answers.where((a) => a.selected != null).length,
+                  time: _reviewing
+                      ? 'Prova encerrada'
+                      : 'Tempo restante · ${formatClock(_remaining)}',
+                  scrollController: _scroll,
+                  headerInAppBar: true,
+                  eyebrow:
+                      '${_subject(widget.session.entries[_index].item.subjectKey)} · ${originLabel(widget.session.kind)}',
+                  question: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: _content(theme, n),
                   ),
+                  footer: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 8,
+                    children: [
+                      OutlinedButton(
+                        onPressed: _index > 0 && (!_finishing || _reviewing)
+                            ? () => _go(_index - 1)
+                            : null,
+                        child: const Text('Anterior'),
+                      ),
+                      if (!_reviewing &&
+                          _answers[_index].selected == null &&
+                          _index < n - 1)
+                        TextButton(
+                          onPressed: _locked ? null : () => _go(_index + 1),
+                          child: const Text('Pular'),
+                        ),
+                      if (_pending.containsKey(_index))
+                        ActionButton(
+                          onPressed: _locked ? null : _confirmChoice,
+                          child: const Text('Confirmar resposta'),
+                        ),
+                      OutlinedButton(
+                        onPressed: _index < n - 1 && (!_finishing || _reviewing)
+                            ? () => _go(_index + 1)
+                            : null,
+                        child: const Text('Próxima'),
+                      ),
+                      if (_index == n - 1 && !_reviewing)
+                        ActionButton(
+                          onPressed: _finishing
+                              ? null
+                              : _expired
+                              ? () => _finish(timedOut: true)
+                              : _askFinish,
+                          child: const Text('Finalizar'),
+                        ),
+                    ],
+                  ),
+                  map: ListenableBuilder(
+                    listenable: _tools,
+                    builder: (context, _) => QuestionMap(
+                      desktop: true,
+                      subjects: [
+                        for (final e in widget.session.entries)
+                          _subject(e.item.subjectKey),
+                      ],
+                      states: [
+                        for (final (i, answer) in _answers.indexed)
+                          if (widget.session.entries[i].item.annulled)
+                            QuestionMapState.annulled
+                          else if (_reviewing)
+                            _completed!.entries[i].blank
+                                ? QuestionMapState.blank
+                                : _completed!.entries[i].correct
+                                ? QuestionMapState.answered
+                                : QuestionMapState.incorrect
+                          else if (_pending.containsKey(i))
+                            QuestionMapState.pending
+                          else if (answer.selected == null)
+                            _visited.contains(i)
+                                ? QuestionMapState.skipped
+                                : QuestionMapState.unseen
+                          else
+                            QuestionMapState.answered,
+                      ],
+                      legend: const [
+                        QuestionMapState.answered,
+                        QuestionMapState.guessed,
+                        QuestionMapState.skipped,
+                        QuestionMapState.unseen,
+                        QuestionMapState.annulled,
+                      ],
+                      guessed: [for (final a in _answers) a.guessed],
+                      marked: [for (var i = 0; i < n; i++) _marked.contains(i)],
+                      annotated: [
+                        for (var i = 0; i < n; i++) _tools.hasAnnotation(i),
+                      ],
+                      revealErrors: _reviewing,
+                      currentIndex: _index,
+                      onSelect: _go,
+                    ),
+                  ),
+                  titleFocus: _titleFocus,
+                  onChoose: (key) {
+                    final entry = widget.session.entries[_index];
+                    final details = questionDetails(entry, _bank);
+                    if (!entry.item.annulled &&
+                        details?['options'] is Map &&
+                        (details!['options'] as Map).containsKey(key)) {
+                      _choose(key, toggle: false);
+                    }
+                  },
+                  onConfirm: !_locked && _pending.containsKey(_index)
+                      ? _confirmChoice
+                      : !_locked &&
+                            _answers[_index].selected != null &&
+                            _index < n - 1
+                      ? () => _go(_index + 1)
+                      : null,
+                  onPrevious: _index > 0 && (!_finishing || _reviewing)
+                      ? () => _go(_index - 1)
+                      : null,
+                  onNext: _index < n - 1 && (!_finishing || _reviewing)
+                      ? () => _go(_index + 1)
+                      : null,
+                  toolsBuilder:
+                      widget.toolsBuilder ??
+                      (position) => Builder(
+                        builder: (toolsContext) => QuestionToolsPanel(
+                          controller: _tools,
+                          position: position,
+                          subject: _subject(
+                            widget.session.entries[position].item.subjectKey,
+                          ),
+                          footnote: 'Disponível até sair da correção.',
+                          onClose: () =>
+                              DesktopQuestionLayout.closeTools(toolsContext),
+                        ),
+                      ),
+                  assistantAction: _reviewing ? _assistant() : null,
+                )
+              : Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 620),
+                    child: ListView(
+                      controller: _scroll,
+                      padding: const EdgeInsets.fromLTRB(
+                        RitmoTokens.pageInset,
+                        12,
+                        RitmoTokens.pageInset,
+                        24,
+                      ),
+                      children: _content(theme, n),
+                    ),
+                  ),
                 ),
-              ),
+        ),
+      ),
+    );
+  }
+
+  Widget? _assistant() {
+    final entry = _completed!.entries[_index];
+    final details = questionDetails(entry, _bank);
+    if (entry.item.annulled || details == null) return null;
+    return ExplainWithAssistantButton(
+      question: AssistantQuestion(
+        passage: details['passage'] as String?,
+        prompt: details['prompt'] as String? ?? '',
+        alternatives: (details['options'] as Map).cast<String, String>(),
+        selectedAnswer: entry.selected,
+        correctAnswer: entry.item.expected,
       ),
     );
   }
@@ -542,11 +757,6 @@ class _MockExamScreenState extends State<MockExamScreen>
     };
 
     return [
-      if (isDesktop(context))
-        Text(
-          originLabel(widget.session.kind),
-          style: theme.textTheme.labelLarge,
-        ),
       if (!isDesktop(context))
         Wrap(
           alignment: WrapAlignment.spaceBetween,
@@ -573,6 +783,25 @@ class _MockExamScreenState extends State<MockExamScreen>
             ),
           ],
         ),
+      if (isDesktop(context) && !_reviewing)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: IconButton(
+            tooltip: _marked.contains(_index)
+                ? 'Remover marca de revisão'
+                : 'Marcar para revisar',
+            isSelected: _marked.contains(_index),
+            icon: const Icon(Icons.flag_outlined),
+            selectedIcon: const Icon(Icons.flag),
+            onPressed: _locked
+                ? null
+                : () => setState(() {
+                    if (!_marked.remove(_index)) _marked.add(_index);
+                  }),
+          ),
+        ),
+      if (isDesktop(context) && _pending.containsKey(_index))
+        const Text('Escolhida, falta confirmar'),
       const SizedBox(height: 8),
       if (!isDesktop(context)) SmoothProgress((_index + 1) / n),
       const SizedBox(height: 16),
@@ -595,11 +824,33 @@ class _MockExamScreenState extends State<MockExamScreen>
                 )
               else
                 for (final o in options.entries) _option(o.key, o.value, a),
+              if (_reviewing && !entry.item.annulled)
+                AppPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _completed!.entries[_index].blank
+                            ? 'Em branco'
+                            : _completed!.entries[_index].correct
+                            ? 'Resposta correta'
+                            : 'Resposta incorreta',
+                      ),
+                      Text('Gabarito · ${entry.item.expected}'),
+                      if (details['explanation'] case final String text)
+                        Text(text),
+                    ],
+                  ),
+                ),
             ],
             if (!entry.item.annulled && details != null)
               GuessChip(
                 value: a.guessed,
-                onToggle: a.selected == null || _locked ? null : _toggleGuess,
+                onToggle:
+                    (a.selected == null && !_pending.containsKey(_index)) ||
+                        _locked
+                    ? null
+                    : _toggleGuess,
               ),
           ],
         ),
@@ -629,7 +880,15 @@ class _MockExamScreenState extends State<MockExamScreen>
     padding: const EdgeInsets.only(bottom: 8),
     child: OptionTile(
       leading: Text(key),
-      state: a.selected == key ? OptionState.selected : OptionState.neutral,
+      state: _reviewing
+          ? key == _completed!.entries[_index].item.expected
+                ? OptionState.correct
+                : key == _completed!.entries[_index].selected
+                ? OptionState.incorrect
+                : OptionState.neutral
+          : (_pending[_index] ?? a.selected) == key
+          ? OptionState.selected
+          : OptionState.neutral,
       onTap: _locked ? null : () => _choose(key),
       child: Text(text),
     ),

@@ -1,8 +1,12 @@
 import 'dart:math';
 
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/ritmo_tokens.dart';
+import '../../../app/theme/motion.dart';
+import '../../../app/widgets/press_feedback.dart';
 
 export 'question_navigation_bar.dart';
 
@@ -58,6 +62,10 @@ class QuestionMap extends StatelessWidget {
     this.currentIndex,
     this.desktop = false,
     this.subjects = const [],
+    this.marked = const [],
+    this.guessed = const [],
+    this.annotated = const [],
+    this.revealErrors = false,
     this.legend = const [
       QuestionMapState.answered,
       QuestionMapState.skipped,
@@ -69,6 +77,8 @@ class QuestionMap extends StatelessWidget {
 
   final bool desktop;
   final List<String> subjects;
+  final List<bool> marked, guessed, annotated;
+  final bool revealErrors;
   final List<QuestionMapState> states;
   final ValueChanged<int> onSelect;
   final int? currentIndex;
@@ -182,12 +192,11 @@ class QuestionMap extends StatelessWidget {
 
   Widget _tile(BuildContext context, int index, QuestionMapState state) {
     final colors = Theme.of(context).colorScheme;
-    final tokens = RitmoTokens.of(context);
     final current = index == currentIndex || state == QuestionMapState.current;
     final (background, foreground) = switch (state) {
       QuestionMapState.answered => (
-        desktop ? tokens.completedContainer : colors.primaryContainer,
-        desktop ? tokens.onCompletedContainer : colors.onPrimaryContainer,
+        colors.primaryContainer,
+        colors.onPrimaryContainer,
       ),
       QuestionMapState.incorrect => (
         colors.errorContainer,
@@ -221,11 +230,7 @@ class QuestionMap extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           shape: state.shape,
           side: BorderSide(
-            color: desktop && state == QuestionMapState.unseen
-                ? colors.surfaceContainer
-                : current
-                ? colors.primary
-                : colors.outline,
+            color: current ? colors.primary : colors.outline,
             width: current ? 3 : 1,
           ),
           backgroundColor: background,
@@ -241,17 +246,8 @@ class QuestionMap extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  desktop && state == QuestionMapState.unseen
-                      ? Icons.radio_button_unchecked
-                      : state.icon,
-                  size: 16,
-                ),
-                if (desktop && state == QuestionMapState.reviewAnswered)
-                  const Icon(Icons.check, size: 16),
-                if (desktop && state == QuestionMapState.reviewPending)
-                  const Icon(Icons.pending_outlined, size: 16),
-                if (!desktop && current && state != QuestionMapState.current)
+                Icon(state.icon, size: 16),
+                if (current && state != QuestionMapState.current)
                   DecoratedBox(
                     decoration: BoxDecoration(
                       color: colors.surface,
@@ -269,19 +265,7 @@ class QuestionMap extends StatelessWidget {
         ),
       ),
     );
-    final outlinedTile = desktop && state == QuestionMapState.unseen
-        ? CustomPaint(
-            foregroundPainter: _DashedOutline(colors.outline),
-            child: tile,
-          )
-        : tile;
-    if (!desktop || !current) return outlinedTile;
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        shape: state.shape.copyWith(side: BorderSide(color: colors.primary)),
-      ),
-      child: Padding(padding: const EdgeInsets.all(3), child: outlinedTile),
-    );
+    return tile;
   }
 }
 
@@ -295,105 +279,477 @@ class _DesktopMap extends StatefulWidget {
 
 class _DesktopMapState extends State<_DesktopMap> {
   QuestionMapState? _filter;
+  int? _hovered, _focused;
+  final _scroll = ScrollController();
+  final _current = GlobalKey();
 
-  bool _matches(QuestionMapState state, QuestionMapState? filter) =>
+  QuestionMap get map => widget.map;
+
+  bool _flag(List<bool> flags, int i) => i < flags.length && flags[i];
+
+  bool _marked(int i) =>
+      _flag(map.marked, i) ||
+      const [
+        QuestionMapState.review,
+        QuestionMapState.reviewAnswered,
+        QuestionMapState.reviewPending,
+      ].contains(map.states[i]);
+
+  bool _guessed(int i) =>
+      _flag(map.guessed, i) || map.states[i] == QuestionMapState.guessed;
+
+  QuestionMapState _state(int i) {
+    final state = map.states[i];
+    return switch (state) {
+      QuestionMapState.reviewAnswered ||
+      QuestionMapState.guessed => QuestionMapState.answered,
+      QuestionMapState.reviewPending => QuestionMapState.pending,
+      QuestionMapState.review =>
+        i == map.currentIndex
+            ? QuestionMapState.current
+            : QuestionMapState.skipped,
+      QuestionMapState.unseen when i == map.currentIndex =>
+        QuestionMapState.current,
+      _ => state,
+    };
+  }
+
+  bool _matches(int i, QuestionMapState? filter) =>
       filter == null ||
-      state == filter ||
-      (filter == QuestionMapState.review &&
-          (state == QuestionMapState.reviewAnswered ||
-              state == QuestionMapState.reviewPending)) ||
+      (filter == QuestionMapState.review && _marked(i)) ||
+      (filter == QuestionMapState.guessed && _guessed(i)) ||
       (filter == QuestionMapState.answered &&
-          (state == QuestionMapState.reviewAnswered ||
-              state == QuestionMapState.incorrect)) ||
-      (filter == QuestionMapState.pending &&
-          state == QuestionMapState.reviewPending);
+          _state(i) == QuestionMapState.incorrect) ||
+      _state(i) == filter;
 
-  String _filterLabel(QuestionMapState state) => switch (state) {
+  String _label(QuestionMapState state) => switch (state) {
     QuestionMapState.pending => 'A confirmar',
     QuestionMapState.review => 'Revisar',
     _ => state.label,
   };
 
+  IconData _icon(QuestionMapState state) => switch (state) {
+    QuestionMapState.current => Icons.arrow_forward,
+    QuestionMapState.unseen => Icons.radio_button_unchecked,
+    QuestionMapState.pending => Icons.schedule,
+    _ => state.icon,
+  };
+
+  String _subject(int i) =>
+      i < map.subjects.length ? map.subjects[i] : 'Questões';
+
+  String _description(int i) => [
+    _state(i).label,
+    if (i == map.currentIndex && _state(i) != QuestionMapState.current) 'Atual',
+    if (_marked(i)) 'Revisar',
+    if (_guessed(i)) 'Chute',
+    if (_flag(map.annotated, i)) 'Anotação',
+  ].join(' · ');
+
+  void _revealCurrent() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _filter != null || !_scroll.hasClients) return;
+      final box = _current.currentContext?.findRenderObject();
+      if (box == null || !box.attached) return;
+      final viewport = RenderAbstractViewport.of(box);
+      final top = viewport.getOffsetToReveal(box, 0).offset;
+      final bottom = viewport.getOffsetToReveal(box, 1).offset;
+      final position = _scroll.position;
+      if (top < position.pixels) {
+        position.jumpTo(
+          top.clamp(position.minScrollExtent, position.maxScrollExtent),
+        );
+      } else if (bottom > position.pixels) {
+        position.jumpTo(
+          bottom.clamp(position.minScrollExtent, position.maxScrollExtent),
+        );
+      }
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _revealCurrent();
+  }
+
+  @override
+  void didUpdateWidget(covariant _DesktopMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.map.currentIndex != map.currentIndex) {
+      _hovered = _focused = null;
+      _revealCurrent();
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final map = widget.map;
-    final states = map.states;
-    final filters = {
-      ...map.legend.where((state) => state != QuestionMapState.current),
-      for (final state in states)
-        if (state == QuestionMapState.reviewPending)
-          QuestionMapState.pending
-        else if (state == QuestionMapState.reviewAnswered)
-          QuestionMapState.review
-        else
-          state,
-    };
-    final groups = <String, List<int>>{};
-    for (var i = 0; i < states.length; i++) {
-      if (_matches(states[i], _filter)) {
-        groups
-            .putIfAbsent(
-              i < map.subjects.length ? map.subjects[i] : 'Questões',
-              () => [],
-            )
-            .add(i);
-      }
-    }
     final theme = Theme.of(context);
-    final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-    return ListView(
-      // O cartão lateral já dá RitmoTokens.columnGap; completa até 16.
-      padding: const EdgeInsets.all(16 - RitmoTokens.columnGap),
+    final colors = theme.colorScheme;
+    final indices = List.generate(map.states.length, (i) => i);
+    final filters = {
+      ...map.legend.where((s) => s != QuestionMapState.current),
+      for (final i in indices)
+        if (_state(i) != QuestionMapState.current) _state(i),
+      QuestionMapState.pending,
+      if (map.revealErrors) QuestionMapState.incorrect,
+      if (map.guessed.isNotEmpty) QuestionMapState.guessed,
+      if (map.marked.isNotEmpty || indices.any(_marked))
+        QuestionMapState.review,
+      ?_filter,
+    };
+    final visible = indices.where((i) => _matches(i, _filter)).toList();
+    final inspected = _hovered ?? _focused ?? map.currentIndex;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Questões',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontFamily: theme.textTheme.bodyLarge?.fontFamily,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
+        Row(
           children: [
-            FilterChip(
-              label: Text('Mostrar todas (${states.length})'),
-              selected: _filter == null,
-              onSelected: (_) => setState(() => _filter = null),
-            ),
-            for (final filter in filters)
-              FilterChip(
-                label: Text(
-                  '${_filterLabel(filter)} (${states.where((s) => _matches(s, filter)).length})',
-                ),
-                selected: _filter == filter,
-                onSelected: (_) =>
-                    setState(() => _filter = _filter == filter ? null : filter),
+            Expanded(
+              child: Text(
+                'Questões',
+                style: theme.textTheme.titleLarge,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              flex: 2,
+              child: Semantics(
+                label: 'Filtrar por estado',
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.primaryContainer,
+                    borderRadius: BorderRadius.circular(
+                      RitmoTokens.actionRadius,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<QuestionMapState>(
+                        isExpanded: true,
+                        value: _filter ?? QuestionMapState.current,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onPrimaryContainer,
+                        ),
+                        items: [
+                          DropdownMenuItem(
+                            value: QuestionMapState.current,
+                            child: Text(
+                              'Mostrar todas (${indices.length})',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          for (final filter in filters)
+                            DropdownMenuItem(
+                              value: filter,
+                              child: Text(
+                                '${_label(filter)} (${indices.where((i) => _matches(i, filter)).length})',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          setState(() {
+                            _filter = value == QuestionMapState.current
+                                ? null
+                                : value;
+                            _hovered = _focused = null;
+                          });
+                          if (_scroll.hasClients) _scroll.jumpTo(0);
+                          _revealCurrent();
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
-        if (groups.isEmpty)
-          TextButton(
-            onPressed: () => setState(() => _filter = null),
-            child: const Text('Mostrar todas'),
+        const SizedBox(height: 12),
+        Flexible(
+          child: Scrollbar(
+            controller: _scroll,
+            child: SingleChildScrollView(
+              controller: _scroll,
+              padding: const EdgeInsets.only(right: 8),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  const gap = 8.0;
+                  final columns = map.states.length <= 5
+                      ? 5
+                      : max(
+                          1,
+                          ((constraints.maxWidth + gap) / (48 + gap)).floor(),
+                        );
+                  final width =
+                      (constraints.maxWidth - (columns - 1) * gap) / columns;
+                  final cellWidth = map.states.length <= 5
+                      ? min(64.0, width)
+                      : width;
+                  return visible.isEmpty
+                      ? const Text('Nenhuma questão neste filtro.')
+                      : Wrap(
+                          spacing: gap,
+                          runSpacing: gap,
+                          children: [
+                            for (final i in visible)
+                              SizedBox(
+                                key: i == map.currentIndex
+                                    ? _current
+                                    : ValueKey(i),
+                                width: cellWidth,
+                                height: max(
+                                  58,
+                                  MediaQuery.textScalerOf(context).scale(16) +
+                                      42,
+                                ),
+                                child: _cell(context, i),
+                              ),
+                          ],
+                        );
+                },
+              ),
+            ),
           ),
-        for (final group in groups.entries) ...[
-          const Divider(),
-          Text(group.key, style: theme.textTheme.titleSmall),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final i in group.value)
-                SizedBox(
-                  width: max(58, 40 * scale),
-                  height: max(60, 42 + 20 * scale),
-                  child: map._tile(context, i, states[i]),
+        ),
+        const SizedBox(height: 12),
+        if (inspected != null && inspected < map.states.length)
+          Tooltip(
+            message: '${_subject(inspected)} · ${_description(inspected)}',
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(RitmoTokens.actionRadius),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Icon(Icons.menu_book_outlined, color: colors.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${inspected + 1} · ${_subject(inspected)}',
+                            style: theme.textTheme.titleSmall,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            _description(inspected),
+                            style: theme.textTheme.bodySmall,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-            ],
+              ),
+            ),
           ),
-        ],
+        const Divider(height: 20),
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            for (final state in filters)
+              if (indices.any((i) => _matches(i, state)) ||
+                  const [
+                    QuestionMapState.answered,
+                    QuestionMapState.skipped,
+                    QuestionMapState.unseen,
+                    QuestionMapState.review,
+                  ].contains(state))
+                _legend(_icon(state), _label(state)),
+            _legend(Icons.edit_outlined, 'Anotação'),
+          ],
+        ),
       ],
+    );
+  }
+
+  Widget _legend(IconData icon, String label) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 15),
+      const SizedBox(width: 4),
+      Flexible(
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ),
+    ],
+  );
+
+  Widget _cell(BuildContext context, int i) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final tokens = RitmoTokens.of(context);
+    final state = _state(i);
+    final current = i == map.currentIndex;
+    final (background, ink) = switch (state) {
+      QuestionMapState.answered => (
+        tokens.completedContainer,
+        tokens.onCompletedContainer,
+      ),
+      QuestionMapState.incorrect => (
+        colors.errorContainer,
+        colors.onErrorContainer,
+      ),
+      QuestionMapState.current => (colors.primary, colors.onPrimary),
+      QuestionMapState.pending => (
+        colors.tertiaryContainer,
+        colors.onTertiaryContainer,
+      ),
+      _ => (colors.surfaceContainerLow, colors.onSurface),
+    };
+    final label =
+        'Questão ${i + 1}, ${state.label.toLowerCase()} · ${_subject(i)} · ${_description(i)}';
+    final cell = Semantics(
+      button: true,
+      selected: current,
+      label: label,
+      excludeSemantics: true,
+      onTap: () => map.onSelect(i),
+      child: Tooltip(
+        message: label,
+        child: Focus(
+          canRequestFocus: false,
+          onFocusChange: (focused) {
+            if (focused || _focused == i) {
+              setState(() => _focused = focused ? i : null);
+            }
+          },
+          child: MouseRegion(
+            onEnter: (_) => setState(() => _hovered = i),
+            onExit: (_) {
+              if (_hovered == i) setState(() => _hovered = null);
+            },
+            child: PressFeedback(
+              onPressed: () => map.onSelect(i),
+              builder: (press) => OutlinedButton(
+                onPressed: press,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(48, 58),
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.standard,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      RitmoTokens.actionRadius,
+                    ),
+                  ),
+                  side: BorderSide(
+                    color: current || _focused == i
+                        ? colors.primary
+                        : state == QuestionMapState.unseen
+                        ? colors.surfaceContainerLow
+                        : colors.outlineVariant,
+                    width: _focused == i
+                        ? 3
+                        : current
+                        ? 2
+                        : 1,
+                  ),
+                  backgroundColor: background,
+                  foregroundColor: ink,
+                ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '${i + 1}',
+                              maxLines: 1,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontSize: 16,
+                                height: 1.2,
+                                color: ink,
+                              ),
+                            ),
+                          ),
+                          Icon(_icon(state), size: 18),
+                        ],
+                      ),
+                    ),
+                    if (_marked(i))
+                      const Positioned(
+                        top: 2,
+                        right: 2,
+                        child: Icon(Icons.flag_outlined, size: 12),
+                      ),
+                    if (_flag(map.annotated, i))
+                      const Positioned(
+                        top: 2,
+                        left: 2,
+                        child: Icon(Icons.edit_outlined, size: 12),
+                      ),
+                    if (_guessed(i))
+                      const Positioned(
+                        bottom: 2,
+                        right: 2,
+                        child: Icon(Icons.help_outline, size: 12),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final hovered = _hovered == i;
+    return AnimatedContainer(
+      duration: Motion.of(context),
+      curve: Motion.curve,
+      transform: Matrix4.translationValues(
+        0,
+        hovered && !MediaQuery.disableAnimationsOf(context) ? -2 : 0,
+        0,
+      ),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(RitmoTokens.actionRadius),
+        boxShadow: hovered
+            ? [
+                BoxShadow(
+                  color: colors.primary.withValues(alpha: .25),
+                  blurRadius: 10,
+                  spreadRadius: -6,
+                  offset: const Offset(0, 5),
+                ),
+              ]
+            : null,
+      ),
+      child: state == QuestionMapState.unseen && !current && _focused != i
+          ? CustomPaint(
+              foregroundPainter: _DashedOutline(colors.outline),
+              child: cell,
+            )
+          : cell,
     );
   }
 }

@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/illustrations.dart';
+import '../../../../app/layout/breakpoints.dart';
+import '../../../../app/widgets/press_feedback.dart';
 import '../../../../app/theme/ritmo_tokens.dart';
 import 'question_tools_controller.dart';
 
@@ -11,9 +13,11 @@ class QuestionSketch extends StatefulWidget {
     super.key,
     required this.position,
     required this.paper,
+    this.subject = '',
   });
 
   final int position;
+  final String subject;
   final SketchPaper paper;
 
   @override
@@ -92,9 +96,86 @@ class _QuestionSketchState extends State<QuestionSketch> {
     super.dispose();
   }
 
+  Widget _brushBar(BuildContext context, List<String> names) {
+    final colors = Theme.of(context).colorScheme;
+    const icons = [
+      Icons.edit_outlined,
+      Icons.border_color_outlined,
+      Icons.auto_fix_normal,
+      Icons.open_with,
+    ];
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        border: Border.all(color: colors.outlineVariant),
+        borderRadius: BorderRadius.circular(RitmoTokens.optionRadius),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = MediaQuery.textScalerOf(context).scale(12) > 16
+                ? 2
+                : 4;
+            final width = (constraints.maxWidth - (columns - 1) * 2) / columns;
+            return Wrap(
+              spacing: 2,
+              runSpacing: 2,
+              children: [
+                for (final brush in SketchBrush.values)
+                  SizedBox(
+                    width: width,
+                    child: Semantics(
+                      selected: _brush == brush,
+                      child: PressFeedback(
+                        onPressed: _pointer != null
+                            ? null
+                            : () => setState(() => _brush = brush),
+                        builder: (press) => TextButton(
+                          onPressed: press,
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(48, 60),
+                            padding: const EdgeInsets.all(4),
+                            foregroundColor: _brush == brush
+                                ? colors.primary
+                                : colors.onSurface,
+                            backgroundColor: _brush == brush
+                                ? colors.surface
+                                : null,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                RitmoTokens.columnGap,
+                              ),
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(icons[brush.index], size: 20),
+                              const SizedBox(height: 4),
+                              Text(
+                                names[brush.index],
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.labelSmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final desktop = isDesktop(context);
     final palette = List.generate(
       5,
       (index) => Illustration.tone(colors, index),
@@ -113,22 +194,25 @@ class _QuestionSketchState extends State<QuestionSketch> {
             spacing: RitmoTokens.spacingUnit,
             children: [
               Text(
-                'Questão ${widget.position + 1}',
+                'Questão ${widget.position + 1}${desktop && widget.subject.isNotEmpty ? ' · ${widget.subject}' : ''}',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
-              Wrap(
-                spacing: RitmoTokens.spacingUnit,
-                children: [
-                  for (final brush in SketchBrush.values)
-                    ChoiceChip(
-                      label: Text(brushes[brush.index]),
-                      selected: _brush == brush,
-                      onSelected: _pointer != null
-                          ? null
-                          : (_) => setState(() => _brush = brush),
-                    ),
-                ],
-              ),
+              if (desktop)
+                _brushBar(context, brushes)
+              else
+                Wrap(
+                  spacing: RitmoTokens.spacingUnit,
+                  children: [
+                    for (final brush in SketchBrush.values)
+                      ChoiceChip(
+                        label: Text(brushes[brush.index]),
+                        selected: _brush == brush,
+                        onSelected: _pointer != null
+                            ? null
+                            : (_) => setState(() => _brush = brush),
+                      ),
+                  ],
+                ),
               Wrap(
                 children: [
                   for (var index = 0; index < palette.length; index++)
@@ -151,6 +235,13 @@ class _QuestionSketchState extends State<QuestionSketch> {
                 children: [
                   for (final weight in [2.0, 3.0, 6.0])
                     ChoiceChip(
+                      avatar: desktop
+                          ? Container(
+                              width: 20,
+                              height: weight,
+                              color: colors.onSurface,
+                            )
+                          : null,
                       label: Text('${weight.toInt()} px'),
                       selected: _width == weight,
                       onSelected: _pointer != null
@@ -237,6 +328,7 @@ class _QuestionSketchState extends State<QuestionSketch> {
                                 zoom: paper.zoom,
                                 palette: palette,
                                 grid: colors.outlineVariant,
+                                squared: desktop,
                               ),
                             ),
                           ),
@@ -261,6 +353,7 @@ class _SketchPainter extends CustomPainter {
     required this.zoom,
     required this.palette,
     required this.grid,
+    required this.squared,
   });
 
   final List<SketchStroke> strokes;
@@ -268,15 +361,25 @@ class _SketchPainter extends CustomPainter {
   final double zoom;
   final List<Color> palette;
   final Color grid;
+  final bool squared;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.clipRect(Offset.zero & size);
     final spacing = 16 * zoom;
     final dot = Paint()..color = grid;
-    for (var x = offset.dx % spacing; x < size.width; x += spacing) {
+    if (squared) {
+      for (var x = offset.dx % spacing; x < size.width; x += spacing) {
+        canvas.drawLine(Offset(x, 0), Offset(x, size.height), dot);
+      }
       for (var y = offset.dy % spacing; y < size.height; y += spacing) {
-        canvas.drawCircle(Offset(x, y), 1, dot);
+        canvas.drawLine(Offset(0, y), Offset(size.width, y), dot);
+      }
+    } else {
+      for (var x = offset.dx % spacing; x < size.width; x += spacing) {
+        for (var y = offset.dy % spacing; y < size.height; y += spacing) {
+          canvas.drawCircle(Offset(x, y), 1, dot);
+        }
       }
     }
     // A borracha remove só tinta, preservando a folha pontilhada.

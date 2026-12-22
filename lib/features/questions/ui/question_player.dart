@@ -57,6 +57,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
   final _scroll = ScrollController();
   final _titleFocus = FocusNode();
   final _favorites = <String, bool>{};
+  final _pendingChoices = <int, String>{};
   Timer? _timer;
   Route<dynamic>? _overlay;
   bool _saving = false, _submitting = false, _finished = false;
@@ -140,6 +141,28 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
     } else if (!_reviewing) {
       _askDelivery();
     }
+  }
+
+  void _choose(String choice) {
+    if (!_checkTime()) return;
+    setState(() {
+      if (isDesktop(context) && !_immediate) {
+        _pendingChoices[_round.index] = choice;
+        _round.current.choice = null;
+      } else {
+        _round.current.choice = choice;
+      }
+      if (isDesktop(context)) _round.current.skipped = false;
+    });
+  }
+
+  void _confirmDeferred() {
+    if (_locked || !_checkTime()) return;
+    final choice = _pendingChoices[_round.index];
+    if (choice == null) return;
+    setState(
+      () => _round.current.choice = _pendingChoices.remove(_round.index),
+    );
   }
 
   Future<void> _confirm() async {
@@ -232,6 +255,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
     setState(() {
       _saving = false;
       _finished = true;
+      _pendingChoices.clear();
     });
   }
 
@@ -322,11 +346,16 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text)));
 
-  QuestionMapState _state(RoundEntry entry) {
+  QuestionMapState _state(RoundEntry entry, {int? position}) {
     if (_reviewing && entry.correct == null) {
-      return entry.marked ? QuestionMapState.review : QuestionMapState.blank;
+      return isDesktop(context)
+          ? QuestionMapState.blank
+          : entry.marked
+          ? QuestionMapState.review
+          : QuestionMapState.blank;
     }
-    if (_immediate && entry.choice != null && entry.correct == null) {
+    if ((_immediate && entry.choice != null && entry.correct == null) ||
+        (isDesktop(context) && _pendingChoices.containsKey(position))) {
       return entry.marked
           ? QuestionMapState.reviewPending
           : QuestionMapState.pending;
@@ -337,7 +366,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
           ? QuestionMapState.reviewAnswered
           : QuestionMapState.answered;
     }
-    if (entry.marked) return QuestionMapState.review;
+    if (entry.marked && !isDesktop(context)) return QuestionMapState.review;
     if (entry.skipped) return QuestionMapState.skipped;
     return QuestionMapState.unseen;
   }
@@ -398,6 +427,12 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
   @override
   Widget build(BuildContext context) {
     if (_finished && !_reviewing) return _result(context);
+    if (!isDesktop(context) && _pendingChoices.isNotEmpty) {
+      for (final item in _pendingChoices.entries) {
+        _round.entries[item.key].choice = item.value;
+      }
+      _pendingChoices.clear();
+    }
     final entry = _round.current;
     final question = entry.question;
     final favorite =
@@ -406,126 +441,130 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
     final options = (details['options'] as Map).cast<String, String>();
     final answer = details['answer'] as String;
     final corrected = entry.correct != null || _reviewing;
+    final pendingChoice = _pendingChoices[_round.index];
     final selectedChoice = _reviewing && entry.correct == null
         ? null
-        : entry.choice;
+        : pendingChoice ?? entry.choice;
     final desktop = isDesktop(context);
-    final content = _list(
-      controller: _scroll,
-      children: [
-        if (!desktop && _remaining != null)
-          Text('Tempo restante · ${formatClock(_remaining!)}'),
-        Text('${question.subjectLabel} · ${question.topic}'),
-        Wrap(
-          spacing: 4,
-          children: [
+    final children = <Widget>[
+      if (!desktop && _remaining != null)
+        Text('Tempo restante · ${formatClock(_remaining!)}'),
+      if (!desktop) Text('${question.subjectLabel} · ${question.topic}'),
+      Wrap(
+        spacing: 4,
+        children: [
+          IconButton(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            tooltip: entry.marked
+                ? 'Remover marca de revisão'
+                : 'Marcar para revisar',
+            isSelected: entry.marked,
+            onPressed: _locked
+                ? null
+                : () {
+                    if (_checkTime()) {
+                      setState(() => entry.marked = !entry.marked);
+                    }
+                  },
+            icon: const Icon(Icons.flag_outlined),
+            selectedIcon: const Icon(Icons.flag),
+          ),
+          if (favorite != null && widget.setFavorite != null)
             IconButton(
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              tooltip: entry.marked
-                  ? 'Remover marca de revisão'
-                  : 'Marcar para revisar',
-              isSelected: entry.marked,
+              tooltip: favorite ? 'Remover favorita' : 'Favoritar questão',
+              onPressed: _changingFavorite || _locked
+                  ? null
+                  : () => _favorite(question.id, !favorite),
+              icon: Icon(favorite ? Icons.star : Icons.star_border),
+            ),
+          if (!desktop &&
+              !_reviewing &&
+              (entry.choice == null || _immediate && !corrected))
+            TextButton(
+              style: _touch,
               onPressed: _locked
                   ? null
                   : () {
-                      if (_checkTime()) {
-                        setState(() => entry.marked = !entry.marked);
-                      }
+                      if (!_checkTime()) return;
+                      setState(() => entry.skipped = true);
+                      _next();
                     },
-              icon: const Icon(Icons.flag_outlined),
-              selectedIcon: const Icon(Icons.flag),
+              child: const Text('Pular'),
             ),
-            if (favorite != null && widget.setFavorite != null)
-              IconButton(
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                tooltip: favorite ? 'Remover favorita' : 'Favoritar questão',
-                onPressed: _changingFavorite || _locked
-                    ? null
-                    : () => _favorite(question.id, !favorite),
-                icon: Icon(favorite ? Icons.star : Icons.star_border),
-              ),
-            if (!_reviewing &&
-                (entry.choice == null || _immediate && !corrected))
-              TextButton(
-                style: _touch,
-                onPressed: _locked
-                    ? null
-                    : () {
-                        if (!_checkTime()) return;
-                        setState(() => entry.skipped = true);
-                        _next();
-                      },
-                child: const Text('Pular'),
-              ),
-          ],
+        ],
+      ),
+      if ((_immediate && entry.choice != null || pendingChoice != null) &&
+          !corrected)
+        Semantics(
+          liveRegion: true,
+          child: const Text('Escolhida, falta confirmar'),
         ),
-        if (_immediate && entry.choice != null && !corrected)
-          Semantics(
-            liveRegion: true,
-            child: const Text('Escolhida, falta confirmar'),
+      if (details['style'] case final String style) Text('Estilo $style'),
+      if (details['notice'] case final String notice) Text(notice),
+      QuestionView(
+        details: {
+          ...details,
+          if (details['prompt'] case final String prompt)
+            'prompt': displayQuestionPrompt(prompt),
+        },
+      ),
+      const SizedBox(height: 16),
+      for (final option in options.entries)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: OptionTile(
+            leading: Text(option.key),
+            state: switch ((
+              corrected,
+              option.key == selectedChoice,
+              option.key == answer,
+            )) {
+              (true, _, true) => OptionState.correct,
+              (true, true, false) => OptionState.incorrect,
+              (false, true, _) => OptionState.selected,
+              _ => OptionState.neutral,
+            },
+            onTap: corrected || _locked
+                ? null
+                : () {
+                    _choose(option.key);
+                  },
+            child: Text(option.value),
           ),
-        if (details['style'] case final String style) Text('Estilo $style'),
-        if (details['notice'] case final String notice) Text(notice),
-        QuestionView(
-          details: {
-            ...details,
-            if (details['prompt'] case final String prompt)
-              'prompt': displayQuestionPrompt(prompt),
-          },
         ),
-        const SizedBox(height: 16),
-        for (final option in options.entries)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: OptionTile(
-              leading: Text(option.key),
-              state: switch ((
-                corrected,
-                option.key == selectedChoice,
-                option.key == answer,
-              )) {
-                (true, _, true) => OptionState.correct,
-                (true, true, false) => OptionState.incorrect,
-                (false, true, _) => OptionState.selected,
-                _ => OptionState.neutral,
-              },
-              onTap: corrected || _locked
-                  ? null
-                  : () {
-                      if (_checkTime()) {
-                        setState(() => entry.choice = option.key);
-                      }
-                    },
-              child: Text(option.value),
+      if (corrected)
+        Semantics(
+          liveRegion: true,
+          child: AppPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(switch (entry.correct) {
+                  true => 'Resposta correta',
+                  false => 'Resposta incorreta',
+                  null => 'Em branco',
+                }),
+                Text('Gabarito · $answer — ${options[answer]}'),
+                if (details['explanation'] case final String explanation)
+                  Text(explanation),
+              ],
             ),
           ),
-        if (corrected)
-          Semantics(
-            liveRegion: true,
-            child: AppPanel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(switch (entry.correct) {
-                    true => 'Resposta correta',
-                    false => 'Resposta incorreta',
-                    null => 'Em branco',
-                  }),
-                  Text('Gabarito · $answer — ${options[answer]}'),
-                  if (details['explanation'] case final String explanation)
-                    Text(explanation),
-                ],
-              ),
-            ),
-          ),
-        if (!desktop && (!_submitting || _saving))
-          TextButton(
-            style: _touch,
-            onPressed: _saving ? null : _askDelivery,
-            child: Text(_submitting ? 'Entregando…' : 'Entregar rodada'),
-          ),
-      ],
-    );
+        ),
+      if (!desktop && (!_submitting || _saving))
+        TextButton(
+          style: _touch,
+          onPressed: _saving ? null : _askDelivery,
+          child: Text(_submitting ? 'Entregando…' : 'Entregar rodada'),
+        ),
+    ];
+    final content = desktop
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          )
+        : _list(controller: _scroll, children: children);
     final footer = SafeArea(
       top: false,
       child: Padding(
@@ -568,9 +607,17 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
+          toolbarHeight: desktop ? 76 : null,
           leading: BackButton(onPressed: _exit),
           title: desktop
-              ? Text(_reviewing ? 'Correção' : 'Treino')
+              ? DesktopQuestionLayout.header(
+                  title: _reviewing ? 'Correção' : 'Treino',
+                  time: _remaining == null
+                      ? 'Sem limite de tempo'
+                      : 'Tempo restante · ${formatClock(_remaining!)}',
+                  answered: _round.entries.length - _round.open.length,
+                  total: _round.entries.length,
+                )
               : questionTitle(_round.index + 1, _round.entries.length),
           actions: [
             if (desktop && !_reviewing)
@@ -599,27 +646,98 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
                       ? 'Sem limite de tempo'
                       : 'Tempo restante · ${formatClock(_remaining!)}',
                   question: content,
-                  footer: footer,
-                  map: QuestionMap(
-                    states: _round.entries.map(_state).toList(),
-                    subjects: _round.entries
-                        .map((e) => e.question.subjectLabel)
-                        .toList(),
-                    currentIndex: _round.index,
-                    onSelect: _go,
-                    desktop: true,
+                  scrollController: _scroll,
+                  headerInAppBar: true,
+                  eyebrow: '${question.subjectLabel} · ${question.topic}',
+                  footer: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton(
+                        onPressed: _canNavigate && _round.index > 0
+                            ? () => _go(_round.index - 1)
+                            : null,
+                        child: const Text('Anterior'),
+                      ),
+                      if (!_reviewing &&
+                          (entry.choice == null || _immediate && !corrected))
+                        TextButton(
+                          onPressed: _locked
+                              ? null
+                              : () {
+                                  if (!_checkTime()) return;
+                                  setState(() => entry.skipped = true);
+                                  _next();
+                                },
+                          child: const Text('Pular'),
+                        ),
+                      if (!corrected &&
+                          !_reviewing &&
+                          (_immediate || pendingChoice != null))
+                        ActionButton(
+                          style: _touch,
+                          onPressed: selectedChoice == null || _locked
+                              ? null
+                              : _immediate
+                              ? _confirm
+                              : _confirmDeferred,
+                          child: Text(
+                            _saving ? 'Salvando…' : 'Confirmar resposta',
+                          ),
+                        ),
+                      if (_submitting && !_saving && !_reviewing) ...[
+                        Semantics(
+                          liveRegion: true,
+                          child: const Text('A entrega não foi salva.'),
+                        ),
+                        ActionButton(
+                          onPressed: _deliver,
+                          child: const Text('Tentar entregar de novo'),
+                        ),
+                      ],
+                      OutlinedButton(
+                        onPressed: _canNext ? _next : null,
+                        child: Text(
+                          !_reviewing &&
+                                  _round.index == _round.entries.length - 1
+                              ? 'Entregar'
+                              : 'Próxima',
+                        ),
+                      ),
+                    ],
+                  ),
+                  map: ListenableBuilder(
+                    listenable: _tools,
+                    builder: (context, _) => QuestionMap(
+                      states: [
+                        for (final (i, entry) in _round.entries.indexed)
+                          _state(entry, position: i),
+                      ],
+                      subjects: _round.entries
+                          .map((e) => e.question.subjectLabel)
+                          .toList(),
+                      currentIndex: _round.index,
+                      onSelect: _go,
+                      desktop: true,
+                      marked: [for (final e in _round.entries) e.marked],
+                      annotated: [
+                        for (var i = 0; i < _round.entries.length; i++)
+                          _tools.hasAnnotation(i),
+                      ],
+                      revealErrors: _immediate || _reviewing,
+                    ),
                   ),
                   titleFocus: _titleFocus,
                   onChoose: (key) {
-                    if (!corrected &&
-                        !_locked &&
-                        options.containsKey(key) &&
-                        _checkTime()) {
-                      setState(() => entry.choice = key);
+                    if (!corrected && !_locked && options.containsKey(key)) {
+                      _choose(key);
                     }
                   },
                   onConfirm: _immediate && !corrected && !_locked
                       ? _confirm
+                      : !_immediate && !_locked && pendingChoice != null
+                      ? _confirmDeferred
                       : !_immediate && !_locked && entry.choice != null
                       ? _next
                       : null,
@@ -633,6 +751,8 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
                         builder: (toolsContext) => QuestionToolsPanel(
                           controller: _tools,
                           position: position,
+                          subject: question.subjectLabel,
+                          topic: question.topic,
                           onClose: () =>
                               DesktopQuestionLayout.closeTools(toolsContext),
                         ),

@@ -40,8 +40,14 @@ class QuestionToolsController extends ChangeNotifier {
 
   bool hasNotes(int position) => noteAt(position).trim().isNotEmpty;
 
-  SketchPaper paperAt(int position) =>
-      _paper.putIfAbsent(position, SketchPaper.new);
+  bool hasAnnotation(int position) =>
+      hasNotes(position) || (_paper[position]?.strokes.isNotEmpty ?? false);
+
+  SketchPaper paperAt(int position) => _paper.putIfAbsent(position, () {
+    final paper = SketchPaper();
+    paper.addListener(notifyListeners);
+    return paper;
+  });
 
   PdfDocumentRefDirect? get pdf => _pdf;
   String? get pdfTitle => _pdfTitle;

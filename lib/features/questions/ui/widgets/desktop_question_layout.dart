@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/ritmo_tokens.dart';
 import '../../../../app/widgets/smooth_progress.dart';
+import '../../../../app/widgets/app_panel.dart';
 
 class DesktopQuestionLayout extends StatefulWidget {
   const DesktopQuestionLayout({
@@ -16,6 +17,9 @@ class DesktopQuestionLayout extends StatefulWidget {
     required this.question,
     required this.map,
     this.footer,
+    this.eyebrow,
+    this.scrollController,
+    this.headerInAppBar = false,
     required this.titleFocus,
     required this.onChoose,
     this.onConfirm,
@@ -29,16 +33,73 @@ class DesktopQuestionLayout extends StatefulWidget {
   final String time;
   final Widget question, map;
   final Widget? footer;
+  final String? eyebrow;
+  final ScrollController? scrollController;
+  final bool headerInAppBar;
   final FocusNode titleFocus;
   final ValueChanged<String> onChoose;
   final VoidCallback? onConfirm, onPrevious, onNext;
   final Widget Function(int position)? toolsBuilder;
   final Widget? assistantAction;
 
+  static Widget header({
+    required String title,
+    required String time,
+    required int answered,
+    required int total,
+  }) => Row(
+    children: [
+      Flexible(
+        child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+      const SizedBox(width: 24),
+      Expanded(flex: 3, child: _progress(time, answered, total)),
+    ],
+  );
+
+  static Widget _progress(String time, int answered, int total) => Builder(
+    builder: (context) => DefaultTextStyle(
+      style: Theme.of(context).textTheme.bodyMedium!,
+      child: Row(
+        children: [
+          const Icon(Icons.timer_outlined, size: 18),
+          const SizedBox(width: 8),
+          Flexible(
+            flex: 2,
+            child: Text(time, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: SmoothProgress(answered / total)),
+          const SizedBox(width: 12),
+          Flexible(
+            flex: 2,
+            child: Text(
+              '$answered/$total respondidas',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
   static void closeTools(BuildContext context) {
     context
         .findAncestorStateOfType<_DesktopQuestionLayoutState>()
         ?._selectTools(false);
+  }
+
+  static bool isMaterialWide(BuildContext context) =>
+      context.findAncestorStateOfType<_DesktopQuestionLayoutState>()?._wide ??
+      false;
+
+  static bool setMaterialWide(BuildContext context, bool wide) {
+    final state = context
+        .findAncestorStateOfType<_DesktopQuestionLayoutState>();
+    if (state == null) return false;
+    state._setWide(wide);
+    return true;
   }
 
   @override
@@ -48,10 +109,16 @@ class DesktopQuestionLayout extends StatefulWidget {
 class _DesktopQuestionLayoutState extends State<DesktopQuestionLayout> {
   bool _tools = false;
   bool _toolsOpened = false;
+  bool _wide = false;
+
+  void _setWide(bool value) {
+    if (_wide != value) setState(() => _wide = value);
+  }
 
   void _selectTools(bool value) {
     setState(() {
       _tools = value;
+      if (!value) _wide = false;
       _toolsOpened = _toolsOpened || value;
     });
     if (!value) widget.titleFocus.requestFocus();
@@ -100,93 +167,107 @@ class _DesktopQuestionLayoutState extends State<DesktopQuestionLayout> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1672),
         child: Padding(
-          padding: EdgeInsets.all(inset),
+          padding: EdgeInsets.symmetric(horizontal: inset),
           child: Column(
             children: [
-              Row(
-                children: [
-                  const Icon(Icons.timer_outlined),
-                  const SizedBox(width: 8),
-                  Flexible(flex: 2, child: Text(widget.time)),
-                  const SizedBox(width: 24),
-                  Expanded(
-                    child: SmoothProgress(widget.answered / widget.total),
+              if (!widget.headerInAppBar)
+                SizedBox(
+                  height: 28,
+                  child: DesktopQuestionLayout._progress(
+                    widget.time,
+                    widget.answered,
+                    widget.total,
                   ),
-                  const SizedBox(width: 12),
-                  Flexible(
-                    flex: 2,
-                    child: Text(
-                      '${widget.answered}/${widget.total} respondidas',
-                      textAlign: TextAlign.end,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
+                ),
               Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: Focus(
-                        canRequestFocus: false,
-                        onKeyEvent: _key,
-                        child: Column(
-                          children: [
-                            Focus(
-                              focusNode: widget.titleFocus,
-                              autofocus: true,
-                              child: Semantics(
-                                header: true,
-                                child: Text(
-                                  'Questão ${widget.position + 1} de ${widget.total}',
-                                  style: theme.textTheme.titleLarge?.copyWith(
-                                    fontFamily:
-                                        theme.textTheme.bodyLarge?.fontFamily,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 16),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Offstage(
+                            offstage: _wide,
+                            child: OverflowBox(
+                              alignment: Alignment.topLeft,
+                              minWidth: constraints.maxWidth - side - gap,
+                              maxWidth: constraints.maxWidth - side - gap,
+                              child: ExcludeFocus(
+                                excluding: _wide,
+                                child: Focus(
+                                  canRequestFocus: false,
+                                  onKeyEvent: _key,
+                                  child: SingleChildScrollView(
+                                    controller: widget.scrollController,
+                                    padding: const EdgeInsets.only(right: 15),
+                                    child: AppPanel(
+                                      margin: EdgeInsets.zero,
+                                      padding: EdgeInsets.all(
+                                        width >= 1600
+                                            ? 36
+                                            : width >= 1200
+                                            ? 24
+                                            : 16,
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          if (widget.eyebrow != null)
+                                            Text(
+                                              widget.eyebrow!,
+                                              style: theme.textTheme.labelLarge
+                                                  ?.copyWith(
+                                                    color: theme
+                                                        .colorScheme
+                                                        .primary,
+                                                  ),
+                                            ),
+                                          Focus(
+                                            focusNode: widget.titleFocus,
+                                            autofocus: true,
+                                            child: Semantics(
+                                              header: true,
+                                              child: Text(
+                                                'Questão ${widget.position + 1} de ${widget.total}',
+                                                style:
+                                                    theme.textTheme.titleLarge,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 12),
+                                          widget.question,
+                                          if (widget.assistantAction != null)
+                                            widget.assistantAction!,
+                                          if (widget.footer != null) ...[
+                                            const Divider(height: 24),
+                                            widget.footer!,
+                                          ],
+                                          const SizedBox(height: 12),
+                                          Text(
+                                            'A–E  Escolher   ·   Enter  Confirmar   ·   ← →  Navegar',
+                                            textAlign: TextAlign.center,
+                                            style: theme.textTheme.bodySmall,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                            Expanded(
-                              child: Align(
-                                alignment: Alignment.topCenter,
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 680,
-                                  ),
-                                  child: widget.question,
-                                ),
-                              ),
-                            ),
-                            if (widget.footer != null) widget.footer!,
-                            if (widget.assistantAction != null)
-                              widget.assistantAction!,
-                            const Padding(
-                              padding: EdgeInsets.all(8),
-                              child: Text(
-                                'A–E  Escolher   ·   Enter  Confirmar   ·   ← →  Navegar',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: gap),
-                    SizedBox(
-                      width: side,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surface,
-                          border: Border.all(
-                            color: theme.colorScheme.outlineVariant,
-                          ),
-                          borderRadius: BorderRadius.circular(
-                            RitmoTokens.panelRadius,
                           ),
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(RitmoTokens.columnGap),
+                        if (!_wide) SizedBox(width: gap),
+                        SizedBox(
+                          width: _wide
+                              ? math.min(1100, constraints.maxWidth)
+                              : side,
+                          height: constraints.maxHeight,
                           child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               if (widget.toolsBuilder != null)
                                 SegmentedButton<bool>(
@@ -204,38 +285,60 @@ class _DesktopQuestionLayoutState extends State<DesktopQuestionLayout> {
                                   onSelectionChanged: (values) =>
                                       _selectTools(values.single),
                                 ),
+                              const SizedBox(height: 10),
                               Expanded(
-                                child: IndexedStack(
-                                  index: _tools && widget.toolsBuilder != null
-                                      ? 1
-                                      : 0,
-                                  children: [
-                                    ExcludeFocus(
-                                      excluding:
-                                          _tools && widget.toolsBuilder != null,
-                                      child: Focus(
-                                        canRequestFocus: false,
-                                        onKeyEvent: _key,
-                                        child: widget.map,
+                                child: Align(
+                                  alignment: Alignment.topCenter,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: theme.colorScheme.surface,
+                                      border: Border.all(
+                                        color: theme.colorScheme.outlineVariant,
+                                      ),
+                                      borderRadius: BorderRadius.circular(
+                                        RitmoTokens.panelRadius,
                                       ),
                                     ),
-                                    if (_toolsOpened &&
-                                        widget.toolsBuilder != null)
-                                      ExcludeFocus(
-                                        excluding: !_tools,
-                                        child: widget.toolsBuilder!(
-                                          widget.position,
-                                        ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(
+                                        RitmoTokens.columnGap,
                                       ),
-                                  ],
+                                      child: Stack(
+                                        children: [
+                                          Offstage(
+                                            offstage: _tools,
+                                            child: ExcludeFocus(
+                                              excluding: _tools,
+                                              child: Focus(
+                                                canRequestFocus: false,
+                                                onKeyEvent: _key,
+                                                child: widget.map,
+                                              ),
+                                            ),
+                                          ),
+                                          if (_toolsOpened &&
+                                              widget.toolsBuilder != null)
+                                            Offstage(
+                                              offstage: !_tools,
+                                              child: ExcludeFocus(
+                                                excluding: !_tools,
+                                                child: widget.toolsBuilder!(
+                                                  widget.position,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ],

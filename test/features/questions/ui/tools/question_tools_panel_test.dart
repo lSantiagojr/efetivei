@@ -8,7 +8,9 @@ void main() {
     final controller = QuestionToolsController();
     var position = 0;
     late StateSetter changePage;
-    await tester.binding.setSurfaceSize(const Size(1366, 768));
+    tester.view.physicalSize = const Size(1366, 768);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
@@ -24,6 +26,7 @@ void main() {
                     child: QuestionToolsPanel(
                       controller: controller,
                       position: position,
+                      subject: position == 0 ? 'Português' : 'Matemática',
                       onClose: () {},
                     ),
                   ),
@@ -35,10 +38,14 @@ void main() {
       ),
     );
     await tester.enterText(find.byType(TextField), 'Primeira\nnota');
+    await tester.pump();
     expect(controller.noteAt(0), 'Primeira\nnota');
+    expect(find.text('Salvo na rodada'), findsOneWidget);
+    expect(find.text('Português'), findsOneWidget);
     changePage(() => position = 1);
     await tester.pumpAndSettle();
     expect(controller.noteAt(1), isEmpty);
+    expect(find.text('Matemática'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Segunda');
     changePage(() => position = 0);
     await tester.pumpAndSettle();
@@ -74,7 +81,6 @@ void main() {
     expect(controller.paperAt(0).strokes, isEmpty);
     await tester.pumpWidget(const SizedBox.shrink());
     controller.dispose();
-    await tester.binding.setSurfaceSize(null);
   });
 
   test('zoom limitado e ancorado no cursor', () {

@@ -8,6 +8,9 @@ import 'package:pdfrx/pdfrx.dart';
 import '../../../../app/layout/breakpoints.dart';
 import '../../../../app/theme/ritmo_tokens.dart';
 import '../../../../app/widgets/app_dialog.dart';
+import '../../../../app/widgets/app_panel.dart';
+import '../../../materials/domain/material_actions.dart';
+import '../widgets/desktop_question_layout.dart';
 import '../../../../core/actions/actions.dart';
 import '../../../materials/domain/material.dart';
 import '../../../materials/ui/add_material_screen.dart';
@@ -32,6 +35,9 @@ class _QuestionMaterialState extends ConsumerState<QuestionMaterial> {
   final _overlay = OverlayPortalController();
   bool _wide = false;
   bool _busy = false;
+  bool _showLibrary = false;
+  MaterialActions? _actions;
+  Stream<List<StudyMaterial>>? _materials;
   String? _error;
 
   Future<void> _load(
@@ -47,6 +53,7 @@ class _QuestionMaterialState extends ConsumerState<QuestionMaterial> {
       final file = await read();
       if (file != null && mounted && identical(controller, widget.controller)) {
         final opened = await controller.openPdf(file.title, file.bytes);
+        if (opened && mounted) setState(() => _showLibrary = false);
         if (!opened && mounted) {
           setState(() => _error = 'Não foi possível abrir o PDF.');
         }
@@ -123,6 +130,8 @@ class _QuestionMaterialState extends ConsumerState<QuestionMaterial> {
   });
 
   void _toggleWide() {
+    final wide = !DesktopQuestionLayout.isMaterialWide(context);
+    if (DesktopQuestionLayout.setMaterialWide(context, wide)) return;
     setState(() => _wide = !_wide);
     if (_wide) {
       _overlay.show();
@@ -162,8 +171,110 @@ class _QuestionMaterialState extends ConsumerState<QuestionMaterial> {
     );
   }
 
+  Widget _desktopLibrary(BuildContext context) {
+    final actions = ref.watch(materialActionsProvider);
+    if (_actions != actions) {
+      _actions = actions;
+      _materials = actions?.watch();
+    }
+    return StreamBuilder<List<StudyMaterial>>(
+      stream: _materials,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(
+            child: Text('Não foi possível carregar a biblioteca.'),
+          );
+        }
+        if (actions != null && !snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final items = snapshot.data ?? const <StudyMaterial>[];
+        if (items.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircleAvatar(
+                    radius: 48,
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .primaryContainer,
+                    child: Icon(
+                      Icons.picture_as_pdf_outlined,
+                      size: 54,
+                      color: Theme.of(context).colorScheme.onPrimaryContainer,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Seu material de apoio',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Abra um PDF para consultar enquanto responde.',
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        return ListView(
+          children: [
+            Text(
+              'Minha biblioteca · ${items.length}',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 10),
+            for (final item in items)
+              AppPanel(
+                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.only(bottom: 10),
+                onTap: _busy
+                    ? null
+                    : () => _load(() async {
+                        final result = await actions!.open.run(item.id);
+                        if (result case ActionSuccess<Uint8List>(
+                          :final value,
+                        )) {
+                          return (title: item.title, bytes: value);
+                        }
+                        throw const MaterialProblem('Falha ao abrir material');
+                      }),
+                child: Row(
+                  children: [
+                    const Icon(Icons.picture_as_pdf_outlined),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.title,
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          Text(
+                            item.driveId == null ? 'PDF local' : 'Meu Drive',
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
   Widget _content(BuildContext context, {required bool expanded}) {
     final title = widget.controller.pdfTitle;
+    final desktop = isDesktop(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: RitmoTokens.spacingUnit,
@@ -177,7 +288,11 @@ class _QuestionMaterialState extends ConsumerState<QuestionMaterial> {
               label: const Text('Abrir PDF'),
             ),
             OutlinedButton.icon(
-              onPressed: _busy ? null : _library,
+              onPressed: _busy
+                  ? null
+                  : desktop
+                  ? () => setState(() => _showLibrary = !_showLibrary)
+                  : _library,
               icon: const Icon(Icons.menu_book_outlined),
               label: const Text('Biblioteca'),
             ),
@@ -199,7 +314,11 @@ class _QuestionMaterialState extends ConsumerState<QuestionMaterial> {
           ),
         if (title != null)
           Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        Expanded(child: _reader(context)),
+        Expanded(
+          child: desktop && (title == null || _showLibrary)
+              ? _desktopLibrary(context)
+              : _reader(context),
+        ),
       ],
     );
   }
@@ -238,7 +357,10 @@ class _QuestionMaterialState extends ConsumerState<QuestionMaterial> {
                   child: const Text('Reduzir material'),
                 ),
               )
-            : _content(context, expanded: false),
+            : _content(
+                context,
+                expanded: DesktopQuestionLayout.isMaterialWide(context),
+              ),
       );
     },
   );

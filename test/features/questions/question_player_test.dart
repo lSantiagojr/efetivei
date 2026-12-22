@@ -19,6 +19,8 @@ class _Player {
   String? prompt;
   bool reduced = false;
   bool singleSubject = false;
+  int count = 3;
+  bool variedSubjects = false;
 
   Widget app(CorrectionMode mode, {bool timed = false, bool dark = false}) {
     var nextId = 0;
@@ -52,11 +54,17 @@ class _Player {
                         ? now.add(const Duration(seconds: 3))
                         : null,
                     questions: [
-                      for (var i = 1; i <= 3; i++)
+                      for (var i = 1; i <= count; i++)
                         (
                           id: 'q$i',
-                          subject: singleSubject || i.isOdd ? 'pt' : 'mat',
-                          subjectLabel: singleSubject || i.isOdd
+                          subject: variedSubjects
+                              ? 's${i % 10}'
+                              : singleSubject || i.isOdd
+                              ? 'pt'
+                              : 'mat',
+                          subjectLabel: variedSubjects
+                              ? 'Matéria ${i % 10}'
+                              : singleSubject || i.isOdd
                               ? 'Português'
                               : 'Matemática',
                           topic: i.isOdd ? 'Crase' : 'Frações',
@@ -129,7 +137,7 @@ Future<void> _rebuildClosingRoute(
 void main() {
   for (final width in [400.0, 1024.0, 1366.0, 1920.0]) {
     testWidgets('player composition at $width', (tester) async {
-      tester.view.physicalSize = Size(width, 850);
+      tester.view.physicalSize = Size(width, width >= 960 ? 768 : 850);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final player = _Player();
@@ -148,10 +156,96 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
         await tester.pumpAndSettle();
         expect(find.text('Enunciado 2'), findsOneWidget);
+        await tester.tap(find.byType(DropdownButton<QuestionMapState>));
+        await tester.pumpAndSettle();
         await _tap(tester, 'Respondida (1)');
         expect(find.text('2'), findsNothing);
+        await tester.tap(find.byType(DropdownButton<QuestionMapState>));
+        await tester.pumpAndSettle();
         await _tap(tester, 'Mostrar todas (3)');
       }
+    });
+  }
+
+  for (final width in [1024.0, 1366.0, 1920.0]) {
+    for (final count in [5, 20, 60, 120]) {
+      testWidgets('desktop player with $count items at $width', (tester) async {
+        tester.view.physicalSize = Size(width, 768);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final player = _Player()
+          ..count = count
+          ..variedSubjects = count != 20
+          ..singleSubject = count == 20;
+        await tester.pumpWidget(
+          player.app(CorrectionMode.immediate, dark: count >= 60),
+        );
+        await _tap(tester, 'Abrir treino');
+        expect(find.byType(DesktopQuestionLayout), findsOneWidget);
+        expect(find.text('1').hitTestable(), findsOneWidget);
+        expect(find.text('2').hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('desktop deferred correction delivers only confirmed choices', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1366, 768);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final player = _Player();
+    await tester.pumpWidget(player.app(CorrectionMode.atEnd));
+    await _tap(tester, 'Abrir treino');
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.pumpAndSettle();
+    expect(find.text('Escolhida, falta confirmar'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Entregar rodada');
+    await _tap(tester, 'Entregar mesmo assim');
+    expect(player.delivered.single.single.questionId, 'q2');
+    expect(player.delivered.single.single.choice, 'B');
+  });
+
+  for (final width in [1024.0, 1366.0, 1920.0]) {
+    testWidgets('desktop actions follow the entire card at $width', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 768);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final player = _Player()
+        ..prompt = List.filled(24, 'Enunciado comprido.').join('\n');
+      await tester.pumpWidget(player.app(CorrectionMode.immediate));
+      await _tap(tester, 'Abrir treino');
+      final footer = find.text('Confirmar resposta');
+      final reading = find.ancestor(
+        of: footer,
+        matching: find.byType(SingleChildScrollView),
+      );
+      expect(reading, findsOneWidget);
+      expect(
+        find.descendant(of: reading, matching: find.text('Alternativa B')),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold).last).bottomNavigationBar,
+        isNull,
+      );
+      expect(
+        tester.getBottomLeft(find.text('Alternativa B')).dy,
+        lessThan(tester.getTopLeft(footer).dy),
+      );
+      await tester.ensureVisible(footer);
+      await tester.pumpAndSettle();
+      expect(footer.hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   }
 
@@ -167,7 +261,7 @@ void main() {
     await _tap(tester, 'Entregar rodada');
     await _tap(tester, 'Entregar mesmo assim');
     await _tap(tester, 'Rever correção');
-    expect(find.text('Em branco'), findsOneWidget);
+    expect(find.text('Em branco'), findsWidgets);
     expect(find.textContaining('Gabarito'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
@@ -524,6 +618,8 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('Questão 1, errada')), findsOneWidget);
     expect(find.byIcon(Icons.close), findsWidgets);
     // O filtro "Respondida" conta certas e erradas.
+    await tester.tap(find.byType(DropdownButton<QuestionMapState>));
+    await tester.pumpAndSettle();
     expect(find.text('Respondida (1)'), findsOneWidget);
   });
 
