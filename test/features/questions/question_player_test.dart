@@ -508,4 +508,72 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('resposta errada aparece no mapa como errada, com ícone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1366, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final player = _Player();
+    await tester.pumpWidget(player.app(CorrectionMode.immediate));
+    await _tap(tester, 'Abrir treino');
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel(RegExp('Questão 1, errada')), findsOneWidget);
+    expect(find.byIcon(Icons.close), findsWidgets);
+    // O filtro "Respondida" conta certas e erradas.
+    expect(find.text('Respondida (1)'), findsOneWidget);
+  });
+
+  testWidgets('diálogo de entrega no celular alinha o texto à esquerda', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final player = _Player();
+    await tester.pumpWidget(player.app(CorrectionMode.atEnd));
+    await _tap(tester, 'Abrir treino');
+    await _tap(tester, 'Entregar rodada');
+    final text = find.text('Você está na primeira questão em branco.');
+    expect(
+      tester.getTopLeft(text).dx,
+      tester.getTopLeft(find.text('Faltam 3 questões')).dx,
+    );
+  });
+
+  testWidgets('na correção, → na última questão não sai e voltar descarta', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1366, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final player = _Player();
+    await tester.pumpWidget(player.app(CorrectionMode.atEnd));
+    await _tap(tester, 'Abrir treino');
+    await _tap(tester, 'Entregar rodada');
+    await _tap(tester, 'Entregar mesmo assim');
+    await _tap(tester, 'Rever correção');
+    for (var i = 0; i < 2; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+    }
+    await _tap(tester, 'Ferramentas');
+    await tester.enterText(find.byType(TextField), 'minha nota');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Fechar ferramentas'));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(find.text('Enunciado 3'), findsOneWidget);
+    expect(find.text('Correção'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Resultado'), findsOneWidget);
+    await _tap(tester, 'Rever correção');
+    await _tap(tester, 'Ferramentas');
+    expect(find.text('minha nota'), findsNothing);
+  });
 }

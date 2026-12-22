@@ -70,6 +70,10 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
   bool get _immediate => _round.mode == CorrectionMode.immediate;
   bool get _locked => _saving || _submitting || _reviewing;
   bool get _canNavigate => !_locked || _reviewing;
+  // Na correção, a última questão não sai sozinha: a saída é o botão voltar.
+  bool get _canNext =>
+      _canNavigate &&
+      !(_reviewing && _round.index + 1 >= _round.entries.length);
   bool get _hasOverlay => _overlay?.isActive ?? false;
 
   Future<T?> _pushOverlay<T>(Route<T> route) async {
@@ -133,9 +137,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
   void _next() {
     if (_round.index + 1 < _round.entries.length) {
       _go(_round.index + 1);
-    } else if (_reviewing) {
-      setState(() => _reviewing = false);
-    } else {
+    } else if (!_reviewing) {
       _askDelivery();
     }
   }
@@ -258,6 +260,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
             title: Text(title),
             content: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(message),
                 if (pending != null)
@@ -294,6 +297,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
 
   Future<void> _exit() async {
     if (_reviewing) {
+      _tools.discardAll();
       setState(() => _reviewing = false);
       return;
     }
@@ -327,6 +331,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
           ? QuestionMapState.reviewPending
           : QuestionMapState.pending;
     }
+    if (entry.correct == false) return QuestionMapState.incorrect;
     if (entry.correct != null || !_immediate && entry.choice != null) {
       return entry.marked
           ? QuestionMapState.reviewAnswered
@@ -550,7 +555,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
               onPrevious: !_canNavigate || _round.index == 0
                   ? null
                   : () => _go(_round.index - 1),
-              onNext: _canNavigate ? _next : null,
+              onNext: _canNext ? _next : null,
             ),
           ],
         ),
@@ -621,7 +626,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
                   onPrevious: _canNavigate && _round.index > 0
                       ? () => _go(_round.index - 1)
                       : null,
-                  onNext: _canNavigate ? _next : null,
+                  onNext: _canNext ? _next : null,
                   toolsBuilder:
                       widget.toolsBuilder ??
                       (position) => Builder(

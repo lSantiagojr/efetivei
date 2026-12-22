@@ -140,7 +140,10 @@ class _DesktopQuestionLayoutState extends State<DesktopQuestionLayout> {
                                 header: true,
                                 child: Text(
                                   'Questão ${widget.position + 1} de ${widget.total}',
-                                  style: theme.textTheme.titleLarge,
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontFamily:
+                                        theme.textTheme.bodyLarge?.fontFamily,
+                                  ),
                                 ),
                               ),
                             ),
@@ -181,51 +184,54 @@ class _DesktopQuestionLayoutState extends State<DesktopQuestionLayout> {
                             RitmoTokens.panelRadius,
                           ),
                         ),
-                        child: Column(
-                          children: [
-                            if (widget.toolsBuilder != null)
-                              SegmentedButton<bool>(
-                                segments: const [
-                                  ButtonSegment(
-                                    value: false,
-                                    label: Text('Mapa'),
-                                  ),
-                                  ButtonSegment(
-                                    value: true,
-                                    label: Text('Ferramentas'),
-                                  ),
-                                ],
-                                selected: {_tools},
-                                onSelectionChanged: (values) =>
-                                    _selectTools(values.single),
-                              ),
-                            Expanded(
-                              child: IndexedStack(
-                                index: _tools && widget.toolsBuilder != null
-                                    ? 1
-                                    : 0,
-                                children: [
-                                  ExcludeFocus(
-                                    excluding:
-                                        _tools && widget.toolsBuilder != null,
-                                    child: Focus(
-                                      canRequestFocus: false,
-                                      onKeyEvent: _key,
-                                      child: widget.map,
+                        child: Padding(
+                          padding: const EdgeInsets.all(RitmoTokens.columnGap),
+                          child: Column(
+                            children: [
+                              if (widget.toolsBuilder != null)
+                                SegmentedButton<bool>(
+                                  segments: const [
+                                    ButtonSegment(
+                                      value: false,
+                                      label: Text('Mapa'),
                                     ),
-                                  ),
-                                  if (_toolsOpened &&
-                                      widget.toolsBuilder != null)
+                                    ButtonSegment(
+                                      value: true,
+                                      label: Text('Ferramentas'),
+                                    ),
+                                  ],
+                                  selected: {_tools},
+                                  onSelectionChanged: (values) =>
+                                      _selectTools(values.single),
+                                ),
+                              Expanded(
+                                child: IndexedStack(
+                                  index: _tools && widget.toolsBuilder != null
+                                      ? 1
+                                      : 0,
+                                  children: [
                                     ExcludeFocus(
-                                      excluding: !_tools,
-                                      child: widget.toolsBuilder!(
-                                        widget.position,
+                                      excluding:
+                                          _tools && widget.toolsBuilder != null,
+                                      child: Focus(
+                                        canRequestFocus: false,
+                                        onKeyEvent: _key,
+                                        child: widget.map,
                                       ),
                                     ),
-                                ],
+                                    if (_toolsOpened &&
+                                        widget.toolsBuilder != null)
+                                      ExcludeFocus(
+                                        excluding: !_tools,
+                                        child: widget.toolsBuilder!(
+                                          widget.position,
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),

@@ -73,6 +73,8 @@ class _QuestionMaterialState extends ConsumerState<QuestionMaterial> {
     if (actions == null) {
       throw const MaterialProblem('Biblioteca indisponível');
     }
+    final stream = actions.watch();
+    if (!mounted) return null;
     final item = await showAppDialog<StudyMaterial>(
       context: context,
       builder: (context) => AlertDialog(
@@ -81,7 +83,7 @@ class _QuestionMaterialState extends ConsumerState<QuestionMaterial> {
           width: 440,
           height: 320,
           child: StreamBuilder<List<StudyMaterial>>(
-            stream: actions.watch(),
+            stream: stream,
             builder: (context, snapshot) {
               if (snapshot.hasError) {
                 return const Text('Não foi possível carregar a biblioteca.');

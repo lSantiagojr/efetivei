@@ -31,6 +31,16 @@ class _QuestionSketchState extends State<QuestionSketch> {
 
   SketchPaper get paper => widget.paper;
 
+  @override
+  void didUpdateWidget(covariant QuestionSketch oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Pincel, tom e espessura ficam; só o traço em andamento é descartado.
+    if (oldWidget.paper != widget.paper) {
+      _pointer = null;
+      _points.clear();
+    }
+  }
+
   void _start(PointerDownEvent event) {
     if (_pointer != null || event.buttons != kPrimaryButton) return;
     _focus.requestFocus();
@@ -95,6 +105,9 @@ class _QuestionSketchState extends State<QuestionSketch> {
       listenable: paper,
       builder: (context, _) => LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
+          physics: _pointer != null
+              ? const NeverScrollableScrollPhysics()
+              : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: RitmoTokens.spacingUnit,

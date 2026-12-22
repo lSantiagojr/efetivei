@@ -8,6 +8,7 @@ export 'question_navigation_bar.dart';
 
 enum QuestionMapState {
   answered('Respondida', Icons.check, StadiumBorder()),
+  incorrect('Errada', Icons.close, StadiumBorder()),
   pending(
     'Escolhida, falta confirmar',
     Icons.pending_outlined,
@@ -87,6 +88,9 @@ class QuestionMap extends StatelessWidget {
           count(QuestionMapState.pending);
         case QuestionMapState.reviewAnswered:
           count(QuestionMapState.review);
+          count(QuestionMapState.answered);
+        case QuestionMapState.incorrect:
+          count(QuestionMapState.incorrect);
           count(QuestionMapState.answered);
         default:
           count(state);
@@ -184,6 +188,10 @@ class QuestionMap extends StatelessWidget {
       QuestionMapState.answered => (
         desktop ? tokens.completedContainer : colors.primaryContainer,
         desktop ? tokens.onCompletedContainer : colors.onPrimaryContainer,
+      ),
+      QuestionMapState.incorrect => (
+        colors.errorContainer,
+        colors.onErrorContainer,
       ),
       QuestionMapState.skipped => (
         colors.secondaryContainer,
@@ -295,7 +303,8 @@ class _DesktopMapState extends State<_DesktopMap> {
           (state == QuestionMapState.reviewAnswered ||
               state == QuestionMapState.reviewPending)) ||
       (filter == QuestionMapState.answered &&
-          state == QuestionMapState.reviewAnswered) ||
+          (state == QuestionMapState.reviewAnswered ||
+              state == QuestionMapState.incorrect)) ||
       (filter == QuestionMapState.pending &&
           state == QuestionMapState.reviewPending);
 
@@ -333,9 +342,15 @@ class _DesktopMapState extends State<_DesktopMap> {
     final theme = Theme.of(context);
     final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      // O cartão lateral já dá RitmoTokens.columnGap; completa até 16.
+      padding: const EdgeInsets.all(16 - RitmoTokens.columnGap),
       children: [
-        Text('Questões', style: theme.textTheme.titleLarge),
+        Text(
+          'Questões',
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontFamily: theme.textTheme.bodyLarge?.fontFamily,
+          ),
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,

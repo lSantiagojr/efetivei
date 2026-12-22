@@ -830,4 +830,22 @@ void main() {
     expect(find.text('Em branco: 1'), findsOneWidget);
     expect(find.text('Português · 2 de 3'), findsOneWidget);
   });
+
+  testWidgets('atalho A–E só seleciona: repetir a letra mantém a resposta', (
+    tester,
+  ) async {
+    small(tester, width: 1366);
+    final h = _Harness(_Fake());
+    await tester.pumpWidget(h.app(MockExamScreen(session: h.fake.session)));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.pumpAndSettle();
+    expect(find.text('Respondida (1)'), findsOneWidget);
+    expect(h.fake.saves.last.selected, 'A');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(find.text('Alfa 1'), findsOneWidget);
+  });
 }

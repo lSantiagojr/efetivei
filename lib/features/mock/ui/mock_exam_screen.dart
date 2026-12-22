@@ -67,6 +67,7 @@ class _MockExamScreenState extends State<MockExamScreen>
   ActionRegistry? _registry;
   DateTime Function()? _now;
   PracticeSnapshot? _bank;
+  final _subjects = <String, String>{};
   bool _failed = false, _finishing = false, _warned = false;
   bool _expired = false;
   bool _loading = false;
@@ -110,6 +111,9 @@ class _MockExamScreenState extends State<MockExamScreen>
     setState(() {
       if (result case ActionSuccess(:final value)) {
         _bank = value as PracticeSnapshot;
+        for (final q in _bank!.questions) {
+          _subjects.putIfAbsent(q.subjectKey, () => q.subjectLabel);
+        }
         _mark = _now!();
       } else {
         _failed = true;
@@ -201,12 +205,13 @@ class _MockExamScreenState extends State<MockExamScreen>
 
   bool get _locked => _finishing || _expired;
 
-  void _choose(String key) {
+  void _choose(String key, {bool toggle = true}) {
     if (_locked) return;
-    _sync();
     final a = _answers[_index];
+    if (!toggle && a.selected == key) return;
+    _sync();
     setState(() {
-      a.selected = a.selected == key ? null : key;
+      a.selected = a.selected == key && toggle ? null : key;
       if (a.selected == null) a.guessed = false;
     });
     _save(_index);
@@ -314,6 +319,7 @@ class _MockExamScreenState extends State<MockExamScreen>
     final result = await _registry!.run('mock.finish', widget.session.id);
     if (!mounted) return;
     if (result case ActionSuccess(:final value)) {
+      _tools.discardAll();
       await Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
           builder: (_) => MockResultScreen(
@@ -376,10 +382,7 @@ class _MockExamScreenState extends State<MockExamScreen>
   }
 
   String _subject(String key) {
-    for (final q in _bank!.questions) {
-      if (q.subjectKey == key) return q.subjectLabel;
-    }
-    return GoalScope.of(context).subjectName(key);
+    return _subjects[key] ?? GoalScope.of(context).subjectName(key);
   }
 
   @override
@@ -483,7 +486,7 @@ class _MockExamScreenState extends State<MockExamScreen>
                   if (!entry.item.annulled &&
                       details?['options'] is Map &&
                       (details!['options'] as Map).containsKey(key)) {
-                    _choose(key);
+                    _choose(key, toggle: false);
                   }
                 },
                 onConfirm:
@@ -492,10 +495,10 @@ class _MockExamScreenState extends State<MockExamScreen>
                         _index < n - 1
                     ? () => _go(_index + 1)
                     : null,
-                onPrevious: _index > 0 && !_locked
+                onPrevious: _index > 0 && !_finishing
                     ? () => _go(_index - 1)
                     : null,
-                onNext: _index < n - 1 && !_locked
+                onNext: _index < n - 1 && !_finishing
                     ? () => _go(_index + 1)
                     : null,
                 toolsBuilder:
@@ -504,6 +507,7 @@ class _MockExamScreenState extends State<MockExamScreen>
                       builder: (toolsContext) => QuestionToolsPanel(
                         controller: _tools,
                         position: position,
+                        footnote: 'Some ao entregar a prova.',
                         onClose: () =>
                             DesktopQuestionLayout.closeTools(toolsContext),
                       ),

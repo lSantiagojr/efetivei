@@ -13,8 +13,10 @@ class QuestionToolsPanel extends StatefulWidget {
     required this.controller,
     required this.position,
     required this.onClose,
+    this.footnote = 'Disponível até sair da correção.',
   });
 
+  final String footnote;
   final QuestionToolsController controller;
   final int position;
   final VoidCallback onClose;
@@ -117,11 +119,10 @@ class _QuestionToolsPanelState extends State<QuestionToolsPanel> {
                             ),
                           ),
                           const SizedBox(height: RitmoTokens.spacingUnit),
-                          const Text('Disponível até sair da correção.'),
+                          Text(widget.footnote),
                         ],
                       ),
                       QuestionSketch(
-                        key: ValueKey(widget.position),
                         position: widget.position,
                         paper: widget.controller.paperAt(widget.position),
                       ),
