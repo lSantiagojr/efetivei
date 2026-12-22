@@ -3,6 +3,46 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('desktop map uses body font and scales cells with theme', (
+    tester,
+  ) async {
+    final theme = ThemeData();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme.copyWith(
+          textTheme: theme.textTheme.copyWith(
+            bodyLarge: const TextStyle(
+              fontFamily: 'Body',
+              fontSize: 24,
+              height: 2,
+            ),
+            titleLarge: const TextStyle(fontFamily: 'Display', fontSize: 28),
+          ),
+        ),
+        home: Scaffold(
+          body: SizedBox(
+            width: 440,
+            height: 560,
+            child: QuestionMap(
+              desktop: true,
+              states: const [QuestionMapState.unseen],
+              currentIndex: 0,
+              onSelect: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.widget<Text>(find.text('Questões')).style!.fontFamily,
+      'Body',
+    );
+    final cell = tester.widget<Text>(find.text('1'));
+    expect(cell.style!.fontFamily, 'Body');
+    expect(cell.style!.fontSize, 24);
+    expect(cell.style!.height, 2);
+    expect(tester.takeException(), isNull);
+  });
   for (final total in [5, 20, 60, 120]) {
     for (final width in [336.0, 440.0, 596.0]) {
       testWidgets('compact map of $total questions at $width', (tester) async {

@@ -20,6 +20,7 @@ class SketchStroke {
 class QuestionToolsController extends ChangeNotifier {
   final _notes = <int, String>{};
   final _paper = <int, SketchPaper>{};
+  final _paperListeners = <int, VoidCallback>{};
   PdfDocumentRefDirect? _pdf;
   String? _pdfTitle;
   int pdfPage = 1;
@@ -45,7 +46,16 @@ class QuestionToolsController extends ChangeNotifier {
 
   SketchPaper paperAt(int position) => _paper.putIfAbsent(position, () {
     final paper = SketchPaper();
-    paper.addListener(notifyListeners);
+    var annotated = false;
+    void onPaperChanged() {
+      final next = paper.strokes.isNotEmpty;
+      if (next == annotated) return;
+      annotated = next;
+      notifyListeners();
+    }
+
+    _paperListeners[position] = onPaperChanged;
+    paper.addListener(onPaperChanged);
     return paper;
   });
 
@@ -100,10 +110,12 @@ class QuestionToolsController extends ChangeNotifier {
     _disposed = true;
     _request++;
     _releasePdf();
-    for (final paper in _paper.values) {
-      paper.dispose();
+    for (final entry in _paper.entries) {
+      entry.value.removeListener(_paperListeners[entry.key]!);
+      entry.value.dispose();
     }
     _paper.clear();
+    _paperListeners.clear();
     super.dispose();
   }
 }

@@ -392,6 +392,13 @@ class _DesktopMapState extends State<_DesktopMap> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final body = theme.textTheme.bodyLarge!;
+    final cellHeight = max(
+      58.0,
+      MediaQuery.textScalerOf(context).scale(body.fontSize!) *
+              (body.height ?? 1) +
+          34,
+    );
     final indices = List.generate(map.states.length, (i) => i);
     final filters = {
       ...map.legend.where((s) => s != QuestionMapState.current),
@@ -415,7 +422,9 @@ class _DesktopMapState extends State<_DesktopMap> {
             Expanded(
               child: Text(
                 'Questões',
-                style: theme.textTheme.titleLarge,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontFamily: theme.textTheme.bodyLarge?.fontFamily,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -511,11 +520,7 @@ class _DesktopMapState extends State<_DesktopMap> {
                                     ? _current
                                     : ValueKey(i),
                                 width: cellWidth,
-                                height: max(
-                                  58,
-                                  MediaQuery.textScalerOf(context).scale(16) +
-                                      42,
-                                ),
+                                height: cellHeight,
                                 child: _cell(context, i),
                               ),
                           ],
@@ -685,9 +690,7 @@ class _DesktopMapState extends State<_DesktopMap> {
                             child: Text(
                               '${i + 1}',
                               maxLines: 1,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontSize: 16,
-                                height: 1.2,
+                              style: theme.textTheme.bodyLarge?.copyWith(
                                 color: ink,
                               ),
                             ),

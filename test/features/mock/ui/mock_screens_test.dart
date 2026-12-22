@@ -18,6 +18,7 @@ import 'package:efetivei/features/questions/data/practice_store.dart';
 import 'package:efetivei/features/questions/domain/practice_queue.dart';
 import 'package:efetivei/features/questions/ui/widgets/desktop_question_layout.dart';
 import 'package:efetivei/features/questions/ui/question_map.dart';
+import 'package:efetivei/features/questions/ui/tools/question_tools_panel.dart';
 import 'package:efetivei/features/study/domain/session.dart';
 import 'package:efetivei/features/study/ui/study_scope.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,6 +89,7 @@ class _Fake {
   final saves = <MockSave>[];
   var finishes = 0;
   bool finishFails = false;
+  int? failingSavePosition;
 
   List<PracticeQuestion> get questions => [
     for (var i = 0; i < session.entries.length; i++)
@@ -123,6 +125,11 @@ class _Fake {
         validate: (_) => const [],
         execute: (s) async {
           saves.add(s);
+          if (s.position == failingSavePosition) {
+            return const ActionFailure(
+              RuleError(code: 'disco', message: 'Falhou.'),
+            );
+          }
           final old = session;
           session = MockSession(
             id: old.id,
@@ -337,9 +344,10 @@ void main() {
   }
 
   testWidgets(
-    'desktop review keeps notes and reveals errors only after delivery',
+    'desktop review discards exam notes and reveals errors only after delivery',
     (tester) async {
       small(tester, width: 1366);
+      tester.view.physicalSize = const Size(1366, 768);
       final h = _Harness(_Fake());
       await tester.pumpWidget(
         h.app(
@@ -347,6 +355,23 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final title = tester.widget<Text>(find.text('Questão 1 de 3'));
+      expect(
+        title.style!.fontFamily,
+        Theme.of(tester.element(find.text('Questão 1 de 3')))
+            .textTheme
+            .bodyLarge!
+            .fontFamily,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Padding &&
+              widget.padding == const EdgeInsets.all(16) &&
+              widget.child is Stack,
+        ),
+        findsOneWidget,
+      );
       await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -354,7 +379,18 @@ void main() {
       expect(find.text('Errada'), findsNothing);
       await tester.tap(find.text('Ferramentas'));
       await tester.pumpAndSettle();
+      expect(
+        find.text('Some ao entregar a prova.').hitTestable(),
+        findsOneWidget,
+      );
       await tester.enterText(find.byType(TextField), 'Nota da prova');
+      await tester.pump();
+      final tools = tester
+          .widget<QuestionToolsPanel>(find.byType(QuestionToolsPanel))
+          .controller;
+      tools
+          .paperAt(0)
+          .addStroke(SketchStroke(SketchBrush.pen, 0, 3, [Offset.zero]));
       await tester.pump();
       await tester.tap(find.byTooltip('Fechar ferramentas'));
       await tester.pumpAndSettle();
@@ -363,6 +399,9 @@ void main() {
       await tester.tap(find.text('Finalizar'));
       await tester.pumpAndSettle();
       expect(h.finished, hasLength(1));
+      expect(tools.noteAt(0), isEmpty);
+      expect(tools.paperAt(0).strokes, isEmpty);
+      expect(tools.pdf, isNull);
       await tester.tap(find.text('Rever correção'));
       await tester.pumpAndSettle();
       expect(find.text('Resposta incorreta'), findsOneWidget);
@@ -372,7 +411,13 @@ void main() {
       );
       await tester.tap(find.text('Ferramentas'));
       await tester.pumpAndSettle();
-      expect(find.text('Nota da prova'), findsOneWidget);
+      expect(find.text('Nota da prova'), findsNothing);
+      expect(
+        find.text('Disponível até sair da correção.').hitTestable(),
+        findsOneWidget,
+      );
+      await tester.enterText(find.byType(TextField), 'Nota da correção');
+      await tester.pump();
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Rever correção'));
@@ -380,9 +425,127 @@ void main() {
       await tester.tap(find.text('Ferramentas'));
       await tester.pumpAndSettle();
       expect(find.text('Nota da prova'), findsNothing);
+      expect(find.text('Nota da correção'), findsNothing);
       expect(h.finished, hasLength(1));
     },
   );
+
+  testWidgets(
+    'desktop preserves confirmed answers when changing or reopening',
+    (tester) async {
+      small(tester, width: 1366);
+      final h = _Harness(_Fake());
+      await tester.pumpWidget(h.app(MockExamScreen(session: h.fake.session)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Beta 0'));
+      await tester.pumpAndSettle();
+      expect(h.fake.saves, isEmpty);
+      await tester.ensureVisible(find.text('Confirmar resposta'));
+      await tester.tap(find.text('Confirmar resposta'));
+      await tester.pumpAndSettle();
+      expect(h.fake.session.entries.first.selected, 'B');
+      final saves = h.fake.saves.length;
+      await tester.ensureVisible(find.text('Beta 0'));
+      await tester.tap(find.text('Beta 0'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Alfa 0'));
+      await tester.pumpAndSettle();
+      expect(h.fake.saves, hasLength(saves));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      expect(h.fake.saves.every((save) => save.selected == 'B'), isTrue);
+      await tester.pumpWidget(h.app(MockExamScreen(session: h.fake.session)));
+      await tester.pumpAndSettle();
+      expect(find.text('Escolhida, falta confirmar'), findsNothing);
+      expect(h.fake.session.entries.first.selected, 'B');
+    },
+  );
+
+  for (final timedOut in [false, true]) {
+    testWidgets(
+      'desktop mock saves all pending on finish (timeout: $timedOut)',
+      (tester) async {
+        small(tester, width: 1366);
+        final h = _Harness(_Fake(limit: 30));
+        await tester.pumpWidget(h.app(MockExamScreen(session: h.fake.session)));
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+        await tester.pumpAndSettle();
+        if (timedOut) {
+          await h.tick(tester, 30);
+        } else {
+          await tester.tap(find.text('Finalizar prova'));
+          await tester.pumpAndSettle();
+          expect(find.text('Respondidas: 2'), findsOneWidget);
+          await tester.tap(find.text('Finalizar'));
+        }
+        await tester.pumpAndSettle();
+        expect(h.fake.finishes, 1);
+        expect(h.fake.session.entries.map((entry) => entry.selected), [
+          'A',
+          'B',
+          null,
+        ]);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('desktop finish retries pending saves before completing', (
+    tester,
+  ) async {
+    small(tester, width: 1366);
+    final h = _Harness(_Fake());
+    await tester.pumpWidget(h.app(MockExamScreen(session: h.fake.session)));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+    await tester.pumpAndSettle();
+    h.fake.failingSavePosition = 0;
+    await tester.tap(find.text('Finalizar prova'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Finalizar'));
+    await tester.pumpAndSettle();
+    expect(h.fake.finishes, 0);
+    h.fake.failingSavePosition = null;
+    await tester.tap(find.text('Finalizar prova'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Finalizar'));
+    await tester.pumpAndSettle();
+    expect(h.fake.finishes, 1);
+    expect(h.fake.session.entries.map((entry) => entry.selected), [
+      'A',
+      'B',
+      null,
+    ]);
+  });
+
+  testWidgets('desktop mock promotes pending only once when resized', (
+    tester,
+  ) async {
+    small(tester, width: 1366);
+    final h = _Harness(_Fake());
+    await tester.pumpWidget(h.app(MockExamScreen(session: h.fake.session)));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.pumpAndSettle();
+    expect(h.fake.saves, isEmpty);
+    tester.view.physicalSize = const Size(400, 850);
+    await tester.pumpAndSettle();
+    expect(h.fake.saves.single.selected, 'A');
+    tester.view.physicalSize = const Size(1366, 768);
+    await tester.pumpAndSettle();
+    expect(h.fake.saves, hasLength(1));
+    expect(find.text('Escolhida, falta confirmar'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('faz a prova, não mostra gabarito e finaliza com resumo', (
     tester,
@@ -948,7 +1111,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
     await tester.pumpAndSettle();
     expect(find.text('Escolhida, falta confirmar'), findsOneWidget);
-    expect(h.fake.saves.last.selected, isNull);
+    expect(h.fake.saves, isEmpty);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(h.fake.saves.last.selected, 'A');

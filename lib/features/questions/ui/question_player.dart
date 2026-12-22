@@ -99,6 +99,12 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!isDesktop(context)) _promotePending();
+  }
+
+  @override
   void dispose() {
     _timer?.cancel();
     _tools.dispose();
@@ -128,7 +134,10 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
       if (_reviewing) {
         _round.index = index;
       } else {
+        final previous = _round.current;
+        final hasPending = _pendingChoices.containsKey(_round.index);
         _round.visit(index);
+        if (hasPending) previous.skipped = false;
       }
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
@@ -148,7 +157,6 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
     setState(() {
       if (isDesktop(context) && !_immediate) {
         _pendingChoices[_round.index] = choice;
-        _round.current.choice = null;
       } else {
         _round.current.choice = choice;
       }
@@ -163,6 +171,13 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
     setState(
       () => _round.current.choice = _pendingChoices.remove(_round.index),
     );
+  }
+
+  void _promotePending() {
+    for (final item in _pendingChoices.entries) {
+      _round.entries[item.key].choice = item.value;
+    }
+    _pendingChoices.clear();
   }
 
   Future<void> _confirm() async {
@@ -187,7 +202,9 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
   Future<void> _askDelivery() async {
     if (_locked || _hasOverlay || _finished) return;
     if (!_checkTime()) return;
-    final open = _round.open;
+    final open = _round.open
+        .where((index) => !_pendingChoices.containsKey(index))
+        .toList();
     if (open.isNotEmpty ||
         (isDesktop(context) && _round.entries.any((e) => e.marked))) {
       if (open.isNotEmpty) _go(open.first);
@@ -225,6 +242,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
     if (_round.remainingSeconds(deliveredAt) == 0) _expired = true;
     if (!_immediate) {
       setState(() {
+        _promotePending();
         _saving = true;
         _submitting = true;
       });
@@ -255,7 +273,6 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
     setState(() {
       _saving = false;
       _finished = true;
-      _pendingChoices.clear();
     });
   }
 
@@ -427,12 +444,6 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
   @override
   Widget build(BuildContext context) {
     if (_finished && !_reviewing) return _result(context);
-    if (!isDesktop(context) && _pendingChoices.isNotEmpty) {
-      for (final item in _pendingChoices.entries) {
-        _round.entries[item.key].choice = item.value;
-      }
-      _pendingChoices.clear();
-    }
     final entry = _round.current;
     final question = entry.question;
     final favorite =
@@ -661,6 +672,7 @@ class _QuestionPlayerScreenState extends State<QuestionPlayerScreen> {
                         child: const Text('Anterior'),
                       ),
                       if (!_reviewing &&
+                          pendingChoice == null &&
                           (entry.choice == null || _immediate && !corrected))
                         TextButton(
                           onPressed: _locked

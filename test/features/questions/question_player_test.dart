@@ -189,7 +189,65 @@ void main() {
     }
   }
 
-  testWidgets('desktop deferred correction delivers only confirmed choices', (
+  testWidgets(
+    'desktop deferred correction delivers pending and confirmed choices',
+    (tester) async {
+      tester.view.physicalSize = const Size(1366, 768);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final player = _Player();
+      await tester.pumpWidget(player.app(CorrectionMode.atEnd));
+      await _tap(tester, 'Abrir treino');
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await tester.pumpAndSettle();
+      expect(find.text('Escolhida, falta confirmar'), findsOneWidget);
+      expect(find.text('Pular'), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      await _tap(tester, 'Entregar rodada');
+      await _tap(tester, 'Entregar mesmo assim');
+      expect(player.delivered.single.map((answer) => answer.questionId), [
+        'q1',
+        'q2',
+      ]);
+      expect(player.delivered.single.map((answer) => answer.choice), [
+        'A',
+        'B',
+      ]);
+    },
+  );
+
+  testWidgets('desktop deferred timeout delivers the latest pending choices', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1366, 768);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final player = _Player();
+    await tester.pumpWidget(player.app(CorrectionMode.atEnd, timed: true));
+    await _tap(tester, 'Abrir treino');
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.pumpAndSettle();
+    player.now = player.now.add(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(player.delivered.single.map((answer) => answer.choice), ['B', 'A']);
+    expect(find.text('O tempo acabou.'), findsOneWidget);
+  });
+
+  testWidgets('desktop deferred choices survive resize and filter focus', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1366, 768);
@@ -200,17 +258,22 @@ void main() {
     await _tap(tester, 'Abrir treino');
     await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
     await tester.pumpAndSettle();
-    expect(find.text('Escolhida, falta confirmar'), findsOneWidget);
+    await tester.tap(find.byType(DropdownButton<QuestionMapState>));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'A confirmar (1)');
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+    expect(find.text('Enunciado 1'), findsOneWidget);
+    tester.view.physicalSize = const Size(400, 850);
     await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(find.text('Escolhida, falta confirmar'), findsNothing);
+    tester.view.physicalSize = const Size(1366, 768);
     await tester.pumpAndSettle();
+    expect(find.text('Confirmar resposta'), findsNothing);
     await _tap(tester, 'Entregar rodada');
     await _tap(tester, 'Entregar mesmo assim');
-    expect(player.delivered.single.single.questionId, 'q2');
-    expect(player.delivered.single.single.choice, 'B');
+    expect(player.delivered.single.single.choice, 'A');
   });
 
   for (final width in [1024.0, 1366.0, 1920.0]) {

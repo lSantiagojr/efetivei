@@ -4,6 +4,83 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets(
+    'ruled notes follow the themed font and keep the footer visible',
+    (tester) async {
+      final controller = QuestionToolsController();
+      final theme = ThemeData();
+      tester.view.physicalSize = const Size(1366, 768);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme.copyWith(
+            textTheme: theme.textTheme.copyWith(
+              bodyLarge: const TextStyle(fontSize: 20, height: 1.6),
+            ),
+          ),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: SizedBox(
+              width: 430,
+              height: 580,
+              child: QuestionToolsPanel(
+                controller: controller,
+                position: 0,
+                subject: 'Português',
+                topic: 'Crase',
+                onClose: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.style!.fontSize, 20);
+      expect(field.style!.height, 1.6);
+      expect(field.strutStyle!.fontSize, 20);
+      expect(field.strutStyle!.height, 1.6);
+      expect(
+        find.text('Disponível até sair da correção.').hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      controller.dispose();
+    },
+  );
+  test(
+    'map notification follows annotation presence instead of paper movement',
+    () {
+      final controller = QuestionToolsController();
+      final paper = controller.paperAt(0);
+      var notifications = 0;
+      controller.addListener(() => notifications++);
+      paper.move(const Offset(20, 40));
+      paper.zoomBy(2, Offset.zero);
+      expect(notifications, 0);
+      final stroke = SketchStroke(SketchBrush.pen, 0, 3, [Offset.zero]);
+      paper.addStroke(stroke);
+      expect(notifications, 1);
+      expect(controller.hasAnnotation(0), isTrue);
+      paper.addStroke(stroke);
+      paper.undo();
+      expect(notifications, 1);
+      paper.undo();
+      expect(notifications, 2);
+      expect(controller.hasAnnotation(0), isFalse);
+      paper.redo();
+      expect(notifications, 3);
+      controller.discardAll();
+      expect(controller.hasAnnotation(0), isFalse);
+      controller.dispose();
+    },
+  );
+
   testWidgets('notas e traços pertencem à posição na rodada', (tester) async {
     final controller = QuestionToolsController();
     var position = 0;

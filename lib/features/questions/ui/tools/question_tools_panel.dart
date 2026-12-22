@@ -162,96 +162,113 @@ class _QuestionToolsPanelState extends State<QuestionToolsPanel> {
   Widget _desktopNotes(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 10,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.edit_note, size: 40, color: colors.primary),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    final style = theme.textTheme.bodyLarge!;
+    final strut = StrutStyle.fromTextStyle(style, forceStrutHeight: true);
+    final painter = TextPainter(
+      text: TextSpan(text: ' ', style: style),
+      strutStyle: strut,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final lineHeight = painter.computeLineMetrics().single.height;
+    painter.dispose();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
+      children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 10,
+                children: [
+                  Row(
                     children: [
-                      Text(
-                        'Notas · Questão ${widget.position + 1}',
-                        style: theme.textTheme.titleMedium,
+                      Icon(Icons.edit_note, size: 40, color: colors.primary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Notas · Questão ${widget.position + 1}',
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            if (widget.subject.isNotEmpty) Text(widget.subject),
+                            if (widget.topic.isNotEmpty)
+                              Text(
+                                widget.topic,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                          ],
+                        ),
                       ),
-                      if (widget.subject.isNotEmpty) Text(widget.subject),
-                      if (widget.topic.isNotEmpty)
-                        Text(widget.topic, style: theme.textTheme.bodySmall),
                     ],
                   ),
-                ),
-              ],
-            ),
-            SizedBox(
-              height: (constraints.maxHeight - 124).clamp(168, double.infinity),
-              child: CustomPaint(
-                painter: _RuledPaper(
-                  colors.surfaceContainerLow,
-                  colors.outlineVariant,
-                  colors.primary.withValues(alpha: .35),
-                  MediaQuery.textScalerOf(context).scale(16) * 1.75,
-                  _noteScroll,
-                ),
-                child: TextField(
-                  key: ValueKey(widget.position),
-                  controller: _notes,
-                  scrollController: _noteScroll,
-                  onChanged: (value) =>
-                      widget.controller.setNote(widget.position, value),
-                  keyboardType: TextInputType.multiline,
-                  expands: true,
-                  maxLines: null,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    fontSize: 16,
-                    height: 1.75,
-                  ),
-                  strutStyle: const StrutStyle(
-                    fontSize: 16,
-                    height: 1.75,
-                    forceStrutHeight: true,
-                  ),
-                  textAlignVertical: TextAlignVertical.top,
-                  decoration: const InputDecoration(
-                    filled: false,
-                    hintText: 'Que ideia vale lembrar?',
-                    contentPadding: EdgeInsets.fromLTRB(32, 8, 12, 12),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.all(
-                        Radius.circular(RitmoTokens.optionRadius),
+                  SizedBox(
+                    height: (constraints.maxHeight - 104).clamp(
+                      168,
+                      double.infinity,
+                    ),
+                    child: CustomPaint(
+                      painter: _RuledPaper(
+                        colors.surfaceContainerLow,
+                        colors.outlineVariant,
+                        colors.primary.withValues(alpha: .35),
+                        lineHeight,
+                        _noteScroll,
+                      ),
+                      child: TextField(
+                        key: ValueKey(widget.position),
+                        controller: _notes,
+                        scrollController: _noteScroll,
+                        onChanged: (value) =>
+                            widget.controller.setNote(widget.position, value),
+                        keyboardType: TextInputType.multiline,
+                        expands: true,
+                        maxLines: null,
+                        style: style,
+                        strutStyle: strut,
+                        textAlignVertical: TextAlignVertical.top,
+                        decoration: const InputDecoration(
+                          filled: false,
+                          hintText: 'Que ideia vale lembrar?',
+                          contentPadding: EdgeInsets.fromLTRB(32, 8, 12, 12),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.all(
+                              Radius.circular(RitmoTokens.optionRadius),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
-            ),
-            ValueListenableBuilder(
-              valueListenable: _notes,
-              builder: (context, value, _) => Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                children: [
-                  Text(
-                    '${value.text.characters.length} ${value.text.characters.length == 1 ? 'caractere' : 'caracteres'}',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  Text(
-                    value.text.isEmpty ? 'Sem notas' : 'Salvo na rodada',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: RitmoTokens.of(context).onCompletedContainer,
+                  ValueListenableBuilder(
+                    valueListenable: _notes,
+                    builder: (context, value, _) => Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${value.text.characters.length} ${value.text.characters.length == 1 ? 'caractere' : 'caracteres'}',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        Text(
+                          value.text.isEmpty ? 'Sem notas' : 'Salvo na rodada',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: RitmoTokens.of(context).onCompletedContainer,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-            Text(widget.footnote, style: theme.textTheme.bodySmall),
-          ],
+          ),
         ),
-      ),
+        Text(widget.footnote, style: theme.textTheme.bodySmall),
+      ],
     );
   }
 }

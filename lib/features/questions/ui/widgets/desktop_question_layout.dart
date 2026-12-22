@@ -232,8 +232,15 @@ class _DesktopQuestionLayoutState extends State<DesktopQuestionLayout> {
                                               header: true,
                                               child: Text(
                                                 'Questão ${widget.position + 1} de ${widget.total}',
-                                                style:
-                                                    theme.textTheme.titleLarge,
+                                                style: theme
+                                                    .textTheme
+                                                    .titleLarge
+                                                    ?.copyWith(
+                                                      fontFamily: theme
+                                                          .textTheme
+                                                          .bodyLarge
+                                                          ?.fontFamily,
+                                                    ),
                                               ),
                                             ),
                                           ),
@@ -300,20 +307,14 @@ class _DesktopQuestionLayoutState extends State<DesktopQuestionLayout> {
                                       ),
                                     ),
                                     child: Padding(
-                                      padding: const EdgeInsets.all(
-                                        RitmoTokens.columnGap,
-                                      ),
+                                      padding: const EdgeInsets.all(16),
                                       child: Stack(
                                         children: [
                                           Offstage(
                                             offstage: _tools,
                                             child: ExcludeFocus(
                                               excluding: _tools,
-                                              child: Focus(
-                                                canRequestFocus: false,
-                                                onKeyEvent: _key,
-                                                child: widget.map,
-                                              ),
+                                              child: widget.map,
                                             ),
                                           ),
                                           if (_toolsOpened &&

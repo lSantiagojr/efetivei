@@ -75,6 +75,7 @@ class _MockExamScreenState extends State<MockExamScreen>
       if (i != _index && entry.seconds > 0) i,
   };
   final _pending = <int, String>{};
+  final _failedSaves = <int>{};
   final _marked = <int>{};
   bool _failed = false, _finishing = false, _warned = false;
   bool _expired = false;
@@ -113,6 +114,7 @@ class _MockExamScreenState extends State<MockExamScreen>
     final s = StudyScope.of(context);
     _registry = s.registry;
     _now = s.now;
+    if (!isDesktop(context) && !_locked) _promotePending();
     if (_bank == null && !_loading && !_failed) _load();
   }
 
@@ -200,8 +202,12 @@ class _MockExamScreenState extends State<MockExamScreen>
     _queue = _queue.then((_) async {
       final result = await registry.run('mock.save', input);
       if (result is ActionSuccess) {
+        _failedSaves.remove(position);
         _warned = false;
-      } else if (mounted && !_warned) {
+        return;
+      }
+      _failedSaves.add(position);
+      if (mounted && !_warned) {
         _warned = true;
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
@@ -226,15 +232,13 @@ class _MockExamScreenState extends State<MockExamScreen>
       if (!toggle && current == key) return;
       _sync();
       setState(() {
-        if (toggle && current == key) {
+        if (key == a.selected || toggle && current == key) {
           _pending.remove(_index);
-          a.guessed = false;
+          if (a.selected == null) a.guessed = false;
         } else {
           _pending[_index] = key;
         }
-        a.selected = null;
       });
-      _save(_index);
       return;
     }
     if (!toggle && a.selected == key) return;
@@ -253,6 +257,16 @@ class _MockExamScreenState extends State<MockExamScreen>
     _sync();
     setState(() => _answers[_index].selected = _pending.remove(_index));
     _save(_index);
+  }
+
+  void _promotePending() {
+    if (_pending.isEmpty) return;
+    _sync();
+    for (final entry in _pending.entries) {
+      _answers[entry.key].selected = entry.value;
+      _save(entry.key);
+    }
+    _pending.clear();
   }
 
   void _toggleGuess() {
@@ -284,7 +298,9 @@ class _MockExamScreenState extends State<MockExamScreen>
   }
 
   bool _blank(int i) =>
-      _answers[i].selected == null && !widget.session.entries[i].item.annulled;
+      _answers[i].selected == null &&
+      !_pending.containsKey(i) &&
+      !widget.session.entries[i].item.annulled;
 
   Future<void> _askFinish() async {
     _sync();
@@ -297,7 +313,12 @@ class _MockExamScreenState extends State<MockExamScreen>
       for (final (i, a) in _answers.indexed)
         if (a.guessed) i + 1,
     ];
-    final answered = _answers.where((a) => a.selected != null).length;
+    final answered = _answers.indexed
+        .where(
+          (entry) =>
+              entry.$2.selected != null || _pending.containsKey(entry.$1),
+        )
+        .length;
     final go = await showAppDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -371,23 +392,29 @@ class _MockExamScreenState extends State<MockExamScreen>
       Navigator.of(context).popUntil((r) => r == self);
     }
     _sync();
+    _promotePending();
     _save(_index);
     setState(() => _finishing = true);
     _timer?.cancel();
     await _queue;
-    final result = await _registry!.run('mock.finish', widget.session.id);
+    for (final position in _failedSaves.toList()) {
+      _save(position);
+    }
+    await _queue;
+    final result = _failedSaves.isEmpty
+        ? await _registry!.run('mock.finish', widget.session.id)
+        : null;
     if (!mounted) return;
     if (result case ActionSuccess(:final value)) {
+      _tools.discardAll();
       if (isDesktop(context)) {
         setState(() {
           _completed = value as MockSession;
           _timedOut = timedOut;
-          _pending.clear();
           _index = 0;
         });
         return;
       }
-      _tools.discardAll();
       await Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
           builder: (_) => MockResultScreen(
@@ -505,13 +532,6 @@ class _MockExamScreenState extends State<MockExamScreen>
     final theme = Theme.of(context);
     final n = _answers.length;
     final desktop = isDesktop(context);
-    if (!desktop && _pending.isNotEmpty) {
-      for (final entry in _pending.entries) {
-        _answers[entry.key].selected = entry.value;
-        _save(entry.key);
-      }
-      _pending.clear();
-    }
     return PopScope(
       canPop: !_reviewing,
       onPopInvokedWithResult: (didPop, _) {
@@ -602,6 +622,7 @@ class _MockExamScreenState extends State<MockExamScreen>
                       ),
                       if (!_reviewing &&
                           _answers[_index].selected == null &&
+                          !_pending.containsKey(_index) &&
                           _index < n - 1)
                         TextButton(
                           onPressed: _locked ? null : () => _go(_index + 1),
@@ -705,7 +726,9 @@ class _MockExamScreenState extends State<MockExamScreen>
                           subject: _subject(
                             widget.session.entries[position].item.subjectKey,
                           ),
-                          footnote: 'Disponível até sair da correção.',
+                          footnote: _reviewing
+                              ? 'Disponível até sair da correção.'
+                              : 'Some ao entregar a prova.',
                           onClose: () =>
                               DesktopQuestionLayout.closeTools(toolsContext),
                         ),
