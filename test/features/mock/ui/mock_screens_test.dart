@@ -16,6 +16,7 @@ import 'package:efetivei/features/mock/ui/mock_services.dart';
 import 'package:efetivei/features/mock/ui/widgets/exam_text.dart';
 import 'package:efetivei/features/questions/data/practice_store.dart';
 import 'package:efetivei/features/questions/domain/practice_queue.dart';
+import 'package:efetivei/features/questions/ui/widgets/desktop_question_layout.dart';
 import 'package:efetivei/features/study/domain/session.dart';
 import 'package:efetivei/features/study/ui/study_scope.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -252,6 +253,32 @@ void small(WidgetTester tester, {double width = 320}) {
 }
 
 void main() {
+  for (final width in [400.0, 1024.0, 1366.0, 1920.0]) {
+    testWidgets('mock composition at $width', (tester) async {
+      small(tester, width: width);
+      final h = _Harness(_Fake());
+      await tester.pumpWidget(h.app(MockExamScreen(session: h.fake.session)));
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(DesktopQuestionLayout),
+        width < 960 ? findsNothing : findsOneWidget,
+      );
+      if (width >= 960) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+        await tester.pumpAndSettle();
+        expect(find.text('Respondida (1)'), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pumpAndSettle();
+        expect(find.text('Alfa 1'), findsOneWidget);
+        await tester.tap(find.text('Respondida (1)'));
+        await tester.pumpAndSettle();
+        expect(find.text('2'), findsNothing);
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
   testWidgets('faz a prova, não mostra gabarito e finaliza com resumo', (
     tester,
   ) async {

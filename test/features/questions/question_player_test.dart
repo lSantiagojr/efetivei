@@ -3,6 +3,8 @@ import 'package:efetivei/features/questions/ui/question_map.dart';
 import 'package:efetivei/features/questions/ui/question_player.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:efetivei/features/questions/ui/widgets/desktop_question_layout.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _Player {
@@ -125,6 +127,52 @@ Future<void> _rebuildClosingRoute(
 }
 
 void main() {
+  for (final width in [400.0, 1024.0, 1366.0, 1920.0]) {
+    testWidgets('player composition at $width', (tester) async {
+      tester.view.physicalSize = Size(width, 850);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final player = _Player();
+      await tester.pumpWidget(player.app(CorrectionMode.immediate));
+      await _tap(tester, 'Abrir treino');
+      expect(
+        find.byType(DesktopQuestionLayout),
+        width < 960 ? findsNothing : findsOneWidget,
+      );
+      if (width >= 960) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(player.confirmed.single.choice, 'B');
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pumpAndSettle();
+        expect(find.text('Enunciado 2'), findsOneWidget);
+        await _tap(tester, 'Respondida (1)');
+        expect(find.text('2'), findsNothing);
+        await _tap(tester, 'Mostrar todas (3)');
+      }
+    });
+  }
+
+  testWidgets('desktop correction includes blank questions after delivery', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1366, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final player = _Player();
+    await tester.pumpWidget(player.app(CorrectionMode.atEnd));
+    await _tap(tester, 'Abrir treino');
+    await _tap(tester, 'Entregar rodada');
+    await _tap(tester, 'Entregar mesmo assim');
+    await _tap(tester, 'Rever correção');
+    expect(find.text('Em branco'), findsOneWidget);
+    expect(find.textContaining('Gabarito'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(find.text('Enunciado 2'), findsOneWidget);
+  });
   testWidgets('BUG-017: save exception unlocks confirmation', (tester) async {
     final player = _Player()..throwConfirm = true;
     await tester.pumpWidget(player.app(CorrectionMode.immediate));

@@ -5,6 +5,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/adaptive_layout.dart';
+import '../../../app/layout/breakpoints.dart';
+import '../../questions/ui/widgets/desktop_question_layout.dart';
+import '../../questions/ui/tools/question_tools_panel.dart';
 import '../../../app/theme/motion.dart';
 import '../../../app/theme/ritmo_tokens.dart';
 import '../../../app/widgets/action_button.dart';
@@ -15,6 +18,7 @@ import '../../../core/actions/actions.dart';
 import '../../questions/data/practice_store.dart';
 import '../../questions/ui/question_map.dart';
 import '../../questions/ui/widgets/guess_chip.dart';
+import '../../goal/ui/goal_scope.dart';
 import '../../study/ui/study_scope.dart';
 import '../domain/mock_exam.dart';
 import 'mock_format.dart';
@@ -34,7 +38,13 @@ class _Answer {
 /// Prova em andamento: uma questão por vez, sem gabarito. Tudo é gravado por
 /// `mock.save`, então fechar e voltar continua de onde parou.
 class MockExamScreen extends StatefulWidget {
-  const MockExamScreen({super.key, required this.session, this.onFinished});
+  const MockExamScreen({
+    super.key,
+    required this.session,
+    this.onFinished,
+    this.toolsBuilder,
+  });
+  final Widget Function(int position)? toolsBuilder;
   final MockSession session;
   final ValueChanged<MockSession>? onFinished;
 
@@ -44,11 +54,13 @@ class MockExamScreen extends StatefulWidget {
 
 class _MockExamScreenState extends State<MockExamScreen>
     with WidgetsBindingObserver {
+  final _tools = QuestionToolsController();
   static const _saveEvery = 15;
   late final List<_Answer> _answers = [
     for (final e in widget.session.entries) _Answer(e),
   ];
   final _scroll = ScrollController();
+  final _titleFocus = FocusNode();
   late int _index = _resumeAt();
   late int _elapsed = widget.session.elapsedSeconds;
   int _lastSaved = 0;
@@ -116,7 +128,9 @@ class _MockExamScreenState extends State<MockExamScreen>
       _sync();
       _save(_index);
     }
+    _tools.dispose();
     _scroll.dispose();
+    _titleFocus.dispose();
     super.dispose();
   }
 
@@ -213,6 +227,7 @@ class _MockExamScreenState extends State<MockExamScreen>
     _save(_index);
     setState(() => _index = to);
     if (_scroll.hasClients) _scroll.jumpTo(0);
+    if (isDesktop(context)) _titleFocus.requestFocus();
   }
 
   bool _blank(int i) =>
@@ -225,6 +240,10 @@ class _MockExamScreenState extends State<MockExamScreen>
         if (_blank(i)) i + 1,
     ];
     final guesses = _answers.where((a) => a.guessed).length;
+    final review = [
+      for (final (i, a) in _answers.indexed)
+        if (a.guessed) i + 1,
+    ];
     final answered = _answers.where((a) => a.selected != null).length;
     final go = await showAppDialog<bool>(
       context: context,
@@ -238,7 +257,25 @@ class _MockExamScreenState extends State<MockExamScreen>
               Text('Respondidas: $answered'),
               Text('Em branco: ${blanks.length}'),
               if (blanks.isNotEmpty) Text('Questões: ${blanks.join(', ')}'),
+              if (isDesktop(context))
+                for (final i in blanks)
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pop(c, false);
+                      _go(i - 1);
+                    },
+                    child: Text('Questão $i'),
+                  ),
               Text('Marcadas como chute: $guesses'),
+              if (isDesktop(context))
+                for (final i in review)
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pop(c, false);
+                      _go(i - 1);
+                    },
+                    child: Text('Questão $i · Chute'),
+                  ),
               const SizedBox(height: 12),
               const Text(
                 'Depois de finalizar, as respostas não mudam. O resultado '
@@ -338,21 +375,41 @@ class _MockExamScreenState extends State<MockExamScreen>
     if (picked != null && mounted) _go(picked);
   }
 
+  String _subject(String key) {
+    for (final q in _bank!.questions) {
+      if (q.subjectKey == key) return q.subjectLabel;
+    }
+    return GoalScope.of(context).subjectName(key);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final n = _answers.length;
+    final desktop = isDesktop(context);
     return Scaffold(
       appBar: AppBar(
         title: _bank == null
             ? Text(widget.session.title, overflow: TextOverflow.ellipsis)
+            : desktop
+            ? Text(widget.session.title)
             : questionTitle(_index + 1, n),
         actions: [
-          IconButton(
-            tooltip: 'Ver todas as questões',
-            onPressed: _bank == null ? null : _showGrid,
-            icon: const Icon(Icons.grid_view_outlined),
-          ),
+          if (desktop && _bank != null)
+            TextButton(
+              onPressed: _finishing
+                  ? null
+                  : _expired
+                  ? () => _finish(timedOut: true)
+                  : _askFinish,
+              child: const Text('Finalizar prova'),
+            ),
+          if (!desktop)
+            IconButton(
+              tooltip: 'Ver todas as questões',
+              onPressed: _bank == null ? null : _showGrid,
+              icon: const Icon(Icons.grid_view_outlined),
+            ),
         ],
       ),
       body: SafeArea(
@@ -378,6 +435,80 @@ class _MockExamScreenState extends State<MockExamScreen>
               )
             : _bank == null
             ? const Center(child: CircularProgressIndicator())
+            : desktop
+            ? DesktopQuestionLayout(
+                position: _index,
+                total: n,
+                answered: _answers.where((a) => a.selected != null).length,
+                time: 'Tempo restante · ${formatClock(_remaining)}',
+                question: ListView(
+                  controller: _scroll,
+                  padding: const EdgeInsets.all(16),
+                  children: _content(theme, n),
+                ),
+                footer: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: _navigation(n),
+                ),
+                map: QuestionMap(
+                  desktop: true,
+                  subjects: [
+                    for (final e in widget.session.entries)
+                      _subject(e.item.subjectKey),
+                  ],
+                  states: [
+                    for (final (i, answer) in _answers.indexed)
+                      if (widget.session.entries[i].item.annulled)
+                        QuestionMapState.annulled
+                      else if (answer.selected == null)
+                        QuestionMapState.blank
+                      else if (answer.guessed)
+                        QuestionMapState.guessed
+                      else
+                        QuestionMapState.answered,
+                  ],
+                  legend: const [
+                    QuestionMapState.answered,
+                    QuestionMapState.guessed,
+                    QuestionMapState.blank,
+                    QuestionMapState.annulled,
+                  ],
+                  currentIndex: _index,
+                  onSelect: _go,
+                ),
+                titleFocus: _titleFocus,
+                onChoose: (key) {
+                  final entry = widget.session.entries[_index];
+                  final details = questionDetails(entry, _bank);
+                  if (!entry.item.annulled &&
+                      details?['options'] is Map &&
+                      (details!['options'] as Map).containsKey(key)) {
+                    _choose(key);
+                  }
+                },
+                onConfirm:
+                    !_locked &&
+                        _answers[_index].selected != null &&
+                        _index < n - 1
+                    ? () => _go(_index + 1)
+                    : null,
+                onPrevious: _index > 0 && !_locked
+                    ? () => _go(_index - 1)
+                    : null,
+                onNext: _index < n - 1 && !_locked
+                    ? () => _go(_index + 1)
+                    : null,
+                toolsBuilder:
+                    widget.toolsBuilder ??
+                    (position) => Builder(
+                      builder: (toolsContext) => QuestionToolsPanel(
+                        controller: _tools,
+                        position: position,
+                        onClose: () =>
+                            DesktopQuestionLayout.closeTools(toolsContext),
+                      ),
+                    ),
+              )
             : Align(
                 alignment: Alignment.topCenter,
                 child: ConstrainedBox(
@@ -405,35 +536,41 @@ class _MockExamScreenState extends State<MockExamScreen>
       if (details?['options'] case final Map o)
         for (final e in o.entries) e.key as String: e.value as String,
     };
-    final last = _index == n - 1;
+
     return [
-      Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 12,
-        children: [
-          Text(
-            originLabel(widget.session.kind),
-            style: theme.textTheme.labelLarge,
-          ),
-          Semantics(
-            label: 'Tempo restante',
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.timer_outlined, size: 20),
-                const SizedBox(width: 6),
-                Text(
-                  formatClock(_remaining),
-                  style: theme.textTheme.titleMedium,
-                ),
-              ],
+      if (isDesktop(context))
+        Text(
+          originLabel(widget.session.kind),
+          style: theme.textTheme.labelLarge,
+        ),
+      if (!isDesktop(context))
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          children: [
+            Text(
+              originLabel(widget.session.kind),
+              style: theme.textTheme.labelLarge,
             ),
-          ),
-        ],
-      ),
+            Semantics(
+              label: 'Tempo restante',
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.timer_outlined, size: 20),
+                  const SizedBox(width: 6),
+                  Text(
+                    formatClock(_remaining),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       const SizedBox(height: 8),
-      SmoothProgress((_index + 1) / n),
+      if (!isDesktop(context)) SmoothProgress((_index + 1) / n),
       const SizedBox(height: 16),
       AnimatedSwitcher(
         duration: Motion.of(context, Motion.fast),
@@ -464,22 +601,25 @@ class _MockExamScreenState extends State<MockExamScreen>
         ),
       ),
       const SizedBox(height: 12),
-      QuestionNavigationBar(
-        onPrevious: _index == 0 ? null : () => _go(_index - 1),
-        onNext: last ? null : () => _go(_index + 1),
-      ),
+      if (!isDesktop(context)) _navigation(n),
       const SizedBox(height: 16),
-      ActionButton(
-        onPressed: _finishing
-            ? null
-            : _expired
-            ? () => _finish(timedOut: true)
-            : _askFinish,
-        icon: const Icon(Icons.flag_outlined),
-        child: const Text('Finalizar prova'),
-      ),
+      if (!isDesktop(context))
+        ActionButton(
+          onPressed: _finishing
+              ? null
+              : _expired
+              ? () => _finish(timedOut: true)
+              : _askFinish,
+          icon: const Icon(Icons.flag_outlined),
+          child: const Text('Finalizar prova'),
+        ),
     ];
   }
+
+  Widget _navigation(int n) => QuestionNavigationBar(
+    onPrevious: _index == 0 ? null : () => _go(_index - 1),
+    onNext: _index == n - 1 ? null : () => _go(_index + 1),
+  );
 
   Widget _option(String key, String text, _Answer a) => Padding(
     padding: const EdgeInsets.only(bottom: 8),

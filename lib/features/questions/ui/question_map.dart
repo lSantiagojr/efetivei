@@ -55,6 +55,8 @@ class QuestionMap extends StatelessWidget {
     required this.states,
     required this.onSelect,
     this.currentIndex,
+    this.desktop = false,
+    this.subjects = const [],
     this.legend = const [
       QuestionMapState.answered,
       QuestionMapState.skipped,
@@ -64,6 +66,8 @@ class QuestionMap extends StatelessWidget {
     ],
   });
 
+  final bool desktop;
+  final List<String> subjects;
   final List<QuestionMapState> states;
   final ValueChanged<int> onSelect;
   final int? currentIndex;
@@ -71,6 +75,7 @@ class QuestionMap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (desktop) return _DesktopMap(map: this);
     final theme = Theme.of(context);
     final counts = <QuestionMapState, int>{};
     for (final state in states) {
@@ -161,7 +166,7 @@ class QuestionMap extends StatelessWidget {
                   ),
                   itemCount: states.length,
                   itemBuilder: (context, index) =>
-                      _tile(theme.colorScheme, index, states[index]),
+                      _tile(context, index, states[index]),
                 ),
               ),
             ],
@@ -171,12 +176,14 @@ class QuestionMap extends StatelessWidget {
     );
   }
 
-  Widget _tile(ColorScheme colors, int index, QuestionMapState state) {
+  Widget _tile(BuildContext context, int index, QuestionMapState state) {
+    final colors = Theme.of(context).colorScheme;
+    final tokens = RitmoTokens.of(context);
     final current = index == currentIndex || state == QuestionMapState.current;
     final (background, foreground) = switch (state) {
       QuestionMapState.answered => (
-        colors.primaryContainer,
-        colors.onPrimaryContainer,
+        desktop ? tokens.completedContainer : colors.primaryContainer,
+        desktop ? tokens.onCompletedContainer : colors.onPrimaryContainer,
       ),
       QuestionMapState.skipped => (
         colors.secondaryContainer,
@@ -193,7 +200,7 @@ class QuestionMap extends StatelessWidget {
       _ => (colors.surfaceContainer, colors.onSurface),
     };
     void select() => onSelect(index);
-    return Semantics(
+    final tile = Semantics(
       button: true,
       selected: current,
       label:
@@ -206,7 +213,11 @@ class QuestionMap extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           shape: state.shape,
           side: BorderSide(
-            color: current ? colors.primary : colors.outline,
+            color: desktop && state == QuestionMapState.unseen
+                ? colors.surfaceContainer
+                : current
+                ? colors.primary
+                : colors.outline,
             width: current ? 3 : 1,
           ),
           backgroundColor: background,
@@ -222,8 +233,17 @@ class QuestionMap extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(state.icon, size: 16),
-                if (current && state != QuestionMapState.current)
+                Icon(
+                  desktop && state == QuestionMapState.unseen
+                      ? Icons.radio_button_unchecked
+                      : state.icon,
+                  size: 16,
+                ),
+                if (desktop && state == QuestionMapState.reviewAnswered)
+                  const Icon(Icons.check, size: 16),
+                if (desktop && state == QuestionMapState.reviewPending)
+                  const Icon(Icons.pending_outlined, size: 16),
+                if (!desktop && current && state != QuestionMapState.current)
                   DecoratedBox(
                     decoration: BoxDecoration(
                       color: colors.surface,
@@ -241,5 +261,157 @@ class QuestionMap extends StatelessWidget {
         ),
       ),
     );
+    final outlinedTile = desktop && state == QuestionMapState.unseen
+        ? CustomPaint(
+            foregroundPainter: _DashedOutline(colors.outline),
+            child: tile,
+          )
+        : tile;
+    if (!desktop || !current) return outlinedTile;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        shape: state.shape.copyWith(side: BorderSide(color: colors.primary)),
+      ),
+      child: Padding(padding: const EdgeInsets.all(3), child: outlinedTile),
+    );
   }
+}
+
+class _DesktopMap extends StatefulWidget {
+  const _DesktopMap({required this.map});
+  final QuestionMap map;
+
+  @override
+  State<_DesktopMap> createState() => _DesktopMapState();
+}
+
+class _DesktopMapState extends State<_DesktopMap> {
+  QuestionMapState? _filter;
+
+  bool _matches(QuestionMapState state, QuestionMapState? filter) =>
+      filter == null ||
+      state == filter ||
+      (filter == QuestionMapState.review &&
+          (state == QuestionMapState.reviewAnswered ||
+              state == QuestionMapState.reviewPending)) ||
+      (filter == QuestionMapState.answered &&
+          state == QuestionMapState.reviewAnswered) ||
+      (filter == QuestionMapState.pending &&
+          state == QuestionMapState.reviewPending);
+
+  String _filterLabel(QuestionMapState state) => switch (state) {
+    QuestionMapState.pending => 'A confirmar',
+    QuestionMapState.review => 'Revisar',
+    _ => state.label,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final map = widget.map;
+    final states = map.states;
+    final filters = {
+      ...map.legend.where((state) => state != QuestionMapState.current),
+      for (final state in states)
+        if (state == QuestionMapState.reviewPending)
+          QuestionMapState.pending
+        else if (state == QuestionMapState.reviewAnswered)
+          QuestionMapState.review
+        else
+          state,
+    };
+    final groups = <String, List<int>>{};
+    for (var i = 0; i < states.length; i++) {
+      if (_matches(states[i], _filter)) {
+        groups
+            .putIfAbsent(
+              i < map.subjects.length ? map.subjects[i] : 'Questões',
+              () => [],
+            )
+            .add(i);
+      }
+    }
+    final theme = Theme.of(context);
+    final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text('Questões', style: theme.textTheme.titleLarge),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            FilterChip(
+              label: Text('Mostrar todas (${states.length})'),
+              selected: _filter == null,
+              onSelected: (_) => setState(() => _filter = null),
+            ),
+            for (final filter in filters)
+              FilterChip(
+                label: Text(
+                  '${_filterLabel(filter)} (${states.where((s) => _matches(s, filter)).length})',
+                ),
+                selected: _filter == filter,
+                onSelected: (_) =>
+                    setState(() => _filter = _filter == filter ? null : filter),
+              ),
+          ],
+        ),
+        if (groups.isEmpty)
+          TextButton(
+            onPressed: () => setState(() => _filter = null),
+            child: const Text('Mostrar todas'),
+          ),
+        for (final group in groups.entries) ...[
+          const Divider(),
+          Text(group.key, style: theme.textTheme.titleSmall),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final i in group.value)
+                SizedBox(
+                  width: max(58, 40 * scale),
+                  height: max(60, 42 + 20 * scale),
+                  child: map._tile(context, i, states[i]),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _DashedOutline extends CustomPainter {
+  const _DashedOutline(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          bounds.deflate(1),
+          const Radius.circular(RitmoTokens.actionRadius),
+        ),
+      );
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    for (final metric in path.computeMetrics()) {
+      for (var offset = 0.0; offset < metric.length; offset += 6) {
+        canvas.drawPath(
+          metric.extractPath(offset, min(offset + 3, metric.length)),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedOutline oldDelegate) =>
+      oldDelegate.color != color;
 }
