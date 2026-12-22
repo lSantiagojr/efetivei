@@ -1,5 +1,13 @@
 import 'dart:async';
 
+import 'package:file_selector/file_selector.dart';
+import 'package:pdfrx/pdfrx.dart';
+
+import '../data/essay_drafts.dart';
+import '../domain/essay_draft.dart';
+import '../domain/essay_samples.dart';
+import 'essay_spellcheck.dart';
+
 import '../../../app/widgets/action_button.dart';
 import '../../stats/domain/companion.dart';
 
@@ -81,6 +89,7 @@ part 'plan_flow.dart';
 part 'trail_practice.dart';
 part 'rooms.dart';
 part 'essays.dart';
+part 'essay_desktop.dart';
 part 'profile.dart';
 
 enum StudyTab {

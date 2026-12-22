@@ -1,4 +1,5 @@
 import '../../../app/widgets/app_dialog.dart';
+import '../../../app/layout/breakpoints.dart';
 
 import 'dart:async';
 
@@ -156,7 +157,9 @@ class _RoundState extends State<RoundScreen> {
     final start = DateTime.tryParse(e['started_at'] ?? '');
     return panel([
       section(context, live ? 'Redação ao vivo' : 'Redação antecipada'),
-      Text('${e['minutes']} min · Foto só neste aparelho'),
+      Text(
+        '${e['minutes']} min · ${isDesktop(context) ? 'Redação' : 'Foto'} só neste aparelho',
+      ),
       if (end != null) Text('Até ${whenLabel(end.toLocal())}'),
       if (theme == null && round.host)
         button(
@@ -203,6 +206,8 @@ class _RoundState extends State<RoundScreen> {
           paper ??= Room(
             minutes: e['minutes'],
             deadline: live ? null : end?.add(offset),
+            id: widget.id,
+            profile: widget.api.user,
           );
           final view = roomEssayView(paper!, theme, started.add(offset));
           if (view != null) {

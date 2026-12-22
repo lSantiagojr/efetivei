@@ -52,6 +52,7 @@ import 'features/account/ui/account_screen.dart';
 import 'features/sync/data/app_data_drive.dart';
 import 'features/sync/data/local_sync_store.dart';
 import 'features/sync/data/platform/page_hide.dart';
+import 'features/study/data/essay_drafts.dart';
 import 'features/sync/domain/sync_controller.dart';
 import 'features/sync/domain/sync_engine.dart';
 
@@ -112,6 +113,7 @@ class _AppState extends ConsumerState<Efetivei> {
     widget.now,
     Random(),
     notify,
+    essayProfile: () => ref.read(accountProvider)?.email ?? 'local',
   );
   late final goalRepository = GoalRepository(
     ref.read(storageProvider),
@@ -140,6 +142,7 @@ class _AppState extends ConsumerState<Efetivei> {
   void initState() {
     super.initState();
     PlanStore(ref.read(storageProvider)).register(session.registry);
+    registerEssayDrafts(session.registry, ref.read(storageProvider));
     goals.addListener(_loadPlan);
     PracticeStore(
       ref.read(storageProvider),

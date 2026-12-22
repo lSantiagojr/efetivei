@@ -13,11 +13,14 @@ void _workshop(BuildContext c) => c.push(
             c.label('Escreva do zero'),
             const Text('Leia os textos de apoio antes de iniciar o relógio.'),
             gap,
-            c.action(
-              s.solo == null ? 'Sortear tema' : 'Retomar redação',
-              () => c.push(_EssayView(s.startEssay())),
-              icon: Icons.arrow_forward,
-            ),
+            if (isDesktop(c))
+              const _DesktopWorkshopAction()
+            else
+              c.action(
+                s.solo == null ? 'Sortear tema' : 'Retomar redação',
+                () => c.push(_EssayView(s.startEssay())),
+                icon: Icons.arrow_forward,
+              ),
           ], color: c.colors.primaryContainer),
           c.line(
             Icons.edit_outlined,
@@ -44,7 +47,9 @@ void _workshop(BuildContext c) => c.push(
           }, soft: true),
           gap,
           c.hint(
-            'Temas reais trazem a prova de origem; os outros foram escritos para treino. O tempo e a foto da redação somem ao fechar o app.',
+            isDesktop(c)
+                ? 'Temas reais trazem a prova de origem; os outros foram escritos para treino. O rascunho e o arquivo ficam somente neste dispositivo.'
+                : 'Temas reais trazem a prova de origem; os outros foram escritos para treino. O tempo e a foto da redação somem ao fechar o app.',
           ),
         ],
         safeArea: true,
@@ -157,6 +162,13 @@ class _EssayViewState extends State<_EssayView> {
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktop(context)) {
+      return _DesktopEssay(
+        essay: e,
+        room: widget.room,
+        onRedraw: (next) => setState(() => e = next),
+      );
+    }
     final c = context,
         s = c.s,
         now = s.now(),
@@ -291,8 +303,6 @@ class _EssayViewState extends State<_EssayView> {
         ),
     ];
     final title = solo ? 'Redação individual' : 'Redação em sala';
-    return isDesktop(c)
-        ? _practicePage(c, title, reading, [timer, ...photo])
-        : _practicePage(c, title, [timer, ...reading], photo);
+    return _practicePage(c, title, [timer, ...reading], photo);
   }
 }
