@@ -51,6 +51,7 @@ import 'features/goal/ui/onboarding_screen.dart';
 import 'features/account/ui/account_screen.dart';
 import 'features/sync/data/app_data_drive.dart';
 import 'features/sync/data/local_sync_store.dart';
+import 'features/sync/data/platform/page_hide.dart';
 import 'features/sync/domain/sync_controller.dart';
 import 'features/sync/domain/sync_engine.dart';
 
@@ -164,6 +165,9 @@ class _AppState extends ConsumerState<Efetivei> {
         return AppExitResponse.exit;
       },
     );
+    stopPageHide = listenPageHide(
+      () => unawaited(sync?.automatic(afterPending: true)),
+    );
     flush();
     load();
   }
@@ -171,6 +175,7 @@ class _AppState extends ConsumerState<Efetivei> {
   late final NoticeActions noticeActions;
   void _loadPlan() => unawaited(session.planner.load(goals.goal));
   late final AppLifecycleListener retry;
+  late final void Function() stopPageHide;
   void flush() {
     unawaited(goals.registry.run('edital.flush', true));
   }
@@ -349,6 +354,7 @@ class _AppState extends ConsumerState<Efetivei> {
     goals.removeListener(_loadPlan);
     accountChanges?.cancel();
     retry.dispose();
+    stopPageHide();
     sync?.dispose();
     syncHttp?.close();
     noticeActions.dispose();

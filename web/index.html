@@ -19,7 +19,7 @@
   <meta charset="UTF-8">
   <meta name="theme-color" content="#261d81">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Estudos para concursos">
+  <meta name="description" content="Planeje seus estudos, pratique questões e acompanhe seu progresso, mesmo offline.">
 
   <!--
     Uncomment the tag below to lay the app out underneath the parts of the
@@ -42,7 +42,7 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>Efetivei</title>
+  <title>Efetivei – Estudos para concursos</title>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
@@ -54,6 +54,42 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    async function startApp() {
+      const appVersion = {{flutter_service_worker_version}};
+      if ('serviceWorker' in navigator && appVersion !== null) {
+        const service = navigator.serviceWorker;
+        const workerUrl = new URL('sw.js?v=' + appVersion, document.baseURI);
+        try {
+          const registration = service.register(workerUrl);
+          // Ao atualizar, evita carregar a casca nova com os assets antigos.
+          if (service.controller && service.controller.scriptURL !== workerUrl.href) {
+            await Promise.race([
+              registration.then(() => new Promise(resolve => {
+                const changed = () => {
+                  if (service.controller?.scriptURL === workerUrl.href) {
+                    service.removeEventListener('controllerchange', changed);
+                    resolve();
+                  }
+                };
+                service.addEventListener('controllerchange', changed);
+                changed();
+              })),
+              new Promise(resolve => setTimeout(resolve, 15000))
+            ]);
+          } else {
+            registration.catch(error => console.warn('Service worker:', error));
+          }
+        } catch (error) {
+          console.warn('Service worker:', error);
+        }
+      }
+      const bootstrap = document.createElement('script');
+      bootstrap.src = 'flutter_bootstrap.js';
+      bootstrap.async = true;
+      document.body.appendChild(bootstrap);
+    }
+    startApp();
+  </script>
 </body>
 </html>

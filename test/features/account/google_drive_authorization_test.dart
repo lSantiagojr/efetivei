@@ -10,19 +10,34 @@ class _Google extends GoogleSignInPlatform {
   bool disconnected = false;
   bool networkFailure = false;
   bool expired = false;
+  bool web = false;
+  int popups = 0;
+  int lightweightAttempts = 0;
+  bool webGrant = false;
 
   @override
   Future<AuthenticationResults?> attemptLightweightAuthentication(
     AttemptLightweightAuthenticationParameters params,
-  ) async => AuthenticationResults(
-    user: GoogleSignInUserData(email: 'student@example.com', id: sub),
-    authenticationTokens: const AuthenticationTokenData(idToken: null),
-  );
+  ) async {
+    lightweightAttempts++;
+    return AuthenticationResults(
+      user: GoogleSignInUserData(email: 'student@example.com', id: sub),
+      authenticationTokens: const AuthenticationTokenData(idToken: null),
+    );
+  }
 
   @override
   Future<ClientAuthorizationTokenData?> clientAuthorizationTokensForScopes(
     ClientAuthorizationTokensForScopesParameters params,
   ) async {
+    if (web) {
+      if (params.request.promptIfUnauthorized) {
+        popups++;
+        webGrant = true;
+      }
+      expect(params.request.scopes, contains('openid'));
+      return webGrant ? ClientAuthorizationTokenData(accessToken: sub) : null;
+    }
     if (networkFailure) throw Exception('network');
     return expired
         ? null
@@ -49,6 +64,74 @@ class _Google extends GoogleSignInPlatform {
 }
 
 void main() {
+  group('Web Drive', () {
+    late _Google google;
+    late GoogleDriveAuthorization drive;
+    GoogleDriveAuthorization build(String clientId) => GoogleDriveAuthorization(
+      identity: () => (id: 'supabase-a', sub: 'google-a'),
+      nativeAvailable: () => false,
+      webClientId: clientId,
+      initialize: () async {},
+      rememberedAccount: () => null,
+      webTokenSubject: (token) async => token,
+    );
+
+    setUp(() {
+      final original = GoogleSignInPlatform.instance;
+      google = _Google()..web = true;
+      GoogleSignInPlatform.instance = google;
+      addTearDown(() => GoogleSignInPlatform.instance = original);
+      drive = build('web-client');
+    });
+
+    test('interactive grant and cached silent restore', () async {
+      expect(drive.available, isTrue);
+      await drive.connect();
+      expect(await drive.token(), 'google-a');
+      expect(google.popups, 1);
+      drive.clear();
+      await drive.restore();
+      expect(drive.connected, isTrue);
+      expect(google.popups, 1);
+      expect(google.lightweightAttempts, 0);
+    });
+
+    test('silent restore expires without prompting', () async {
+      await expectLater(
+        drive.restore(),
+        throwsA(
+          isA<DriveFailure>().having(
+            (e) => e.issue,
+            'issue',
+            DriveIssue.expired,
+          ),
+        ),
+      );
+      expect(drive.connected, isFalse);
+      expect(google.popups, 0);
+      expect(google.lightweightAttempts, 0);
+    });
+
+    test('different Google subject is denied', () async {
+      google.sub = 'google-b';
+      await expectLater(
+        drive.connect(),
+        throwsA(
+          isA<DriveFailure>().having(
+            (e) => e.issue,
+            'issue',
+            DriveIssue.denied,
+          ),
+        ),
+      );
+      expect(drive.connected, isFalse);
+    });
+
+    test('without Web client ID authorization is unavailable', () {
+      expect(build('').available, isFalse);
+    });
+  });
+
   test(
     'desconecta mesmo com identidade alterada e estado Google em cache',
     () async {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -17,7 +19,12 @@ Future<Account?> connectAccount() async {
       publishableKey: key,
       debug: false,
     );
-    return _Cloud(service.client);
+    final account = _Cloud(service.client);
+    if (kIsWeb && _webClientId.isNotEmpty) {
+      // Carrega GIS antes do clique, sem solicitar login ou permissões.
+      unawaited(account._initializeGoogle().catchError((Object _) {}));
+    }
+    return account;
   } on Exception {
     return null;
   }
@@ -38,6 +45,7 @@ class _Cloud implements Account, ManagedAccount, SyncAccount {
   final SupabaseClient client;
   GoTrueClient get auth => client.auth;
   bool _googleReady = false;
+  Future<void>? _webInitialization;
   bool _nativeUnavailable = false;
   GoogleSignInAccount? _nativeAccount;
 
@@ -63,6 +71,7 @@ class _Cloud implements Account, ManagedAccount, SyncAccount {
       GoogleDriveAuthorization(
         identity: _identity,
         nativeAvailable: () => _nativeGoogle && !_nativeUnavailable,
+        webClientId: kIsWeb ? _webClientId : null,
         initialize: _initializeGoogle,
         rememberedAccount: () => _nativeAccount,
       );
@@ -72,6 +81,7 @@ class _Cloud implements Account, ManagedAccount, SyncAccount {
       GoogleDriveAuthorization(
         identity: _identity,
         nativeAvailable: () => _nativeGoogle && !_nativeUnavailable,
+        webClientId: kIsWeb ? _webClientId : null,
         initialize: _initializeGoogle,
         rememberedAccount: () => _nativeAccount,
         scopes: const ['https://www.googleapis.com/auth/drive.appdata'],
@@ -165,11 +175,20 @@ class _Cloud implements Account, ManagedAccount, SyncAccount {
     try {
       await auth.signOut(scope: SignOutScope.local);
     } finally {
-      if (_nativeGoogle && _googleReady) await GoogleSignIn.instance.signOut();
+      if ((_nativeGoogle || kIsWeb) && _googleReady) {
+        await GoogleSignIn.instance.signOut();
+      }
     }
   }
 
   Future<void> _initializeGoogle() async {
+    if (kIsWeb) {
+      await (_webInitialization ??= GoogleSignIn.instance.initialize(
+        clientId: _webClientId,
+      ));
+      _googleReady = true;
+      return;
+    }
     if (!_googleReady) {
       await GoogleSignIn.instance.initialize(serverClientId: _webClientId);
       _googleReady = true;
