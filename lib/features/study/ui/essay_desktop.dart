@@ -8,32 +8,37 @@ class _DesktopWorkshopAction extends StatefulWidget {
 }
 
 class _DesktopWorkshopActionState extends State<_DesktopWorkshopAction> {
-  String? profile;
+  bool started = false;
   int? topic;
   bool loading = true;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final current = context.s.essayProfile();
-    if (profile == current) return;
-    profile = current;
-    loading = true;
-    topic = null;
+    if (started) return;
+    started = true;
     unawaited(readTopic());
   }
 
   Future<void> readTopic() async {
     final session = context.s;
-    final requested = profile!;
-    final result = await session.registry.run(
-      'essay.read',
-      essayKey(requested, 'solo', null),
-    );
-    if (!mounted || profile != requested) return;
-    final saved = result is ActionSuccess && result.value is String
-        ? int.tryParse(result.value as String)
-        : null;
+    final pointer = essayKey('local', 'solo', null);
+    String? stored, backup;
+    try {
+      final result = await session.registry.run('essay.read', pointer);
+      if (result is ActionSuccess && result.value is String) {
+        stored = result.value as String;
+      }
+    } catch (_) {
+      // A leitura do tema pode ser repetida ao voltar da proposta.
+    }
+    try {
+      backup = readEssayBackup(pointer);
+    } catch (_) {
+      // O navegador pode recusar o acesso ao armazenamento local.
+    }
+    final saved = newestEssayTopic(stored, backup);
+    if (!mounted) return;
     setState(() {
       loading = false;
       topic = saved != null && saved >= 0 && saved < entries('TEMAS').length
@@ -88,6 +93,11 @@ class _DesktopEssayState extends State<_DesktopEssay> {
   late final void Function() stopHide;
   AppLifecycleListener? lifecycle;
   double scale = 1;
+  String? savedFileKey;
+  Object? savedFile;
+  bool spellcheckScheduled = false, discarding = false;
+  static const paperWidth = 480.0;
+  static const cursorWidth = 2.0;
 
   bool get solo => widget.room == null;
   DateTime? get end => solo ? draft.end : widget.essay.end;
@@ -101,20 +111,22 @@ class _DesktopEssayState extends State<_DesktopEssay> {
   @override
   void initState() {
     super.initState();
-    stopHide = listenEssayPageHide(flush);
+    stopHide = listenEssayPageHide(() => flush(backup: true));
     lifecycle = AppLifecycleListener(onHide: flush, onPause: flush);
     tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted && !loading) setState(() {});
     });
-    focus.addListener(() {
-      if (focus.hasFocus) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && focus.hasFocus) disableEssaySpellcheck();
-        });
-        Future<void>.delayed(const Duration(milliseconds: 100), () {
-          if (mounted && focus.hasFocus) disableEssaySpellcheck();
-        });
-      }
+    focus.addListener(scheduleSpellcheck);
+  }
+
+  void scheduleSpellcheck() {
+    if (!focus.hasFocus || spellcheckScheduled) return;
+    spellcheckScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      spellcheckScheduled = false;
+      if (!mounted || !focus.hasFocus) return;
+      disableEssaySpellcheck();
+      scheduleSpellcheck();
     });
   }
 
@@ -124,7 +136,7 @@ class _DesktopEssayState extends State<_DesktopEssay> {
     if (!loading || _started) return;
     _started = true;
     session = context.s;
-    profile = widget.room?.profile ?? session.essayProfile();
+    profile = widget.room?.profile ?? 'local';
     unawaited(restore());
   }
 
@@ -133,29 +145,41 @@ class _DesktopEssayState extends State<_DesktopEssay> {
   Future<void> restore() async {
     final essay = widget.essay;
     key = essayKey(profile, roomKey, essay.topic);
-    final result = await session.registry.run('essay.read', key);
-    if (!mounted) return;
-    if (result is ActionFailure) {
-      setState(() {
-        loading = false;
-        loadFailed = true;
-      });
-      return;
-    }
-    draft = EssayDraft(topic: essay.topic, minutes: solo ? 60 : essay.minutes)
-      ..end = essay.end;
-    if (result is ActionSuccess &&
-        result.value is String &&
-        (result.value as String).isNotEmpty) {
+    try {
+      final result = await session.registry.run('essay.read', key);
+      final attachment = await session.registry.run(
+        'essay.read',
+        essayFileKey(key),
+      );
+      if (!mounted) return;
+      if (result is! ActionSuccess || attachment is! ActionSuccess) {
+        throw StateError('Falha ao ler rascunho');
+      }
+      String? backup;
       try {
-        draft = EssayDraft.decode(result.value as String);
-      } on FormatException {
+        backup = readEssayBackup(key);
+      } catch (_) {
+        // O armazenamento do navegador pode estar indisponível.
+      }
+      draft =
+          EssayDraft.newest(result.value as String?, backup) ??
+          (EssayDraft(topic: essay.topic, minutes: solo ? 60 : essay.minutes)
+            ..end = essay.end);
+      if (draft.topic != essay.topic) {
+        throw const FormatException('Tema inválido');
+      }
+      final storedFile = attachment.value as String?;
+      if (storedFile != null) draft.restoreFile(storedFile);
+      savedFileKey = storedFile != null || draft.file == null ? key : null;
+      savedFile = draft.file;
+    } catch (_) {
+      if (mounted) {
         setState(() {
           loading = false;
           loadFailed = true;
         });
-        return;
       }
+      return;
     }
     text.value = TextEditingValue(
       text: draft.text,
@@ -184,33 +208,107 @@ class _DesktopEssayState extends State<_DesktopEssay> {
     debounce = Timer(const Duration(milliseconds: 250), flush);
   }
 
-  void flush() {
-    if (loading || loadFailed) return;
+  Future<bool> saveValue(String key, String value) async {
+    try {
+      return await session.registry.run('essay.save', (key: key, value: value))
+          is ActionSuccess;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void flush({bool backup = false}) {
+    if (loading || loadFailed || discarding) return;
     debounce?.cancel();
     final savedRevision = ++revision;
     final savedKey = key;
+    draft.savedAt = max(
+      draft.savedAt + 1,
+      session.now().microsecondsSinceEpoch,
+    );
     final value = draft.encode();
+    final attachment = EssayDraft(topic: draft.topic, minutes: draft.minutes)
+      ..file = draft.file
+      ..filename = draft.filename;
     final pointer = essayKey(profile, roomKey, null);
-    final topic = draft.topic.toString();
+    final topic = essayTopicPointer(draft.topic, draft.savedAt);
+    if (backup) {
+      try {
+        saveEssayBackup(savedKey, value);
+        if (solo) saveEssayBackup(pointer, topic);
+      } catch (_) {
+        // A gravação normal continua mesmo se o navegador recusar a cópia.
+      }
+    }
     writes = writes.then((_) async {
-      final result = await session.registry.run('essay.save', (
-        key: savedKey,
-        value: value,
-      ));
-      final active = solo && result is ActionSuccess
-          ? await session.registry.run('essay.save', (
-              key: pointer,
-              value: topic,
-            ))
-          : result;
-      if (mounted && key == savedKey && revision == savedRevision) {
-        setState(
-          () => status = active is ActionSuccess
-              ? 'Salvo agora'
-              : 'Falha ao salvar neste dispositivo',
-        );
+      var success = false;
+      try {
+        if (savedFileKey != savedKey ||
+            !identical(savedFile, attachment.file)) {
+          if (!await saveValue(
+            essayFileKey(savedKey),
+            attachment.encodeFile(),
+          )) {
+            return;
+          }
+          savedFileKey = savedKey;
+          savedFile = attachment.file;
+        }
+        success = await saveValue(savedKey, value);
+        if (solo && success) success = await saveValue(pointer, topic);
+      } catch (_) {
+        success = false;
+      } finally {
+        if (mounted && key == savedKey && revision == savedRevision) {
+          setState(
+            () => status = success
+                ? 'Salvo agora'
+                : 'Falha ao salvar neste dispositivo',
+          );
+        }
       }
     });
+  }
+
+  Future<bool> discardSavedDraft() async {
+    discarding = true;
+    try {
+      await writes;
+      try {
+        clearEssayBackup(key);
+      } catch (_) {
+        // Ainda é possível descartar o rascunho armazenado no Drift.
+      }
+      final result = await session.registry.run('essay.discard', key);
+      if (result is! ActionSuccess) return false;
+      savedFileKey = key;
+      savedFile = null;
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      discarding = false;
+    }
+  }
+
+  Future<void> discardCorrupted() async {
+    if (!await _confirm(
+      context,
+      'Descartar rascunho?',
+      'O texto e o arquivo desta proposta serão descartados.',
+    )) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => loading = true);
+    final discarded = await discardSavedDraft();
+    if (!mounted) return;
+    if (discarded) {
+      await restore();
+    } else {
+      setState(() => loading = false);
+      context.message('Não foi possível descartar o rascunho.');
+    }
   }
 
   @override
@@ -272,7 +370,16 @@ class _DesktopEssayState extends State<_DesktopEssay> {
         }
         return;
       }
+      if (!essayFileSizeAllowed(await selected.length())) {
+        if (mounted) context.message('O arquivo deve ter no máximo 10 MB.');
+        return;
+      }
+      if (!mounted || locked) return;
       final bytes = await selected.readAsBytes();
+      if (!essayFileSizeAllowed(bytes.length)) {
+        if (mounted) context.message('O arquivo deve ter no máximo 10 MB.');
+        return;
+      }
       if (!mounted || locked) return;
       setState(() {
         draft.filename = selected.name;
@@ -311,14 +418,9 @@ class _DesktopEssayState extends State<_DesktopEssay> {
     if (!mounted) return;
     setState(() => busy = true);
     debounce?.cancel();
-    await writes;
+    final discarded = await discardSavedDraft();
     if (!mounted) return;
-    final result = await session.registry.run('essay.save', (
-      key: key,
-      value: '',
-    ));
-    if (!mounted) return;
-    if (result is ActionFailure) {
+    if (!discarded) {
       setState(() => busy = false);
       context.message('Não foi possível descartar o rascunho.');
       return;
@@ -395,7 +497,7 @@ class _DesktopEssayState extends State<_DesktopEssay> {
         height: 30 / 16,
         forceStrutHeight: true,
       ),
-    )..layout(maxWidth: 480);
+    )..layout(maxWidth: paperWidth - 1 - cursorWidth);
     final count = painter.computeLineMetrics().length;
     painter.dispose();
     return count;
@@ -468,7 +570,7 @@ class _DesktopEssayState extends State<_DesktopEssay> {
                     Positioned(
                       top: 20,
                       left: 48,
-                      width: 480,
+                      width: paperWidth,
                       child: Column(
                         children: [
                           for (var i = 0; i < rows; i++)
@@ -488,11 +590,12 @@ class _DesktopEssayState extends State<_DesktopEssay> {
                     Positioned(
                       left: 48,
                       top: 20,
-                      width: 480,
+                      width: paperWidth,
                       height: rows * 30.0,
                       child: Focus(
                         onKeyEvent: (_, event) {
-                          if (event is KeyDownEvent &&
+                          if ((event is KeyDownEvent ||
+                                  event is KeyRepeatEvent) &&
                               event.logicalKey == LogicalKeyboardKey.tab &&
                               !HardwareKeyboard.instance.isShiftPressed &&
                               !frozen) {
@@ -507,10 +610,13 @@ class _DesktopEssayState extends State<_DesktopEssay> {
                             focusNode: focus,
                             undoController: undo,
                             readOnly: frozen,
+                            cursorWidth: cursorWidth,
                             inputFormatters: [
                               TextInputFormatter.withFunction(
                                 (oldValue, newValue) =>
-                                    frozen ? oldValue : newValue,
+                                    frozen && newValue.text != oldValue.text
+                                    ? oldValue
+                                    : newValue,
                               ),
                             ],
                             maxLines: null,
@@ -581,7 +687,15 @@ class _DesktopEssayState extends State<_DesktopEssay> {
               TextButton(
                 onPressed: busy
                     ? null
-                    : () {
+                    : () async {
+                        if (!await _confirm(
+                          context,
+                          'Remover arquivo?',
+                          'O arquivo anexado será descartado.',
+                        )) {
+                          return;
+                        }
+                        if (!mounted || locked || busy) return;
                         setState(() {
                           draft.file = null;
                           draft.filename = null;
@@ -665,6 +779,10 @@ class _DesktopEssayState extends State<_DesktopEssay> {
                   },
                   child: const Text('Tentar novamente'),
                 ),
+                TextButton(
+                  onPressed: discardCorrupted,
+                  child: const Text('Descartar rascunho'),
+                ),
               ],
             ),
           ),
@@ -680,7 +798,7 @@ class _DesktopEssayState extends State<_DesktopEssay> {
         : max(0, (end!.difference(session.now()).inMilliseconds / 1000).ceil());
     final canDeliver = draft.fileMode
         ? draft.file != null
-        : draft.text.isNotEmpty;
+        : draft.text.trim().isNotEmpty;
     return Scaffold(
       body: DesktopPage(
         title: title,

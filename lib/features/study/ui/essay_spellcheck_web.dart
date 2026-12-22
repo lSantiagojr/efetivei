@@ -43,3 +43,19 @@ void Function() listenEssayPageHide(void Function() callback) {
     _window.removeEventListener('pagehide', hide);
   };
 }
+
+@JS('localStorage')
+external _LocalStorage get _localStorage;
+
+extension type _LocalStorage(JSObject _) implements JSObject {
+  external String? getItem(String key);
+  external void setItem(String key, String value);
+  external void removeItem(String key);
+}
+
+String? readEssayBackup(String key) => _localStorage.getItem(key);
+
+void saveEssayBackup(String key, String value) =>
+    _localStorage.setItem(key, value);
+
+void clearEssayBackup(String key) => _localStorage.removeItem(key);
