@@ -541,8 +541,12 @@ class _StudyDesktopSplit extends StatelessWidget {
     required this.leading,
     required this.trailing,
     this.equalHeight = false,
+    this.screenHeight = true,
   });
   final bool equalHeight;
+
+  /// Com [equalHeight], ocupa boa parte da altura da tela em monitores altos.
+  final bool screenHeight;
   final Widget leading, trailing;
   @override
   Widget build(BuildContext context) {
@@ -571,6 +575,7 @@ class _StudyDesktopSplit extends StatelessWidget {
       ],
     );
     if (!equalHeight) return row;
+    if (!screenHeight) return IntrinsicHeight(child: row);
     final height = MediaQuery.sizeOf(context).height;
     return ConstrainedBox(
       constraints: BoxConstraints(

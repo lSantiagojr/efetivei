@@ -370,43 +370,45 @@ class _HomeState extends State<_Home> {
         const SizedBox(height: 24),
         _StudyDesktopSplit(
           equalHeight: true,
-          leading: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              RiseIn(distance: 12, child: cover),
-              c.label('Hoje quero outra coisa'),
+          screenHeight: false,
+          leading: RiseIn(distance: 12, child: cover),
+          trailing: RiseIn(
+            distance: 12,
+            child: c.panel([
               Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    for (var start = 0; start < alternatives.length; start += 2)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final (index, tile)
-                              in alternatives.skip(start).take(2).indexed) ...[
-                            if (index != 0) const SizedBox(width: 10),
-                            Expanded(child: tile),
-                          ],
-                          if (start + 1 == alternatives.length) ...[
-                            const SizedBox(width: 10),
-                            const Spacer(),
-                          ],
-                        ],
-                      ),
-                  ],
-                ),
+                child: _TodayPlan(dayStudy, next: next, onReturn: _refresh),
               ),
-            ],
+            ]),
           ),
-          trailing: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        ),
+        c.label('Hoje quero outra coisa'),
+        _StudyDesktopSplit(
+          equalHeight: true,
+          screenHeight: false,
+          leading: Column(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              RiseIn(distance: 12, child: agenda),
-              const _GoalCard(),
+              for (var start = 0; start < alternatives.length; start += 2)
+                Padding(
+                  padding: EdgeInsets.only(top: start == 0 ? 0 : 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final (index, tile)
+                          in alternatives.skip(start).take(2).indexed) ...[
+                        if (index != 0) const SizedBox(width: 10),
+                        Expanded(child: tile),
+                      ],
+                      if (start + 1 == alternatives.length) ...[
+                        const SizedBox(width: 10),
+                        const Spacer(),
+                      ],
+                    ],
+                  ),
+                ),
             ],
           ),
+          trailing: const _GoalCard(fill: true),
         ),
       ]);
     }
@@ -462,27 +464,32 @@ class _HomeState extends State<_Home> {
 
 /// Cartão do objetivo na Home: contagem até a prova ou convite para definir.
 class _GoalCard extends StatelessWidget {
-  const _GoalCard();
+  const _GoalCard({this.fill = false});
+  final bool fill;
   @override
   Widget build(BuildContext context) {
     final c = context, goal = GoalScope.of(c).goal;
     if (goal == null) {
+      final intro = [
+        Text('Seu objetivo', style: c.tt.titleLarge),
+        c.hint(
+          'Estude para um concurso específico ou escolha as matérias que interessam.',
+        ),
+      ];
       return c.panel(
         [
-          if (isDesktop(c)) ...[
-            Text('Seu objetivo', style: c.tt.titleLarge),
-            c.hint(
-              'Estude para um concurso específico ou escolha as matérias que interessam.',
-            ),
-          ],
+          if (fill && isDesktop(c)) const Spacer(),
+          if (isDesktop(c)) ...intro,
+          if (fill && isDesktop(c)) const SizedBox(height: 8),
           c.line(
             Icons.flag_outlined,
             'Definir meu objetivo',
             'Concurso, banca e matérias para montar seu plano.',
           ),
+          if (fill && isDesktop(c)) const Spacer(),
         ],
         tap: () => openGoalForm(c),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: fill ? 16 : 6),
       );
     }
     final exam = goal.examDate;

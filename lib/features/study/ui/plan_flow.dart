@@ -128,22 +128,27 @@ class _TodayPlan extends StatelessWidget {
       if (showAvailability) '${_span(availability)} disponíveis',
       if (total > 0) '${_span(done)} de ${_span(total)} concluídos',
     ].join(' · ');
-    return Column(
+    final desktop = isDesktop(c);
+    final header = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (isDesktop(c)) ...[
-          Row(
-            children: [
-              Expanded(child: Text('Seu dia', style: c.tt.titleLarge)),
-              TextButton(
-                onPressed: () => GoRouter.of(c).go('/plano'),
-                child: const Text('Ver plano'),
-              ),
-            ],
-          ),
-          _HomeWeek(today: today),
-          gap,
-        ],
+        Row(
+          children: [
+            Expanded(child: Text('Seu dia', style: c.tt.titleLarge)),
+            TextButton(
+              onPressed: () => GoRouter.of(c).go('/plano'),
+              child: const Text('Ver plano'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        _HomeWeek(today: today),
+        gap,
+      ],
+    );
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         if (!active || planner.failed) ...[
           Text(
             planner.latest == null
@@ -195,13 +200,21 @@ class _TodayPlan extends StatelessWidget {
             const SizedBox(height: 8),
             _Trail(items, next: next, onReturn: onReturn),
           ],
-          if (!isDesktop(c))
+          if (!desktop)
             TextButton(
               onPressed: () => GoRouter.of(c).go('/plano'),
               child: const Text('Abrir cronograma'),
             ),
         ],
       ],
+    );
+    if (!desktop) return body;
+    // No desktop o cartão estica até o fim do cartão ao lado: a semana fica
+    // no topo e a ação desce para a base.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [header, body],
     );
   }
 }
@@ -1035,7 +1048,7 @@ class _HomeWeek extends StatelessWidget {
                         RitmoTokens.actionRadius,
                       ),
                     ),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Column(
                       children: [
                         Text(
