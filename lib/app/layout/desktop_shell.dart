@@ -118,29 +118,35 @@ class DesktopShell extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: Column(
+          // As ações ficam por cima do conteúdo, no canto, para o título
+          // começar perto do topo.
+          child: Stack(
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  IconButton(
-                    tooltip: 'Mais opções',
-                    onPressed: onMenu,
-                    icon: const Icon(Icons.more_horiz),
-                  ),
-                  IconButton(
-                    tooltip: 'Alternar tema',
-                    onPressed: onTheme,
-                    icon: Icon(
-                      theme.brightness == Brightness.dark
-                          ? Icons.light_mode_outlined
-                          : Icons.dark_mode_outlined,
+              Positioned.fill(child: child),
+              Positioned(
+                top: 8,
+                right: 0,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    IconButton(
+                      tooltip: 'Mais opções',
+                      onPressed: onMenu,
+                      icon: const Icon(Icons.more_horiz),
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                ],
+                    IconButton(
+                      tooltip: 'Alternar tema',
+                      onPressed: onTheme,
+                      icon: Icon(
+                        theme.brightness == Brightness.dark
+                            ? Icons.light_mode_outlined
+                            : Icons.dark_mode_outlined,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                  ],
+                ),
               ),
-              Expanded(child: child),
             ],
           ),
         ),

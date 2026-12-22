@@ -319,7 +319,7 @@ class _HomeState extends State<_Home> {
     ]);
     if (desktop) {
       return c.list([
-        SizedBox(height: desktopPageInset(c) - 12),
+        const SizedBox(height: 8),
         Text('Hoje', style: c.tt.headlineMedium),
         c.hint(
           '${weekdays[now.weekday - 1]}, ${now.day} de ${months[now.month - 1]}',

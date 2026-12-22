@@ -29,9 +29,11 @@ class DesktopPage extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: wide ? 1600 : 1296),
         child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: inset,
-            vertical: wide
+          padding: EdgeInsets.fromLTRB(
+            inset,
+            wide ? 20 : 12,
+            inset,
+            wide
                 ? 48
                 : expanded
                 ? 36
@@ -40,23 +42,27 @@ class DesktopPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 16,
-                runSpacing: 12,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: theme.textTheme.headlineMedium),
-                      if (subtitle != null)
-                        Text(subtitle!, style: theme.textTheme.bodyMedium),
-                    ],
-                  ),
-                  if (actions.isNotEmpty)
-                    Wrap(spacing: 12, runSpacing: 8, children: actions),
-                ],
+              // Folga à direita para as ações fixas do topo do shell.
+              Padding(
+                padding: const EdgeInsets.only(right: 96),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 16,
+                  runSpacing: 12,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: theme.textTheme.headlineMedium),
+                        if (subtitle != null)
+                          Text(subtitle!, style: theme.textTheme.bodyMedium),
+                      ],
+                    ),
+                    if (actions.isNotEmpty)
+                      Wrap(spacing: 12, runSpacing: 8, children: actions),
+                  ],
+                ),
               ),
               const SizedBox(height: 24),
               Expanded(child: body),

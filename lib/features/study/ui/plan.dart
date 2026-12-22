@@ -263,7 +263,7 @@ class _PlanState extends State<_Plan> {
     );
     if (desktop) {
       return c.list([
-        SizedBox(height: desktopPageInset(c) - 12),
+        const SizedBox(height: 8),
         Text('Plano', style: c.tt.headlineMedium),
         const SizedBox(height: 24),
         _StudyDesktopSplit(
