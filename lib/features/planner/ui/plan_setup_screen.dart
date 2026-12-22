@@ -38,10 +38,16 @@ const _focusOptions = {
 };
 
 class PlanSetupScreen extends StatefulWidget {
-  const PlanSetupScreen({super.key, required this.subjects, this.initial});
+  const PlanSetupScreen({
+    super.key,
+    required this.subjects,
+    this.initial,
+    this.initialMinutes,
+  });
 
   final Map<String, String> subjects;
   final PlanRoutine? initial;
+  final List<int>? initialMinutes;
 
   @override
   State<PlanSetupScreen> createState() => _PlanSetupScreenState();
@@ -62,7 +68,10 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
     super.initState();
     final initial = widget.initial;
     final strategy = initial?.profile.strategy ?? const StudyStrategy();
-    _dailyMinutes = initial?.profile.dailyMinutes ?? defaultDailyStudyMinutes;
+    _dailyMinutes =
+        initial?.profile.dailyMinutes ??
+        widget.initialMinutes ??
+        defaultDailyStudyMinutes;
     for (final entry
         in initial?.fixedWeekdays.entries ??
             const <MapEntry<int, List<String>>>[]) {
@@ -207,6 +216,10 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final dailyMinutes = _dailyMinutes;
+    final maximumMinutes = dailyMinutes.fold<int>(
+      1,
+      (maximum, minutes) => (minutes ?? 0) > maximum ? minutes! : maximum,
+    );
     final activeDays = [
       for (final (index, minutes) in dailyMinutes.indexed)
         if ((minutes ?? 0) > 0) index + 1,
@@ -216,11 +229,47 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
       const SizedBox(height: 8),
       StudyAvailabilityEditor(
         initial:
-            widget.initial?.profile.dailyMinutes ?? defaultDailyStudyMinutes,
+            widget.initial?.profile.dailyMinutes ??
+            widget.initialMinutes ??
+            defaultDailyStudyMinutes,
         showErrors: _showErrors,
         onChanged: (value) => setState(() => _dailyMinutes = value),
       ),
       Text(_weeklySummary(dailyMinutes)),
+      if (isDesktop(context)) ...[
+        const SizedBox(height: 16),
+        _heading('Distribuição da semana'),
+        for (final (index, value) in dailyMinutes.indexed)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 92,
+                  child: Text(
+                    availabilityWeekdays[index],
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                Expanded(
+                  child: LinearProgressIndicator(
+                    value: (value ?? 0) / maximumMinutes,
+                    semanticsLabel:
+                        '${availabilityWeekdays[index]}: ${value == null ? 'Inválido' : '$value min'}',
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 64,
+                  child: Text(
+                    value == null ? '—' : '$value min',
+                    textAlign: TextAlign.end,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
       const SizedBox(height: 24),
     ];
     final organization = <Widget>[
@@ -292,7 +341,16 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
         ),
       ),
       const SizedBox(height: 16),
-      FilledButton(onPressed: _finish, child: const Text('Ver prévia')),
+      FilledButton(
+        onPressed:
+            isDesktop(context) &&
+                widget.initial == null &&
+                widget.initialMinutes != null &&
+                activeDays.isEmpty
+            ? null
+            : _finish,
+        child: const Text('Ver prévia'),
+      ),
     ];
     if (isDesktop(context)) {
       return Scaffold(

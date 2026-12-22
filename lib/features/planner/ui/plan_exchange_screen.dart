@@ -188,6 +188,26 @@ class _PlanExchangeScreenState extends State<PlanExchangeScreen> {
                 'Seu nome e seus resultados ficam no seu celular.',
               ),
               const SizedBox(height: 8),
+              if (isDesktop(context)) ...[
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(
+                      RitmoTokens.actionRadius,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      template,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: hint,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
               FilledButton.tonalIcon(
                 onPressed: _busy ? null : () => _share(template),
                 icon: const Icon(Icons.send_outlined),
@@ -211,7 +231,7 @@ class _PlanExchangeScreenState extends State<PlanExchangeScreen> {
           ],
         ),
       ),
-      const SizedBox(height: 24),
+      SizedBox(height: isDesktop(context) ? 12 : 24),
       AppPanel(
         margin: EdgeInsets.zero,
         child: Column(
@@ -238,7 +258,7 @@ class _PlanExchangeScreenState extends State<PlanExchangeScreen> {
           ],
         ),
       ),
-      const SizedBox(height: 24),
+      SizedBox(height: isDesktop(context) ? 12 : 24),
     ];
     final receiving = <Widget>[
       Text('Recebeu um cronograma?', style: titleStyle),

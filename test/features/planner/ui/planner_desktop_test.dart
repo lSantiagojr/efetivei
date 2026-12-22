@@ -7,6 +7,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('Primeira rotina recebe os dias escolhidos e mostra o resumo', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1366, 768);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: PlanSetupScreen(
+          subjects: {'pt': 'Português'},
+          initialMinutes: [30, 0, 30, 0, 30, 0, 0],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Distribuição da semana'), findsOneWidget);
+    expect(
+      find.text('1 h 30 min por semana · 4 dias de descanso'),
+      findsWidgets,
+    );
+    expect(tester.takeException(), isNull);
+  });
   for (final width in [400.0, 1024.0, 1366.0, 1920.0]) {
     testWidgets('Rotina e compartilhamento em $width', (tester) async {
       tester.view.devicePixelRatio = 1;

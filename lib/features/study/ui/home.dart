@@ -129,6 +129,13 @@ class _HomeState extends State<_Home> {
       visit: visit,
     );
     final desktop = isDesktop(c);
+    final firstRound =
+        desktop && next == null && bank?.attempts.isEmpty == true;
+    final completed = _completedMinutes(c, dayStudy.blocks);
+    final screenSize = MediaQuery.sizeOf(c);
+    final desktopCoverHeight = screenSize.height >= 900
+        ? (screenSize.width >= wideDesktopBreakpoint ? 208.0 : 164.0)
+        : (screenSize.width >= wideDesktopBreakpoint ? 164.0 : 142.0);
     final artStyle = c.tt.headlineSmall?.copyWith(color: Illustration.white);
     Widget option(
       IconData icon,
@@ -186,10 +193,19 @@ class _HomeState extends State<_Home> {
     final greeting = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(voice.greeting, style: artStyle),
-        if (voice.context.isNotEmpty)
+        Text(
+          firstRound && !s.hasOwnName ? 'Boas-vindas!' : voice.greeting,
+          style: artStyle,
+        ),
+        if (voice.context.isNotEmpty ||
+            firstRound ||
+            (desktop && completed > 0))
           Text(
-            voice.context,
+            desktop && completed > 0
+                ? 'Você já estudou $completed minutos hoje.'
+                : firstRound
+                ? 'Uma rodada curta para conhecer o treino.'
+                : voice.context,
             style: c.tt.bodyMedium?.copyWith(
               color: Illustration.white,
               shadows: [
@@ -216,14 +232,10 @@ class _HomeState extends State<_Home> {
             Container(
               width: double.infinity,
               constraints: BoxConstraints(
-                minHeight: desktop
-                    ? (MediaQuery.sizeOf(c).width >= wideDesktopBreakpoint
-                          ? 320
-                          : 232)
-                    : 164,
+                minHeight: desktop ? desktopCoverHeight : 164,
               ),
               padding: desktop
-                  ? const EdgeInsets.all(32)
+                  ? const EdgeInsets.all(20)
                   : const EdgeInsets.fromLTRB(18, 16, 36, 44),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -260,18 +272,33 @@ class _HomeState extends State<_Home> {
                 c.hint('Próximo bloco · ${_span(next.minutes)}'),
                 gap,
               ],
-              Text(voice.message, style: c.tt.titleMedium),
+              Text(
+                firstRound
+                    ? 'Vamos começar com cinco questões?'
+                    : voice.message,
+                style: c.tt.titleMedium,
+              ),
+              if (firstRound)
+                c.hint(
+                  'Responda no seu ritmo e confira a explicação depois de cada resposta.',
+                ),
               gap,
               c.action(
-                voice.action == NextStudy.review
+                firstRound
+                    ? 'Começar treino'
+                    : voice.action == NextStudy.review
                     ? 'Abrir revisão'
+                    : desktop && next != null
+                    ? 'Iniciar atividade'
                     : 'Começar por aqui',
                 opening
                     ? null
                     : () async {
                         setState(() => opening = true);
                         try {
-                          if ((voice.action == NextStudy.review ||
+                          if (firstRound) {
+                            await _train();
+                          } else if ((voice.action == NextStudy.review ||
                                   voice.action == NextStudy.planned) &&
                               next != null) {
                             await _startNextBlock(c, next);
@@ -289,8 +316,14 @@ class _HomeState extends State<_Home> {
               ),
               if (desktop)
                 TextButton(
-                  onPressed: () => _train(pick: true),
-                  child: const Text('Escolher outra matéria'),
+                  onPressed: firstRound
+                      ? () => GoRouter.of(c).go('/praticar')
+                      : () => _train(pick: true),
+                  child: Text(
+                    firstRound
+                        ? 'Ver outros formatos'
+                        : 'Escolher outra matéria',
+                  ),
                 ),
               if (!desktop)
                 Semantics(
@@ -326,36 +359,34 @@ class _HomeState extends State<_Home> {
         ),
         const SizedBox(height: 24),
         _StudyDesktopSplit(
+          equalHeight: true,
           leading: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               RiseIn(distance: 12, child: cover),
               c.label('Hoje quero outra coisa'),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final pair =
-                      MediaQuery.sizeOf(context).width >=
-                      expandedDesktopBreakpoint;
-                  final width = pair
-                      ? (constraints.maxWidth - 12) / 2
-                      : constraints.maxWidth;
-                  return Wrap(
-                    spacing: 12,
-                    children: [
-                      for (final tile in alternatives.where(
-                        (item) => item != rule,
-                      ))
-                        SizedBox(width: width, child: tile),
-                    ],
-                  );
-                },
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    for (var row = 0; row < 2; row++)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: alternatives[row * 4]),
+                          const SizedBox(width: 10),
+                          Expanded(child: alternatives[row * 4 + 2]),
+                        ],
+                      ),
+                  ],
+                ),
               ),
             ],
           ),
           trailing: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              RiseIn(distance: 12, child: agenda),
+              Expanded(child: RiseIn(distance: 12, child: agenda)),
               const _GoalCard(),
             ],
           ),
@@ -421,6 +452,12 @@ class _GoalCard extends StatelessWidget {
     if (goal == null) {
       return c.panel(
         [
+          if (isDesktop(c)) ...[
+            Text('Seu objetivo', style: c.tt.titleLarge),
+            c.hint(
+              'Estude para um concurso específico ou escolha as matérias que interessam.',
+            ),
+          ],
           c.line(
             Icons.flag_outlined,
             'Definir meu objetivo',
@@ -494,28 +531,36 @@ class _GoalCard extends StatelessWidget {
           IconBadge(Icons.flag_outlined, color: tone),
           gapX,
           Expanded(
-            child: LayoutBuilder(
-              builder: (context, box) {
-                if (badge == null) return details;
-                final remaining =
-                    box.maxWidth -
-                    textWidth(context, label!, c.tt.titleSmall) -
-                    24;
-                if (remaining <
-                    MediaQuery.textScalerOf(context).scale(15) * 5) {
-                  return Column(
+            child: isDesktop(c)
+                ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [details, gap, badge],
-                  );
-                }
-                return Row(
-                  children: [
-                    Expanded(child: details),
-                    badge,
-                  ],
-                );
-              },
-            ),
+                    children: [
+                      details,
+                      if (badge != null) ...[gap, badge],
+                    ],
+                  )
+                : LayoutBuilder(
+                    builder: (context, box) {
+                      if (badge == null) return details;
+                      final remaining =
+                          box.maxWidth -
+                          textWidth(context, label!, c.tt.titleSmall) -
+                          24;
+                      if (remaining <
+                          MediaQuery.textScalerOf(context).scale(15) * 5) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [details, gap, badge],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(child: details),
+                          badge,
+                        ],
+                      );
+                    },
+                  ),
           ),
         ],
       ),

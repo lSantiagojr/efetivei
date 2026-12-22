@@ -154,7 +154,16 @@ class _TodayPlan extends StatelessWidget {
           gap,
           if (planner.failed)
             const Text('Não consegui abrir seu plano. Vamos tentar de novo?'),
-          const _PlanControl(),
+          if (isDesktop(c) && !planner.failed) ...[
+            c.hint('Escolha os dias de estudo e quanto tempo tem em cada um.'),
+            gap,
+            c.action(
+              'Montar minha semana',
+              () => GoRouter.of(c).go('/plano'),
+              icon: Icons.calendar_month_outlined,
+            ),
+          ] else
+            const _PlanControl(),
         ] else ...[
           c.hint(
             next != null
@@ -198,8 +207,16 @@ class _TodayPlan extends StatelessWidget {
 }
 
 class _PlanControl extends StatelessWidget {
-  const _PlanControl({this.onSaved});
+  const _PlanControl({
+    this.onSaved,
+    this.initialMinutes,
+    this.label,
+    this.enabled = true,
+  });
   final VoidCallback? onSaved;
+  final List<int>? initialMinutes;
+  final String? label;
+  final bool enabled;
   @override
   Widget build(BuildContext c) {
     final goal = GoalScope.of(c).goal, planner = c.s.planner;
@@ -220,60 +237,64 @@ class _PlanControl extends StatelessWidget {
     }
     final active = old != null && covers(old, today);
     return c.action(
-      active
-          ? 'Ajustar semana'
-          : old == null
-          ? 'Criar cronograma'
-          : 'Planejar próxima semana',
-      () async {
-        final revision = planner.revision;
-        final previous = old?.routine;
-        PlanRoutine? draft = previous == null
-            ? null
-            : (
-                profile: previous.profile,
-                fixedWeekdays: previous.fixedWeekdays,
-                reviewOnly: active && previous.reviewOnly,
-              );
-        while (c.mounted && revision == planner.revision) {
-          final routine = await c.push<PlanRoutine>(
-            PlanSetupScreen(
-              subjects: {
-                for (final id in goal.levels.keys)
-                  id: GoalScope.of(c).subjectName(id),
-              },
-              initial: draft,
-            ),
-          );
-          if (!c.mounted || routine == null) return;
-          final inventory = await planner.inventory(goal);
-          if (!c.mounted) return;
-          if (inventory == null) {
-            c.message('Não foi possível ler o acervo. Tente novamente.');
-            return;
-          }
-          final proposal = buildPlan(
-            goal: goal,
-            routine: routine,
-            now: c.s.now(),
-            inventory: inventory,
-            previous: old,
-            history: planner.allBlocks,
-          );
-          if (await _preview(
-                c,
-                goal,
-                proposal.plan,
-                revision,
-                issues: proposal.issues,
-              ) &&
-              c.mounted) {
-            onSaved?.call();
-            return;
-          }
-          draft = routine;
-        }
-      },
+      label ??
+          (active
+              ? 'Ajustar semana'
+              : old == null
+              ? 'Criar cronograma'
+              : 'Planejar próxima semana'),
+      !enabled
+          ? null
+          : () async {
+              final revision = planner.revision;
+              final previous = old?.routine;
+              PlanRoutine? draft = previous == null
+                  ? null
+                  : (
+                      profile: previous.profile,
+                      fixedWeekdays: previous.fixedWeekdays,
+                      reviewOnly: active && previous.reviewOnly,
+                    );
+              while (c.mounted && revision == planner.revision) {
+                final routine = await c.push<PlanRoutine>(
+                  PlanSetupScreen(
+                    subjects: {
+                      for (final id in goal.levels.keys)
+                        id: GoalScope.of(c).subjectName(id),
+                    },
+                    initial: draft,
+                    initialMinutes: draft == null ? initialMinutes : null,
+                  ),
+                );
+                if (!c.mounted || routine == null) return;
+                final inventory = await planner.inventory(goal);
+                if (!c.mounted) return;
+                if (inventory == null) {
+                  c.message('Não foi possível ler o acervo. Tente novamente.');
+                  return;
+                }
+                final proposal = buildPlan(
+                  goal: goal,
+                  routine: routine,
+                  now: c.s.now(),
+                  inventory: inventory,
+                  previous: old,
+                  history: planner.allBlocks,
+                );
+                if (await _preview(
+                      c,
+                      goal,
+                      proposal.plan,
+                      revision,
+                      issues: proposal.issues,
+                    ) &&
+                    c.mounted) {
+                  onSaved?.call();
+                  return;
+                }
+                draft = routine;
+              }
+            },
       icon: Icons.calendar_month_outlined,
       soft: active,
     );

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:efetivei/app/layout/breakpoints.dart';
+import 'package:efetivei/app/widgets/app_panel.dart';
 import 'package:efetivei/core/actions/actions.dart';
 import 'package:efetivei/features/planner/data/plan_store.dart';
 import 'package:efetivei/features/planner/domain/plan_controller.dart';
@@ -31,129 +32,185 @@ class _Goals implements GoalSource {
 }
 
 void main() {
-  for (final width in [400.0, 1024.0, 1366.0, 1920.0]) {
+  for (final size in [
+    const Size(400, 900),
+    for (final width in [1024.0, 1366.0, 1920.0])
+      for (final height in [768.0, 900.0, 1080.0]) Size(width, height),
+  ]) {
+    final width = size.width;
     for (final populated in [false, true]) {
-      testWidgets('Hoje e Plano em $width, com cronograma: $populated', (
-        tester,
-      ) async {
-        tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = Size(width, 900);
-        addTearDown(tester.view.reset);
-        final now = DateTime(2026, 12, 21);
-        final goal = populated
-            ? const Goal(
-                id: 'g',
-                exam: 'Concurso',
-                levels: {'pt': SubjectLevel.medium},
-              )
-            : null;
-        final plan = SavedPlan(
-          goalId: 'g',
-          startDate: planDay(now),
-          routine: (
-            profile: StudyProfile(dailyMinutes: List.filled(7, 60)),
-            fixedWeekdays: const {},
-            reviewOnly: false,
-          ),
-          blocks: [
-            StudyCalendarBlock(
-              date: planDay(now),
-              startMinute: 0,
-              minutes: 25,
-              subjectKey: 'pt',
-              activity: StudyActivity.questions,
-              topic: 'Crase',
+      testWidgets(
+        'Hoje e Plano em ${size.width}x${size.height}, com cronograma: $populated',
+        (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = size;
+          addTearDown(tester.view.reset);
+          final now = DateTime(2026, 12, 21);
+          final goal = populated
+              ? const Goal(
+                  id: 'g',
+                  exam: 'Concurso',
+                  levels: {'pt': SubjectLevel.medium},
+                )
+              : null;
+          final plan = SavedPlan(
+            goalId: 'g',
+            startDate: planDay(now),
+            routine: (
+              profile: StudyProfile(dailyMinutes: List.filled(7, 60)),
+              fixedWeekdays: const {},
+              reviewOnly: false,
             ),
-          ],
-          nextCursor: 0,
-        );
-        final registry = ActionRegistry()
-          ..register(
-            AppAction<Goal, PlanHistory>(
-              name: 'plan.read',
-              validate: (_) => [],
-              execute: (_) => ActionSuccess((windows: [plan], revision: 0)),
-            ),
-          )
-          ..register(
-            AppAction<bool, PracticeSnapshot>(
-              name: 'practice.open',
-              validate: (_) => [],
-              execute: (_) => ActionSuccess(PracticeSnapshot([], [])),
-            ),
+            blocks: [
+              StudyCalendarBlock(
+                date: planDay(now),
+                startMinute: 0,
+                minutes: 25,
+                subjectKey: 'pt',
+                activity: StudyActivity.questions,
+                topic: 'Crase',
+              ),
+            ],
+            nextCursor: 0,
           );
-        final goals = GoalController(registry, _Goals(goal));
-        await goals.load();
-        final session = Session(registry, () => now, Random(1), () {});
-        await session.planner.load(goal);
-        Future<void> open(StudyTab tab) async {
-          await tester.pumpWidget(
-            StudyScope(
-              session: session,
-              child: GoalScope(
-                goals: goals,
-                child: MaterialApp(
-                  home: Scaffold(
-                    body: Builder(
-                      builder: (context) => Padding(
-                        padding: EdgeInsets.only(
-                          left: isDesktop(context)
-                              ? desktopMenuWidth(context)
-                              : 0,
+          final registry = ActionRegistry()
+            ..register(
+              AppAction<Goal, PlanHistory>(
+                name: 'plan.read',
+                validate: (_) => [],
+                execute: (_) => ActionSuccess((windows: [plan], revision: 0)),
+              ),
+            )
+            ..register(
+              AppAction<bool, PracticeSnapshot>(
+                name: 'practice.open',
+                validate: (_) => [],
+                execute: (_) => ActionSuccess(PracticeSnapshot([], [])),
+              ),
+            );
+          final goals = GoalController(registry, _Goals(goal));
+          await goals.load();
+          final session = Session(registry, () => now, Random(1), () {});
+          await session.planner.load(goal);
+          Future<void> open(StudyTab tab) async {
+            await tester.pumpWidget(
+              StudyScope(
+                session: session,
+                child: GoalScope(
+                  goals: goals,
+                  child: MaterialApp(
+                    home: Scaffold(
+                      body: Builder(
+                        builder: (context) => Padding(
+                          padding: EdgeInsets.only(
+                            left: isDesktop(context)
+                                ? desktopMenuWidth(context)
+                                : 0,
+                          ),
+                          child: studyView(tab),
                         ),
-                        child: studyView(tab),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-          await tester.pumpAndSettle();
-        }
+            );
+            await tester.pumpAndSettle();
+          }
 
-        await open(StudyTab.hoje);
-        expect(find.text('Hoje'), findsOneWidget);
-        expect(
-          find.text('Seu dia'),
-          width >= 960 ? findsOneWidget : findsNothing,
-        );
-        expect(
-          find.text('Tenho 10 minutos'),
-          width >= 960 ? findsOneWidget : findsNothing,
-        );
-        expect(tester.takeException(), isNull);
-        await open(StudyTab.plano);
-        expect(find.text('Plano'), findsOneWidget);
-        expect(find.text('Mensal'), findsOneWidget);
-        if (width >= 960) {
+          await open(StudyTab.hoje);
+          expect(find.text('Hoje'), findsOneWidget);
           expect(
-            tester
-                .getTopLeft(
+            find.text('Seu dia'),
+            width >= 960 ? findsOneWidget : findsNothing,
+          );
+          expect(
+            find.text('Tenho 10 minutos'),
+            width >= 960 ? findsOneWidget : findsNothing,
+          );
+          expect(tester.takeException(), isNull);
+          if (width >= 960) {
+            expect(
+              find.text('Vamos começar com cinco questões?'),
+              populated ? findsNothing : findsOneWidget,
+            );
+            expect(
+              find.text('Montar minha semana'),
+              populated ? findsNothing : findsOneWidget,
+            );
+            double bottom(String label) => tester
+                .getBottomRight(
                   find
-                      .textContaining(populated ? 'Crase' : 'Sem cronograma')
+                      .ancestor(
+                        of: find.text(label),
+                        matching: find.byType(AppPanel),
+                      )
                       .first,
                 )
-                .dx,
-            greaterThan(tester.getTopLeft(find.text('Mensal')).dx),
-          );
-        }
-        if (width >= 960) {
-          expect(
-            find.byWidgetPredicate(
-              (widget) =>
-                  widget is Scrollable &&
-                  widget.axisDirection == AxisDirection.right,
-            ),
-            findsNothing,
-          );
-        }
-        for (final mode in ['Mensal', 'Diário', 'Semanal']) {
-          await tester.tap(find.text(mode));
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-        }
-      });
+                .dy;
+            expect(
+              max(bottom('Quero me testar'), bottom('Estudar com a turma')),
+              closeTo(
+                bottom(populated ? 'Concurso' : 'Definir meu objetivo'),
+                16,
+              ),
+            );
+            final shortcuts = [
+              find.text('Tenho 10 minutos'),
+              find.text('Quero escolher a matéria'),
+            ];
+            expect(
+              tester.getTopLeft(shortcuts[0]).dy,
+              closeTo(tester.getTopLeft(shortcuts[1]).dy, 20),
+            );
+          }
+          await open(StudyTab.plano);
+          expect(find.text('Plano'), findsOneWidget);
+          expect(find.text('Mensal'), findsOneWidget);
+          if (width >= 960) {
+            expect(
+              tester
+                  .getTopLeft(
+                    find
+                        .textContaining(populated ? 'Crase' : 'Sem cronograma')
+                        .first,
+                  )
+                  .dx,
+              greaterThan(tester.getTopLeft(find.text('Mensal')).dx),
+            );
+          }
+          if (width >= 960) {
+            final horizontal = tester
+                .stateList<ScrollableState>(find.byType(Scrollable))
+                .where(
+                  (state) =>
+                      state.axisDirection == AxisDirection.right &&
+                      state.position.maxScrollExtent > 0,
+                );
+            expect(horizontal, isEmpty);
+          }
+          if (width >= 960 && !populated) {
+            final confirmation = find.widgetWithText(
+              FilledButton,
+              'Conferir cronograma',
+            );
+            expect(tester.widget<FilledButton>(confirmation).onPressed, isNull);
+            await tester.tap(find.widgetWithText(FilterChip, 'Seg'));
+            await tester.pumpAndSettle();
+            expect(
+              tester.widget<FilledButton>(confirmation).onPressed,
+              isNotNull,
+            );
+            expect(find.text('30 min · 1 dia de estudo'), findsOneWidget);
+          }
+          for (final mode in ['Mensal', 'Diário', 'Semanal']) {
+            await tester.ensureVisible(find.text(mode));
+            await tester.tap(find.text(mode));
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+          }
+        },
+      );
     }
   }
 }
